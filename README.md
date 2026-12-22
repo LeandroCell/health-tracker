@@ -2,7 +2,7 @@
 
 Privater Tracker für Schlaf, Training, Ernährung und mehr, für Justin (Apple Watch) und Leandro (Garmin). Eine Web-App für iPhone und PC, ohne laufende Zusatzkosten.
 
-**Stand:** Stufe 0. Die leere Web-App steht, die Befehle dazu stehen in [SPEC.md](SPEC.md). Spezifikation und Plan sind seit 22.12.2026 von beiden freigegeben.
+**Stand:** Stufe 0. Die leere Web-App ist online, die Befehle dazu stehen in [SPEC.md](SPEC.md). Spezifikation und Plan sind seit 22.12.2026 von beiden freigegeben.
 
 | Datei | Inhalt |
 |---|---|
