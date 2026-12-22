@@ -13,6 +13,11 @@
 | Server in Frankfurt | `vercel.json` legt die Region `fra1` fest. Ohne Angabe rechnet Vercel in den USA, unsere Gesundheitsdaten sollen in der EU bleiben | Vorschlag Leandro, Justin prüft |
 | Echte Werte ins echte Projekt | Vercel „Production“ schreibt in `health-echt`, „Preview“ und lokal in `health-test`. Auch die Werte aus 0.6 sind echte Gesundheitsdaten | Vorschlag Leandro, Justin prüft |
 | Bibliotheken für den Empfang | `ajv` und `ajv-formats` (MIT) prüfen direkt gegen `contracts/openapi.json`. `@electric-sql/pglite` (Apache-2.0) ist Postgres im Arbeitsspeicher, nur für Tests | Vorschlag Leandro, Justin prüft |
+| Zugriffsrechte vor 1.1 | 1.2 ist vorgezogen, weil „jeder sieht nur Eigenes“ nicht vom Kurzbefehl abhängt. Ändert 1.1 das Format, kommt eine weitere Migration dazu | entschieden von Leandro, 22.12.2026 |
+| Angemeldete dürfen nur lesen | Schreiben kann nur der Server. Eigene Einträge und Löschen bekommen Rechte mit der Aufgabe, die sie braucht (2.6, 2.7, 3.1) | entschieden von Leandro, 22.12.2026 |
+| Zweiter Faktor in der Datenbank | Ohne ihn liefert die Datenbank keine Zeile, auch wenn die App einen Fehler hat | entschieden von Leandro, 22.12.2026 |
+| Person ist das Konto | `person_id` ist die Kennung des Kontos bei Supabase. Noch ohne feste Verknüpfung, damit Schlüssel aus Stufe 0 weiterlaufen. Sie kommt nach Stufe 0 | entschieden von Leandro, 22.12.2026 |
+| Tabellen kommen mit ihrer Stufe | Neu ist nur `sleep_segments` für 1.5. Für `hourly_metrics`, `workouts`, `entries` und `shares` fehlen noch genaue Angaben, sie zu raten hieße später umbauen | entschieden von Leandro, 22.12.2026 |
 | Garmin-Daten | Genutzt wird, was die Schnittstelle liefert. Der Rest gilt für Garmin als nicht verfügbar | entschieden, 22.12.2026 |
 | Quelle `manual` | Weight Tracker und eigene Trainings kommen von keiner Uhr | entschieden von Leandro, Justin bestätigt in 1.1 |
 | Quelle gehört zur Eindeutigkeit von `daily_metrics` | **Erweitert den Vorschlag.** Sonst überschreibt ein Wert den anderen, je nachdem, welcher später ankommt. Angezeigt wird von Hand vor Uhr. Wird der Handwert gelöscht, gilt wieder der Uhrwert | entschieden von Leandro, Justin bestätigt in 1.1 |

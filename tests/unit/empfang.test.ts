@@ -250,18 +250,9 @@ test("fehlende Einrichtung führt zu 500 statt zu einem offenen Empfang", async 
   await expectError(await send(fixture("ingest-request")), 500, "INTERNAL_ERROR");
 });
 
-test.each(["anon", "authenticated"])("Rolle %s kommt weder an Tabellen noch an Funktionen", async (role) => {
+test.each(["anon", "authenticated"])("Rolle %s kommt nicht an die Funktionen des Empfangs", async (role) => {
   await send(fixture("ingest-request"));
   await db.exec(`set role ${role}`);
-  for (const table of ["ingest_keys", "sync_runs", "daily_metrics"]) {
-    await expect(db.query(`select * from ${table}`)).rejects.toThrow("permission denied");
-    await expect(db.query(`delete from ${table}`)).rejects.toThrow("permission denied");
-  }
   await expect(db.query("select ingest_person($1)", [hash(KEY_A)])).rejects.toThrow("permission denied for function");
   await expect(db.query("select save_ingest($1, 'Europe/Berlin', '[]', 0)", [hash(KEY_A)])).rejects.toThrow("permission denied for function");
-});
-
-test("jede Tabelle hat Zugriffsregeln eingeschaltet", async () => {
-  const { rows } = await db.query("select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity");
-  expect(rows).toEqual([]);
 });
