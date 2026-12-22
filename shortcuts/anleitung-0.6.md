@@ -30,7 +30,7 @@ Die `insert`-Zeile im Projekt `health-echt` im SQL Editor ausführen.
 
 | Meldung | Ursache |
 |---|---|
-| Nicht angenommen: Schlüssel fehlt oder ist ungültig | Schlüssel falsch eingefügt, oder Schritt 2 fehlt noch |
+| Nicht angenommen: Schlüssel fehlt oder ist ungültig | Dahinter stehen Länge und Prüfsumme des Schlüssels. Richtig sind 46 Zeichen, und die Prüfsumme beginnt wie die in der `insert`-Zeile. Weicht etwas ab, den Schlüssel im ersten Textfeld neu einfügen. Stimmt beides, fehlt Schritt 2 |
 | Ein Wert wurde abgelehnt | Der Empfang hält einen Wert für unmöglich |
 | Keine Internetverbindung | Später noch einmal starten |
 | Keine Daten oder kein Zugriff bei Schlaf | Keine Schlafdaten in den letzten drei Tagen, oder die Berechtigung fehlt. Die anderen drei Werte sind schon gesendet |

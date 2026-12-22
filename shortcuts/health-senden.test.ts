@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { parseIngest, splitMetrics } from "../empfang/pruefen";
 import { toPlist } from "./bausteine.mjs";
@@ -81,9 +82,19 @@ describe("Kurzbefehl „Health senden“", () => {
     }
   });
 
-  it("schneidet Leerzeichen um den eingefügten Schlüssel ab", () => {
-    const { sent } = run(build(), { now, samples: all, key: ` ${KEY}\n` });
-    expect(sent[0]?.headers.Authorization).toBe(`Bearer ${KEY}`);
+  it("schickt genau den Text aus dem Schlüsselfeld", () => {
+    const { sent } = run(build(), { now, samples: all, key: "ht_kurz" });
+    expect(sent[0]?.headers.Authorization).toBe("Bearer ht_kurz");
+  });
+
+  it("nennt bei einer Absage Länge und Prüfsumme, aber nie den Schlüssel", () => {
+    const { notes } = run(build(), {
+      now, samples: all, key: KEY,
+      respond: () => ({ error: { code: "UNAUTHORIZED", message: "Schlüssel fehlt oder ist ungültig." } }),
+    });
+    const sum = createHash("sha256").update(KEY).digest("hex");
+    expect(notes[0]).toContain(`Schlüssel: ${KEY.length} Zeichen, Prüfsumme ${sum}`);
+    expect(notes[0]).not.toContain(KEY);
   });
 
   it("meldet sich, wenn der Empfang ablehnt", () => {
@@ -91,7 +102,7 @@ describe("Kurzbefehl „Health senden“", () => {
       now, samples: all, key: "falsch",
       respond: () => ({ error: { code: "UNAUTHORIZED", message: "Schlüssel fehlt oder ist ungültig." } }),
     });
-    expect(refused.notes[0]).toBe("Nicht angenommen: Schlüssel fehlt oder ist ungültig.");
+    expect(refused.notes[0]).toContain("Nicht angenommen: Schlüssel fehlt oder ist ungültig.");
     const impossible = run(build(), {
       now, samples: all, key: KEY,
       respond: () => ({ syncRunId: "1", rejected: [{ list: "dailyMetrics", index: 0, code: "OUT_OF_RANGE" }] }),

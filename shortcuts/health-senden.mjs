@@ -8,7 +8,6 @@ import {
 } from "./bausteine.mjs";
 
 export const ADDRESS = "https://health-tracker-mein-name.vercel.app/api/ingest";
-export const KEY_PATTERN = "ht_[A-Za-z0-9_-]{43}";
 // 0 heißt „keine Messung“ und wird nicht gesendet.
 export const NUMBER_PATTERN = "^(?=.*[1-9])[0-9]+([.,][0-9]+)?$";
 
@@ -67,7 +66,11 @@ function send(packet) {
       WFHTTPBodyType: "File", WFRequestVariable: attach(body),
     }, "Contents of URL");
     ifValue(NO_MATCH, valueOf("syncRunId", answer), () => {
-      notify("Nicht angenommen: ", valueOf("message", valueOf("error", answer)));
+      const message = valueOf("message", valueOf("error", answer));
+      // Zeigt, was wirklich im Schlüsselfeld steht, ohne den Schlüssel zu verraten.
+      const length = add("count", { WFCountType: "Characters", Input: attach(variable("Schluessel")) }, "Count");
+      const sum = add("hash", { WFHashType: "SHA256", WFInput: text(variable("Schluessel")) }, "Hash");
+      notify("Nicht angenommen: ", message, "\nSchlüssel: ", length, " Zeichen, Prüfsumme ", sum);
     });
     when(HAS_MATCH, text(valueOf("rejected", answer)), "index", () => {
       notify("Ein Wert wurde abgelehnt, weil er unmöglich erscheint.");
@@ -77,11 +80,7 @@ function send(packet) {
 
 export const build = () => workflow(() => {
   // Muss die erste Aktion sein: Die Frage beim Hinzufügen füllt genau dieses Feld.
-  const input = add("gettext", { WFTextActionText: "" }, "Text");
-  const key = add("text.match", {
-    text: text(input), WFMatchTextPattern: KEY_PATTERN, WFMatchTextCaseSensitive: true,
-  }, "Matches");
-  setVariable("Schluessel", key);
+  setVariable("Schluessel", add("gettext", { WFTextActionText: "" }, "Text"));
 
   dates();
   setVariable("Tag", formatDate(variable("Gestern"), "yyyy-MM-dd"));

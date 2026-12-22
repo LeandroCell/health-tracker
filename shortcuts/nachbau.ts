@@ -1,5 +1,7 @@
 // Spielt einen Kurzbefehl mit erfundenen Messwerten durch. Nur für Tests: Er zeigt, ob die Logik stimmt,
 // nicht, ob iOS jede Aktion genauso ausführt.
+import { createHash } from "node:crypto";
+
 type Ref = { Type: string; OutputUUID?: string; VariableName?: string };
 type Params = Record<string, unknown> & { UUID?: string };
 type Action = { WFWorkflowActionIdentifier: string; WFWorkflowActionParameters: Params };
@@ -94,6 +96,8 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
         sent.push(request);
         return world.respond?.(request) ?? { syncRunId: "1", rejected: [] };
       }
+      case "count": return asText(attached(p.Input)).length;
+      case "hash": return createHash("sha256").update(render(p.WFInput)).digest("hex");
       case "getvalueforkey": return (attached(p.WFInput) as Record<string, unknown> | undefined)?.[p.WFDictionaryKey as string];
       case "notification": return void notes.push(render(p.WFNotificationActionBody));
       case "showresult": return void (shown = render(p.Text));
