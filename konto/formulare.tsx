@@ -7,10 +7,10 @@ import styles from "./konto.module.css";
 export const Problem = ({ children }: { children?: string }) => (children ? <p id="problem" className={styles.problem} role="alert">{children}</p> : null);
 
 /** Verknüpft ein Feld mit der Fehlermeldung, damit Vorleseprogramme sie nennen. */
-const fieldState = (error?: string) => (error ? { "aria-invalid": true, "aria-describedby": "problem" } : {});
+export const fieldState = (error?: string) => (error ? { "aria-invalid": true, "aria-describedby": "problem" } : {});
 
 /** Sperrt während des Sendens ohne „disabled“, sonst verlöre der Knopf den Tastaturfokus. */
-export function SubmitButton({ pending, look = "primary", children }: { pending: boolean; look?: "primary" | "secondary"; children: ReactNode }) {
+export function SubmitButton({ pending, look = "primary", children }: { pending: boolean; look?: "primary" | "secondary" | "danger"; children: ReactNode }) {
   return <button className={styles[look]} aria-disabled={pending} onClick={(event) => pending && event.preventDefault()}>{children}</button>;
 }
 

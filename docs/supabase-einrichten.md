@@ -21,7 +21,7 @@ Nicht die allgemeine Region „Europe“ nehmen: Dazu gehören auch London und Z
 In **beiden** Projekten: SQL Editor öffnen, den ganzen Inhalt von `supabase/migrations/20261222000000_empfang_stufe_0.sql` einfügen, „Run“.
 
 Der SQL Editor vermerkt das nicht in der Liste der Migrationen. Falls wir später auf `supabase db push` umsteigen, tragen wir vorher jede so ausgeführte Datei nach:
-`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000`
+`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000`
 
 ## 3. Server verbinden
 
@@ -100,6 +100,18 @@ select cmd, roles from pg_policies where tablename = 'ingest_keys' order by cmd;
 Danach erstellt und sperrt jeder seine Schlüssel auf der Seite „Konto“. `supabase/neuer-schluessel.mjs` braucht nur noch, wer ohne Konto testet.
 
 Schlüssel aus Stufe 0 gehören noch zu keinem Konto. Bis Schritt 1 unter „Nach Stufe 0“ erledigt ist, fehlen sie und ihre Übertragungen auf der Seite „Konto“, obwohl der Kurzbefehl sendet.
+
+## 9. Herunterladen und Löschen (2.6)
+
+**Vor dem Zusammenführen der App**, sonst melden „Daten herunterladen“ und „Endgültig löschen“ nur einen Fehler. Die übrige Seite läuft weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261226000000_export_und_loeschen.sql` im SQL Editor ausführen. Es löscht nichts, es erlaubt nur das Löschen eigener Zeilen.
+
+Kontrolle, erwartet werden vier Zeilen mit `{authenticated}`:
+
+```sql
+select tablename, roles from pg_policies where schemaname = 'public' and cmd = 'DELETE' order by tablename;
+```
+
+**Jede neue Tabelle mit persönlichen Daten** gehört in `export_my_data()` und `delete_my_data()`. Fehlt sie dort, scheitert `tests/unit/zugriffsrechte.test.ts`.
 
 ## Nach Stufe 0
 

@@ -77,6 +77,29 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
   });
 });
 
+test("ein angemeldetes Konto darf ganze Tabellen nur lesen und löschen, ohne Anmeldung geht nichts", async () => {
+  const { rows } = await db.query(`
+    select grantee || ' ' || table_name || ' ' || string_agg(privilege_type, ' ' order by privilege_type) as rights
+    from information_schema.role_table_grants where table_schema = 'public' and grantee in ('authenticated', 'anon', 'PUBLIC') group by grantee, table_name order by table_name`);
+  expect(rows).toEqual(Object.keys(TABLES).sort().map((table) => ({ rights: `authenticated ${table} DELETE SELECT` })));
+});
+
+test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
+  const { rows } = await db.query(`
+    select proname as name, has_function_privilege('anon', oid, 'execute') as anon,
+      has_function_privilege('authenticated', oid, 'execute') as person, has_function_privilege('service_role', oid, 'execute') as server
+    from pg_proc where pronamespace = 'public'::regnamespace order by proname`);
+  const person = { anon: false, person: true, server: false };
+  const server = { anon: false, person: false, server: true };
+  expect(rows).toEqual([
+    { name: "current_person", ...person },
+    { name: "delete_my_data", ...person },
+    { name: "export_my_data", ...person },
+    { name: "ingest_person", ...server },
+    { name: "save_ingest", ...server },
+  ]);
+});
+
 test("ein angemeldetes Konto darf nur Schlüssel anlegen und sperren, sonst nichts schreiben", async () => {
   const { rows } = await db.query(`
     select table_name as table, column_name as column, privilege_type as right from information_schema.column_privileges
@@ -144,6 +167,41 @@ describe("eigene Schlüssel", () => {
   });
 });
 
+describe("alle eigenen Daten", () => {
+  const as = (person: string | null, sql: string) => queryAs(db, "authenticated", person ? signedIn(person) : { role: "authenticated" }, sql);
+  const exportOf = async (person: string | null) => (await as(person, "select public.export_my_data() as data")).rows[0] as { data: Record<string, Row[]> };
+
+  test("Herunterladen enthält jede Tabelle, aber nur eigene Zeilen", async () => {
+    const { data } = await exportOf(PERSON_A);
+    expect(Object.keys(data).sort()).toEqual(Object.keys(TABLES).sort());
+    for (const [table, { row }] of Object.entries(TABLES)) {
+      const { person_id, ...own } = row(PERSON_A);
+      expect(data[table]).toHaveLength(1);
+      expect(Object.keys(data[table]![0]!)).toEqual(expect.arrayContaining(Object.keys(own)));
+      expect(JSON.stringify(data)).not.toContain(PERSON_B);
+      expect(data[table]![0]).not.toHaveProperty("person_id", person_id);
+    }
+  });
+
+  test("Herunterladen lässt auch bei vielen Zeilen nichts aus", async () => {
+    await db.query("insert into public.daily_metrics (person_id, day, metric, source, value, time_zone) select $1, date '2020-01-01' + n, 'steps', 'apple', 100, 'Europe/Berlin' from generate_series(1, 1500) n", [PERSON_A]);
+    expect((await exportOf(PERSON_A)).data.daily_metrics).toHaveLength(1501);
+  });
+
+  test("Löschen entfernt eigene Zeilen aus jeder Tabelle und lässt die des anderen stehen", async () => {
+    const before = Object.fromEntries(await Promise.all(Object.keys(TABLES).map(async (table) => [table, await everything(table)] as const)));
+    await as(PERSON_A, "select public.delete_my_data()");
+    for (const table of Object.keys(TABLES)) expect(await everything(table)).toEqual((before[table] as Row[]).filter(({ person_id }) => person_id === PERSON_B));
+  });
+
+  test("ohne Person ist der Download leer, und Löschen trifft nichts", async () => {
+    const before = await Promise.all(Object.keys(TABLES).map(everything));
+    expect(Object.values((await exportOf(null)).data)).toEqual(Object.keys(TABLES).map(() => []));
+    await as(null, "select public.delete_my_data()");
+    expect(await Promise.all(Object.keys(TABLES).map(everything))).toEqual(before);
+  });
+});
+
 describe.each(Object.entries(TABLES))("%s", (table, { readable, row, change }) => {
   const read = `select * from public.${table}`;
 
@@ -176,14 +234,20 @@ describe.each(Object.entries(TABLES))("%s", (table, { readable, row, change }) =
     ["ohne Anmeldung", "anon", null],
     ["mit eigenem Konto", "authenticated", signedIn(PERSON_A)],
     ["mit dem Konto des anderen", "authenticated", signedIn(PERSON_B)],
-  ] as const)("Schreiben, Ändern und Löschen scheitern %s", async (_, role, claims) => {
+  ] as const)("Schreiben, Ändern und Leeren scheitern %s", async (_, role, claims) => {
     const before = await everything(table);
     const [sql, params] = insertSql(table, row(PERSON_A));
     await expect(queryAs(db, role, claims, sql, params)).rejects.toThrow("permission denied");
     await expect(queryAs(db, role, claims, `update public.${table} set ${change}`)).rejects.toThrow("permission denied");
-    await expect(queryAs(db, role, claims, `delete from public.${table}`)).rejects.toThrow("permission denied");
+    if (role === "anon") await expect(queryAs(db, role, claims, `delete from public.${table}`)).rejects.toThrow("permission denied");
     await expect(queryAs(db, role, claims, `truncate public.${table}`)).rejects.toThrow("permission denied");
     expect(await everything(table)).toEqual(before);
+  });
+
+  test("Löschen trifft nur eigene Zeilen, auch ohne Einschränkung im Befehl", async () => {
+    const before = (await everything(table)) as Row[];
+    await queryAs(db, "authenticated", signedIn(PERSON_A), `delete from public.${table}`);
+    expect(await everything(table)).toEqual(before.filter(({ person_id }) => person_id === PERSON_B));
   });
 });
 

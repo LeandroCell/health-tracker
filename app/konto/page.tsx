@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SignOutForm } from "../../konto/formulare";
 import styles from "../../konto/konto.module.css";
 import { Keys } from "../../konto/schluessel";
@@ -32,6 +33,13 @@ export default async function AccountPage() {
       <h2>Schlüssel für den Kurzbefehl</h2>
       <p>Mit einem Schlüssel sendet der Kurzbefehl Werte in dein Konto. Gib ihn niemandem.</p>
       <Keys keys={keys} />
+
+      <h2>Deine Daten</h2>
+      <p>Alles, was hier über dich gespeichert ist, als Datei. Oder du löschst es.</p>
+      <div className={styles.links}>
+        <a className={styles.secondary} href="/konto/export">Daten herunterladen</a>
+        <Link className={styles.secondary} href="/konto/loeschen">Alle Daten löschen</Link>
+      </div>
 
       <h2>Dieses Gerät</h2>
       <p>Andere Geräte bleiben angemeldet.</p>

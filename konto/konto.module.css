@@ -4,6 +4,7 @@
   --field-border: #85858b;
   --problem: #b3001b;
   --line: #d1d1d6;
+  --link: #4745b8;
   max-width: 24rem;
   margin: 0 auto;
   padding: max(3rem, 12svh) 1.25rem 3rem;
@@ -16,6 +17,7 @@
     --field-border: #7c7c80;
     --problem: #ff8a80;
     --line: #38383a;
+    --link: #a5a3ff;
   }
 }
 
@@ -53,7 +55,8 @@
   font: inherit;
 }
 
-.form button {
+.form button,
+.links a {
   min-height: 2.75rem;
   padding: 0.625rem 1rem;
   border: 0;
@@ -68,7 +71,11 @@
   cursor: progress;
 }
 
-.form :focus-visible {
+.page a {
+  color: var(--link);
+}
+
+.page :focus-visible {
   outline: 3px solid #7a78ff;
   outline-offset: 2px;
 }
@@ -78,7 +85,25 @@
   color: #ffffff;
 }
 
-.form .secondary {
+.form .danger {
+  background: #b3001b;
+  color: #ffffff;
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.links a {
+  text-align: center;
+  text-decoration: none;
+}
+
+.form .secondary,
+.links .secondary {
   border: 1px solid var(--field-border);
   background: var(--field);
   color: var(--label);
@@ -136,6 +161,11 @@
 
 .page .note:focus {
   outline: none;
+}
+
+.points {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
 }
 
 .detail {
