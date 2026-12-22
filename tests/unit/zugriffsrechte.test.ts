@@ -5,7 +5,7 @@ import { createDatabase, queryAs } from "../support/supabase";
 // Erfundene Personen und Werte, nur für diese Tests.
 const PERSON_A = "00000000-0000-4000-8000-00000000000a";
 const PERSON_B = "00000000-0000-4000-8000-00000000000b";
-const signedIn = (sub: string, aal: string | null = "aal2") => ({ sub, role: "authenticated", ...(aal && { aal }) });
+const signedIn = (sub: string) => ({ sub, role: "authenticated", aal: "aal1" });
 
 type Row = Record<string, unknown>;
 
@@ -82,6 +82,14 @@ test("keine Funktion läuft mit den Rechten ihres Besitzers", async () => {
   expect(rows).toEqual([]);
 });
 
+test("wer die angemeldete Person ist, darf nur ein angemeldetes Konto abfragen", async () => {
+  const { rows } = await db.query(`
+    select proconfig as config, has_function_privilege('authenticated', oid, 'execute') as authenticated,
+      has_function_privilege('anon', oid, 'execute') as anon, has_function_privilege('service_role', oid, 'execute') as server
+    from pg_proc where oid = 'public.current_person()'::regprocedure`);
+  expect(rows).toEqual([{ config: ['search_path=""'], authenticated: true, anon: false, server: false }]);
+});
+
 describe.each(Object.entries(TABLES))("%s", (table, { readable, row, change }) => {
   const read = `select * from public.${table}`;
 
@@ -98,9 +106,7 @@ describe.each(Object.entries(TABLES))("%s", (table, { readable, row, change }) =
   });
 
   test.each([
-    ["nur Passwort", signedIn(PERSON_A, "aal1")],
-    ["ohne Angabe zum zweiten Faktor", signedIn(PERSON_A, null)],
-    ["ohne Person", { role: "authenticated", aal: "aal2" }],
+    ["ohne Person", { role: "authenticated", aal: "aal1" }],
     ["ganz ohne Angaben", null],
   ])("keine Daten: %s", async (_, claims) => {
     const attempt = queryAs(db, "authenticated", claims, read);

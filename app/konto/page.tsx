@@ -11,7 +11,7 @@ export default async function AccountPage() {
     <main className={styles.page}>
       <h1>Konto</h1>
       <p>Angemeldet als {email}</p>
-      <SignOutForm label="Abmelden" />
+      <SignOutForm />
     </main>
   );
 }

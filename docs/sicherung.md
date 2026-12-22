@@ -3,7 +3,7 @@
 Für Leandro. Der Gratis-Tarif von Supabase sichert nicht selbst. Deshalb holt ein Skript einmal pro Woche alle Werte aus `health-echt` und legt sie verschlüsselt auf Leandros PC ab.
 
 - **Enthalten:** Tageswerte, Schlafphasen, Übertragungen, dazu Kennung und E-Mail der Konten. Daten von beiden Personen.
-- **Nicht enthalten:** Passwörter, Code-Apps und Schlüssel für den Kurzbefehl. Nach einem Verlust legt sie jeder neu an.
+- **Nicht enthalten:** Passwörter der Konten und Schlüssel für den Kurzbefehl. Nach einem Verlust legt sie jeder neu an.
 - **Ohne das Passwort der Sicherung sind die Dateien wertlos, auch für uns.** Es gehört in den Passwortmanager, nicht nur auf diesen PC.
 
 ## Einrichten
@@ -23,10 +23,12 @@ Für Leandro. Der Gratis-Tarif von Supabase sichert nicht selbst. Deshalb holt e
    powershell -ExecutionPolicy Bypass -File "$HOME\.health-tracker\sicherung.ps1"
    ```
 
-4. Jeden Sonntag gegen 18 Uhr von selbst sichern, im Sommer eventuell 19 Uhr. Ist der PC dann aus, holt Windows es nach. Schlägt es fehl, erscheint ein Hinweis auf dem Bildschirm. Einmal ausführen:
+4. Jeden Sonntag um 18 Uhr von selbst sichern. Ist der PC dann aus, holt Windows es nach. Schlägt es fehl, erscheint ein Hinweis auf dem Bildschirm. Einmal ausführen. Die mittlere Zeile entfernt die Zeitzone, sonst verschiebt sich die Uhrzeit im Sommer:
 
    ```powershell
-   Register-ScheduledTask -TaskName "Health Tracker Sicherung" -Trigger (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 18:00) -Action (New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-ExecutionPolicy Bypass -File `"$HOME\.health-tracker\sicherung.ps1`"") -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries)
+   $t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 18:00
+   $t.StartBoundary = ([datetime] $t.StartBoundary).ToString("s")
+   Register-ScheduledTask -TaskName "Health Tracker Sicherung" -Trigger $t -Action (New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-ExecutionPolicy Bypass -File `"$HOME\.health-tracker\sicherung.ps1`"") -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries)
    ```
 
 **Neu einrichten** (Schritt 2), wenn sich der Secret Key, das Passwort oder das Skript ändert, danach `supabase\sicherung.ps1` auf dem Stand von `main` verwenden. Nach jedem neuen Einrichten eine Sicherung probeweise zurückspielen. Ältere Dateien brauchen weiter das alte Passwort, es bleibt also im Passwortmanager.
@@ -52,7 +54,7 @@ In `health-test`, einmal vor dem Abhaken von 1.9. Das Skript überschreibt nie e
 
 - **Einzelne Werte in `health-echt` fehlen:** wie oben zurückspielen, mit `-Ergaenzen` und den Angaben von `health-echt`. Vorhandene Werte bleiben unverändert. Achtung: Absichtlich gelöschte Werte kommen dabei zurück.
 - **Das ganze Projekt ist weg.** Die Reihenfolge ist wichtig, sonst mischen sich alte und neue Werte:
-  1. Neues Projekt anlegen und alle Tabellen erstellen ([supabase-einrichten.md](supabase-einrichten.md), Schritte 1, 2 und 6), aber den Server noch nicht verbinden.
+  1. Neues Projekt anlegen und alle Tabellen erstellen ([supabase-einrichten.md](supabase-einrichten.md), Schritte 1, 2, 6 und 7), aber den Server noch nicht verbinden.
   2. Konten anlegen ([anmeldung-einrichten.md](anmeldung-einrichten.md), Schritte 1 und 2).
   3. Zurückspielen. Das Skript zeigt, welche alte Kennung zu welcher E-Mail gehört.
   4. Kennungen umstellen, für jede Person und in allen drei Tabellen (`daily_metrics`, `sleep_segments`, `sync_runs`): `update public.daily_metrics set person_id = '<neu>' where person_id = '<alt>';`

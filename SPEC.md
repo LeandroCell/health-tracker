@@ -40,7 +40,7 @@ HRV (Herzfrequenzvariabilität) ist die Schwankung der Abstände zwischen Herzsc
 ## Anforderungen, die überall gelten
 
 1. Jeder sieht nur eigene Daten, bis er einzelne Messwerte freigibt. Freigaben sind anfangs aus und jederzeit zurücknehmbar.
-2. Zwei Konten mit Zwei-Faktor-Anmeldung, neue Registrierungen gesperrt.
+2. Zwei Konten mit Passwort, neue Registrierungen gesperrt.
 3. Doppeltes Senden ergibt dasselbe Ergebnis.
 4. Fehlende Werte bleiben leer und werden nie als 0 gespeichert.
 5. Unmögliche Werte werden abgelehnt und gemeldet.

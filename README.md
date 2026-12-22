@@ -55,7 +55,7 @@ npm run dev
 | [docs/offene-fragen.md](docs/offene-fragen.md) | Offene und geklärte Fragen |
 | [docs/pruefprotokoll-0.6.md](docs/pruefprotokoll-0.6.md) | Vorlage für den Drei-Tage-Vergleich |
 | [docs/supabase-einrichten.md](docs/supabase-einrichten.md) | Datenbank anlegen und verbinden |
-| [docs/anmeldung-einrichten.md](docs/anmeldung-einrichten.md) | Konten, Code-App und was bei einem verlorenen Handy zu tun ist |
+| [docs/anmeldung-einrichten.md](docs/anmeldung-einrichten.md) | Konten und was bei einem verlorenen Handy zu tun ist |
 | [docs/sicherung.md](docs/sicherung.md) | Daten sichern und zurückspielen |
 | [CLAUDE.md](CLAUDE.md) | Regeln für die Arbeit mit Claude |
 
