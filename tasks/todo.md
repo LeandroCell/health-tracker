@@ -43,6 +43,7 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 - [ ] **1.1 · Beide · Datenformat festlegen.** Namen, Einheiten und Tabellen gemeinsam durchgehen und beschließen. *Braucht: 0.6*
   - Prüfen: `contracts/` steht auf „beschlossen“, Justin hat C und D bestätigt, E ist entschieden.
 - [ ] **1.2 · Leandro · Tabellen und Zugriffsrechte.** Jeder kommt nur an eigene Daten. *Braucht: 1.1*
+  - Stand: vorgezogen, Migration und Tests fertig. Offen: in beiden Projekten ausführen (`docs/supabase-einrichten.md`, Schritt 6) und Abgleich mit 1.1.
   - Prüfen: Automatische Tests versuchen Lesen, Schreiben, Ändern und Löschen mit dem falschen Konto und ohne Anmeldung, für jede Tabelle.
 - [ ] **1.3 · Leandro · Anmeldung.** Zwei Konten mit Zwei-Faktor-Anmeldung, neue Registrierungen gesperrt. *Braucht: 1.2*
   - Prüfen: Registrierung schlägt auch direkt über die Schnittstelle fehl. Ohne zweiten Faktor sind keine Daten lesbar.

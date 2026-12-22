@@ -12,9 +12,24 @@ export async function createDatabase() {
     create role service_role bypassrls;
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+    create schema auth;
+    grant usage on schema auth to anon, authenticated, service_role;
+    create function auth.jwt() returns jsonb language sql stable
+      return nullif(current_setting('request.jwt.claims', true), '')::jsonb;
+    create function auth.uid() returns uuid language sql stable
+      return (auth.jwt() ->> 'sub')::uuid;
   `);
   for (const file of readdirSync(migrations).sort()) await db.exec(readFileSync(new URL(file, migrations), "utf8"));
   return db;
+}
+
+/** Führt eine Abfrage so aus, wie Supabase es mit den Angaben aus einem Anmeldetoken tut. */
+export function queryAs(db: PGlite, role: "anon" | "authenticated", claims: object | null, sql: string, params: unknown[] = []) {
+  return db.transaction(async (tx) => {
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [claims ? JSON.stringify(claims) : ""]);
+    await tx.exec(`set local role ${role}`);
+    return tx.query(sql, params);
+  });
 }
 
 /** Nimmt Aufrufe wie Supabase entgegen (POST /rest/v1/rpc/<Funktion>) und führt sie in der Datenbank aus. */

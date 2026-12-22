@@ -1,4 +1,4 @@
-# Supabase einrichten (Aufgaben 0.3 und 0.5)
+# Supabase einrichten (Aufgaben 0.3, 0.5 und 1.2)
 
 Für Leandro. Passwörter und Schlüssel gehören in den Passwortmanager, nie in dieses Repo, in einen Chat oder in ein Gespräch mit Claude.
 
@@ -57,8 +57,22 @@ curl.exe -i -H "Authorization: Bearer $key" -H "Content-Type: application/json" 
 
 Erwartet: `200` und `"acceptedCount":4`. Beim zweiten Mal bleiben es vier Zeilen in `daily_metrics`. Mit falschem Schlüssel: `401`.
 
+## 6. Zugriffsrechte (1.2)
+
+Zuerst in `health-test`, danach in `health-echt`: SQL Editor öffnen, den ganzen Inhalt von `supabase/migrations/20261223000000_zugriffsrechte_stufe_1.sql` einfügen, „Run“. Bestehende Werte und Schlüssel bleiben unverändert, der Empfang läuft weiter.
+
+Kontrolle, erwartet werden drei Zeilen mit `SELECT` und `{authenticated}`:
+
+```sql
+select tablename, cmd, roles from pg_policies where schemaname = 'public' order by tablename;
+```
+
 ## Nach Stufe 0
 
-**Nur einmal, direkt vor Beginn von Stufe 1.** Der Befehl löscht alle Werte ohne Rückfrage. Danach in `health-echt` nie wieder ausführen.
+**Nur einmal, sobald Stufe 0 bestanden ist.** Der Befehl löscht alle Werte ohne Rückfrage. Danach in `health-echt` nie wieder ausführen.
 
-Testdaten in beiden Projekten löschen: `truncate public.daily_metrics, public.sync_runs;`
+Testdaten in beiden Projekten löschen: `truncate public.daily_metrics, public.sync_runs, public.sleep_segments;`
+
+Schlüssel aus Stufe 0 gehören zu einer frei erzeugten Person. Damit die Werte im richtigen Konto landen, bekommt der Schlüssel dessen Kennung (Authentication > Users). Der Kurzbefehl bleibt dabei gleich:
+
+`update public.ingest_keys set person_id = '<Kennung des Kontos>' where key_hash = '…';`
