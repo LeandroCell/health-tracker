@@ -21,7 +21,8 @@ export default defineConfig({
       port,
       reuseExistingServer: false,
       // Gilt vor .env.local: Browsertests erreichen nie ein echtes Projekt.
-      env: { SUPABASE_URL: `http://localhost:${authPort}`, SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test", SUPABASE_SECRET_KEY: "sb_secret_test" },
+      // Vercel rechnet in UTC, der Rechner zu Hause nicht.
+      env: { TZ: "UTC", SUPABASE_URL: `http://localhost:${authPort}`, SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test", SUPABASE_SECRET_KEY: "sb_secret_test" },
     },
   ],
 });

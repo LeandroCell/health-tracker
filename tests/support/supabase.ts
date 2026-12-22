@@ -24,12 +24,40 @@ export async function createDatabase() {
 }
 
 /** Führt eine Abfrage so aus, wie Supabase es mit den Angaben aus einem Anmeldetoken tut. */
-export function queryAs(db: PGlite, role: "anon" | "authenticated", claims: object | null, sql: string, params: unknown[] = []) {
+export function queryAs(db: PGlite, role: "anon" | "authenticated" | "service_role", claims: object | null, sql: string, params: unknown[] = []) {
   return db.transaction(async (tx) => {
     await tx.query("select set_config('request.jwt.claims', $1, true)", [claims ? JSON.stringify(claims) : ""]);
     await tx.exec(`set local role ${role}`);
     return tx.query(sql, params);
   });
+}
+
+/** Führt eine Anfrage an die Data API mit den Rechten einer angemeldeten Person aus. Kann nur, was die App benutzt. */
+export async function restAs(db: PGlite, claims: object, method: string, url: URL, body: Record<string, unknown>) {
+  const name = (text: string) => {
+    if (!/^[a-z_]+$/.test(text)) throw new Error(`Im Nachbau nicht vorgesehen: ${text}`);
+    return text;
+  };
+  const table = `public.${name(url.pathname.replace("/rest/v1/", ""))}`;
+  const params: unknown[] = [];
+  const place = (value: unknown) => `$${params.push(value)}`;
+  const { select, order, limit, ...filters } = Object.fromEntries(url.searchParams);
+  const columns = () => (select ?? "").split(",").map(name).join(", ");
+  const assignments = method === "PATCH" ? Object.entries(body).map(([key, value]) => `${name(key)} = ${place(value)}`).join(", ") : "";
+  const conditions = Object.entries(filters).map(([key, value]) => (value === "is.null" ? `${name(key)} is null` : `${name(key)} = ${place(value.replace(/^eq\./, ""))}`));
+  const where = conditions.length ? `where ${conditions.join(" and ")}` : "";
+  const sorted = order ? `order by ${name(order.replace(".desc", ""))} desc` : "";
+  const sql: Record<string, () => string> = {
+    GET: () => `select ${columns()} from ${table} ${where} ${sorted} ${limit ? `limit ${place(limit)}` : ""}`,
+    PATCH: () => `update ${table} set ${assignments} ${where} returning ${columns()}`,
+    POST: () => `insert into ${table} (${Object.keys(body).map(name).join(", ")}) values (${Object.values(body).map(place).join(", ")})`,
+  };
+  try {
+    const { rows } = await queryAs(db, "authenticated", claims, sql[method]!(), params);
+    return { status: method === "POST" ? 201 : 200, data: rows };
+  } catch (error) {
+    return { status: 403, data: { code: (error as { code?: string }).code, message: (error as Error).message } };
+  }
 }
 
 /** Liest und schreibt ganze Tabellen wie die Data API von Supabase, höchstens 1000 Zeilen auf einmal. Dazu die Liste der Konten. */

@@ -17,9 +17,9 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     change: "value = 1",
   },
   ingest_keys: {
-    readable: false,
+    readable: true,
     row: (person_id) => ({ person_id, key_hash: person_id.slice(-1).repeat(64) }),
-    change: "revoked_at = now()",
+    change: "created_at = now()", // Das Sperren prüft ein eigener Test.
   },
   sleep_segments: {
     readable: true,
@@ -77,6 +77,16 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
   });
 });
 
+test("ein angemeldetes Konto darf nur Schlüssel anlegen und sperren, sonst nichts schreiben", async () => {
+  const { rows } = await db.query(`
+    select table_name as table, column_name as column, privilege_type as right from information_schema.column_privileges
+    where table_schema = 'public' and grantee in ('authenticated', 'anon', 'PUBLIC') and privilege_type <> 'SELECT' order by privilege_type`);
+  expect(rows).toEqual([
+    { table: "ingest_keys", column: "key_hash", right: "INSERT" },
+    { table: "ingest_keys", column: "revoked_at", right: "UPDATE" },
+  ]);
+});
+
 test("keine Funktion läuft mit den Rechten ihres Besitzers", async () => {
   const { rows } = await db.query("select proname from pg_proc where pronamespace = 'public'::regnamespace and prosecdef");
   expect(rows).toEqual([]);
@@ -88,6 +98,50 @@ test("wer die angemeldete Person ist, darf nur ein angemeldetes Konto abfragen",
       has_function_privilege('anon', oid, 'execute') as anon, has_function_privilege('service_role', oid, 'execute') as server
     from pg_proc where oid = 'public.current_person()'::regprocedure`);
   expect(rows).toEqual([{ config: ['search_path=""'], authenticated: true, anon: false, server: false }]);
+});
+
+describe("eigene Schlüssel", () => {
+  const NEW_HASH = "c".repeat(64);
+  const revoke = "update public.ingest_keys set revoked_at = now() where revoked_at is null";
+  const as = (person: string, sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(person), sql, params);
+
+  test("anlegen: die Person kommt aus der Anmeldung", async () => {
+    await as(PERSON_A, "insert into public.ingest_keys (key_hash) values ($1)", [NEW_HASH]);
+    const { rows } = await db.query("select person_id, revoked_at, created_at > now() - interval '1 minute' as fresh from public.ingest_keys where key_hash = $1", [NEW_HASH]);
+    expect(rows).toEqual([{ person_id: PERSON_A, revoked_at: null, fresh: true }]);
+  });
+
+  test("anlegen geht nicht ohne Person, ohne Anmeldung und nicht mit etwas anderem als einer Prüfsumme", async () => {
+    const insert = "insert into public.ingest_keys (key_hash) values ($1)";
+    const before = await everything("ingest_keys");
+    await expect(queryAs(db, "authenticated", { role: "authenticated" }, insert, [NEW_HASH])).rejects.toThrow("row-level security");
+    await expect(queryAs(db, "anon", null, insert, [NEW_HASH])).rejects.toThrow("permission denied");
+    await expect(as(PERSON_A, insert, [`ht_${"a".repeat(43)}`])).rejects.toThrow("violates check constraint");
+    expect(await everything("ingest_keys")).toEqual(before);
+  });
+
+  test("sperren trifft nur eigene Schlüssel, auch ohne Einschränkung im Befehl", async () => {
+    await as(PERSON_A, revoke);
+    const { rows } = await db.query("select person_id, revoked_at is not null as revoked from public.ingest_keys order by person_id");
+    expect(rows).toEqual([{ person_id: PERSON_A, revoked: true }, { person_id: PERSON_B, revoked: false }]);
+  });
+
+  test("gesperrt bleibt gesperrt, und der Zeitpunkt lässt sich nicht mehr ändern", async () => {
+    await as(PERSON_A, revoke);
+    const before = await everything("ingest_keys");
+    await as(PERSON_A, "update public.ingest_keys set revoked_at = null");
+    await as(PERSON_A, "update public.ingest_keys set revoked_at = now() + interval '1 day'");
+    expect(await everything("ingest_keys")).toEqual(before);
+    await expect(as(PERSON_B, "update public.ingest_keys set revoked_at = null")).rejects.toThrow("row-level security");
+  });
+
+  test("der gesperrte Schlüssel gilt für den Empfang sofort nicht mehr", async () => {
+    const hash = PERSON_A.slice(-1).repeat(64);
+    const personOf = async () => (await queryAs(db, "service_role", null, "select public.ingest_person($1) as person", [hash])).rows;
+    expect(await personOf()).toEqual([{ person: PERSON_A }]);
+    await as(PERSON_A, revoke);
+    expect(await personOf()).toEqual([{ person: null }]);
+  });
 });
 
 describe.each(Object.entries(TABLES))("%s", (table, { readable, row, change }) => {

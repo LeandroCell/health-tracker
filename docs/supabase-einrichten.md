@@ -21,7 +21,7 @@ Nicht die allgemeine Region „Europe“ nehmen: Dazu gehören auch London und Z
 In **beiden** Projekten: SQL Editor öffnen, den ganzen Inhalt von `supabase/migrations/20261222000000_empfang_stufe_0.sql` einfügen, „Run“.
 
 Der SQL Editor vermerkt das nicht in der Liste der Migrationen. Falls wir später auf `supabase db push` umsteigen, tragen wir vorher jede so ausgeführte Datei nach:
-`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000`
+`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000`
 
 ## 3. Server verbinden
 
@@ -33,6 +33,8 @@ Unter Settings > API Keys einen **Secret Key** anlegen. Er umgeht alle Zugriffsr
 - **Vercel (Justin):** `SUPABASE_URL` und `SUPABASE_SECRET_KEY` als geheime Variablen anlegen. „Preview“ bekommt das Testprojekt, „Production“ das Projekt mit echten Daten. Am besten zusammen an einem Rechner eintragen, statt Schlüssel zu verschicken. Danach neu veröffentlichen.
 
 ## 4. Schlüssel für den Kurzbefehl
+
+**Mit Konto und nach Schritt 8:** auf der Seite „Konto“ erstellen und sperren. Der Rest dieses Schritts gilt nur vorher oder ohne Konto.
 
 Wer sendet, erzeugt seinen Schlüssel selbst. Sobald es Konten gibt (1.3), immer mit der Kennung des eigenen Kontos aus Authentication > Users, sonst erscheinen die Werte in keinem Konto:
 
@@ -84,6 +86,20 @@ select prosrc, has_function_privilege('authenticated', oid, 'execute') as authen
 ```
 
 Außerdem unter Authentication > Multi-Factor nachsehen: „Limit duration of AAL1 sessions“ muss **aus** sein. Sonst meldet Supabase Konten, die noch eine Code-App haben, nach kurzer Zeit ab.
+
+## 8. Schlüssel in der App verwalten (1.6)
+
+**Vor dem Zusammenführen der App**, sonst zeigt die Seite „Konto“ nur eine Störung. Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261225000000_schluessel_verwalten.sql` im SQL Editor ausführen.
+
+Kontrolle, erwartet werden drei Zeilen mit `INSERT`, `SELECT` und `UPDATE`:
+
+```sql
+select cmd, roles from pg_policies where tablename = 'ingest_keys' order by cmd;
+```
+
+Danach erstellt und sperrt jeder seine Schlüssel auf der Seite „Konto“. `supabase/neuer-schluessel.mjs` braucht nur noch, wer ohne Konto testet.
+
+Schlüssel aus Stufe 0 gehören noch zu keinem Konto. Bis Schritt 1 unter „Nach Stufe 0“ erledigt ist, fehlen sie und ihre Übertragungen auf der Seite „Konto“, obwohl der Kurzbefehl sendet.
 
 ## Nach Stufe 0
 

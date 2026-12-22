@@ -3,6 +3,7 @@
   --field: #ffffff;
   --field-border: #85858b;
   --problem: #b3001b;
+  --line: #d1d1d6;
   max-width: 24rem;
   margin: 0 auto;
   padding: max(3rem, 12svh) 1.25rem 3rem;
@@ -14,6 +15,7 @@
     --field: #1c1c1e;
     --field-border: #7c7c80;
     --problem: #ff8a80;
+    --line: #38383a;
   }
 }
 
@@ -84,4 +86,58 @@
 
 .form .problem {
   color: var(--problem);
+}
+
+.page h2 {
+  margin: 2.5rem 0 0.5rem;
+  font-size: 1.375rem;
+  line-height: 1.25;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.list li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+/* Bei großer Schrift rutscht der Knopf unter den Text. */
+.list li > div {
+  flex: 1 1 10rem;
+}
+
+.list span {
+  display: block;
+}
+
+.list .form {
+  margin: 0;
+}
+
+.page .note {
+  margin-top: 1rem;
+}
+
+.page .note:empty {
+  margin: 0;
+}
+
+.page .note:focus {
+  outline: none;
+}
+
+.detail {
+  color: var(--label-2);
 }

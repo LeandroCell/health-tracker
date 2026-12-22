@@ -1,16 +1,40 @@
 import type { Metadata } from "next";
 import { SignOutForm } from "../../konto/formulare";
 import styles from "../../konto/konto.module.css";
+import { Keys } from "../../konto/schluessel";
 import { requirePerson } from "../../konto/sitzung";
+import { getOverview } from "../../konto/uebersicht";
 
 export const metadata: Metadata = { title: "Konto – Health Tracker" };
 
 export default async function AccountPage() {
   const { email } = await requirePerson();
+  const { keys, transfers } = await getOverview();
   return (
     <main className={styles.page}>
       <h1>Konto</h1>
       <p>Angemeldet als {email}</p>
+
+      <h2>Letzte Übertragungen</h2>
+      {transfers.length === 0 ? <p>Noch keine Übertragung.</p> : (
+        <ul role="list" className={styles.list} aria-label="Letzte Übertragungen">
+          {transfers.map(({ id, received, accepted, rejected }) => (
+            <li key={id}>
+              <div>
+                <span>{received}</span>
+                <span className={styles.detail}>{accepted} {accepted === 1 ? "Wert" : "Werte"}{rejected > 0 && `, ${rejected} abgelehnt`}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h2>Schlüssel für den Kurzbefehl</h2>
+      <p>Mit einem Schlüssel sendet der Kurzbefehl Werte in dein Konto. Gib ihn niemandem.</p>
+      <Keys keys={keys} />
+
+      <h2>Dieses Gerät</h2>
+      <p>Andere Geräte bleiben angemeldet.</p>
       <SignOutForm />
     </main>
   );
