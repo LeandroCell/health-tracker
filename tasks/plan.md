@@ -99,7 +99,7 @@ Code für Anmeldung, Rechte und Gesundheitsdaten wird sofort unabhängig geprüf
 | Garmin-Schlüssel läuft ab | Höchstens ein Jahr gültig. Garmin schreibt etwa eine Woche vorher eine E-Mail |
 | Supabase pausiert ein Projekt | Passiert nach einer Woche ohne Nutzung. Betrifft vor allem das Testprojekt, Leandro startet es neu |
 | Gratis-Limit erreicht | Nur Tages- und Stundenwerte speichern. Fotos verkleinern, sie sind am ehesten der Engpass. Kein Bezahltarif |
-| Justins Vercel lässt sich nicht mit Leandros Repo verbinden | Das Repo ist öffentlich, damit fällt die Sperre für fremde Commits weg. Ob die Verbindung ohne weitere Freigabe klappt, zeigt 0.2. Ersatz: Justin veröffentlicht von Hand |
+| Justins Vercel lässt sich nicht mit dem Repo verbinden | Das Repo ist öffentlich und Justin ist Admin der Organisation, er kann die Vercel-App dort selbst freigeben. Ob es klappt, zeigt 0.2. Ersatz: Justin veröffentlicht von Hand |
 | Vertrauliches landet im öffentlichen Repo | Prüfung in jedem Pull Request. Ein veröffentlichter Schlüssel wird sofort gesperrt, Löschen allein reicht nicht |
 | Jemand ändert `main` direkt | Schutzregel für `main` in 0.2 einrichten, bei öffentlichen Repos ist das kostenlos |
 | Einer hat weniger Zeit | Ab Stufe 1 ist jeder Zwischenstand nutzbar. Aufgaben lassen sich übergeben |

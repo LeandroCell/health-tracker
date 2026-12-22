@@ -4,7 +4,7 @@
 
 | Thema | Entscheidung und Grund | Stand |
 |---|---|---|
-| Repo | Öffentlich, im Konto von Leandro (@LeandroCell). **Weicht vom Vorschlag ab**, dort war es privat und bei Justin. Grund: Bei privaten Repos veröffentlicht Vercel im Gratis-Tarif nur Commits des Vercel-Kontoinhabers | entschieden, 22.12.2026 |
+| Repo | Öffentlich, in der gemeinsamen Organisation [Leosen03](https://github.com/Leosen03), beide sind Admin. **Weicht vom Vorschlag ab**, dort war es privat und bei Justin. Grund: Private Repos einer Organisation lassen sich im Gratis-Tarif von Vercel nicht verbinden, das Repo muss also öffentlich bleiben | entschieden, 22.12.2026 |
 | Vercel | Bei Justin. So liegen Datenbank (Leandro) und Foto-Schlüssel (Justin) nicht in einer Hand | entschieden, 22.12.2026 |
 | Garmin-Daten | Genutzt wird, was die Schnittstelle liefert. Der Rest gilt für Garmin als nicht verfügbar | entschieden, 22.12.2026 |
 | Quelle `manual` | Weight Tracker und eigene Trainings kommen von keiner Uhr | entschieden von Leandro, Justin bestätigt in 1.1 |
