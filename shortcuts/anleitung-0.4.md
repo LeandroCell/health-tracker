@@ -6,7 +6,17 @@ Der Kurzbefehl zeigt Schritte, Ruhepuls, HRV und Schlaf von gestern auf dem iPho
 
 **Echte Werte bleiben auf dem iPhone.** Ins Repo kommt nur „stimmt“ oder „weicht ab“.
 
-## Vorbereiten
+## Schneller Weg: fertige Datei
+
+[health-lesen.mjs](health-lesen.mjs) baut denselben Kurzbefehl als Datei:
+
+```
+node shortcuts/health-lesen.mjs health-lesen.shortcut
+```
+
+Das iPhone nimmt nur signierte Dateien an. Die Datei muss deshalb vor dem Import signiert werden. Schlüssel und echte Werte kommen nie hinein. Klappt der Import nicht, geht es von Hand weiter wie unten beschrieben.
+
+## Von Hand: Vorbereiten
 
 1. App „Kurzbefehle“ öffnen, oben auf **+** tippen, den Namen **Health lesen** vergeben.
 2. Das iPhone bleibt beim Testen entsperrt. Bei gesperrtem iPhone sind Health-Daten nicht lesbar.
@@ -68,6 +78,8 @@ Schlaf zählt zum Tag des Aufwachens. Der Schlaf von gestern beginnt also meist 
 | 25 | Berechnen | Ergebnis ÷ 60 |
 | 26 | Zahl runden | Auf Einerstelle |
 | 27 | Variable setzen | Name `Schlaf` |
+
+**Falls Aktion 19 nichts findet:** Ein Projekt berichtet, dass „liegt zwischen“ bei Schlaf keine Treffer liefert. Dann den Filter auf „liegt in den letzten 3 Tagen“ stellen und das Zeitfenster in der Schleife prüfen, so wie in der fertigen Datei.
 
 **Einmal kontrollieren:** Vor Aktion 21 kurz „Ergebnis anzeigen“ mit dem **Wert** einfügen und nach einigen Durchläufen abbrechen. Heißt die Wachphase dort nicht `Wach`, den angezeigten Namen in Aktion 21 eintragen. Taucht `Im Bett` auf, auch das ausschließen, sonst zählt die Zeit doppelt. Danach die Anzeige wieder löschen.
 

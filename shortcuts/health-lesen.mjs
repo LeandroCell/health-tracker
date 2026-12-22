@@ -1,0 +1,192 @@
+// Baut den Kurzbefehl „Health lesen“ (Aufgabe 0.4) als unsignierte Datei.
+// Er zeigt vier Werte von gestern an und sendet nichts.
+// Aufruf: node shortcuts/health-lesen.mjs <Zieldatei>
+// Das Dateiformat ist von Apple nicht dokumentiert. Es folgt öffentlichen Beispielen.
+import { randomUUID } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+
+const actions = [];
+const uuid = () => randomUUID().toUpperCase();
+
+/** Fügt eine Aktion hinzu und gibt den Verweis auf ihr Ergebnis zurück. */
+function add(name, params = {}, outputName = "Ergebnis") {
+  const id = uuid();
+  actions.push({
+    WFWorkflowActionIdentifier: `is.workflow.actions.${name}`,
+    WFWorkflowActionParameters: { UUID: id, ...params },
+  });
+  return { Type: "ActionOutput", OutputUUID: id, OutputName: outputName };
+}
+
+const variable = (name) => ({ Type: "Variable", VariableName: name });
+const attach = (ref) => ({ Value: ref, WFSerializationType: "WFTextTokenAttachment" });
+
+/** Text mit eingesetzten Ergebnissen. Jeder Verweis steht an einem Platzhalterzeichen. */
+function text(...parts) {
+  let string = "";
+  const attachmentsByRange = {};
+  for (const part of parts) {
+    if (typeof part === "string") {
+      string += part;
+    } else {
+      attachmentsByRange[`{${string.length}, 1}`] = part;
+      string += "\uFFFC";
+    }
+  }
+  return { Value: { string, attachmentsByRange }, WFSerializationType: "WFTextTokenString" };
+}
+
+const setVariable = (name, ref) => add("setvariable", { WFVariableName: name, WFInput: attach(ref) });
+
+function shiftDate(from, operation, magnitude, unit) {
+  return add("adjustdate", {
+    WFAdjustOperation: operation,
+    WFDate: text(from),
+    WFDuration: { Value: { Unit: unit, Magnitude: magnitude }, WFSerializationType: "WFQuantityFieldValue" },
+  }, "Adjusted Date");
+}
+
+const DAY = 16; // Kennzahl für „Tag“ in Datumsfiltern
+const betweenYesterdayAndToday = {
+  Bounded: true, Operator: 1003, Property: "Start Date", Removable: true,
+  Values: { Date: attach(variable("Gestern")), AnotherDate: attach(variable("Heute")), Unit: DAY },
+};
+const lastThreeDays = {
+  Bounded: true, Operator: 1001, Property: "Start Date", Removable: true,
+  Values: { Number: "3", Unit: DAY },
+};
+
+function findSamples(type, dateFilter, extra = {}) {
+  return add("filter.health.quantity", {
+    WFContentItemFilter: {
+      Value: {
+        WFActionParameterFilterPrefix: 1,
+        WFContentPredicateBoundedDate: false,
+        WFActionParameterFilterTemplates: [
+          {
+            Bounded: true, Operator: 4, Property: "Type", Removable: false,
+            Values: { Enumeration: { Value: type, WFSerializationType: "WFStringSubstitutableState" } },
+          },
+          dateFilter,
+        ],
+      },
+      WFSerializationType: "WFContentPredicateTableTemplate",
+    },
+    WFContentItemSortProperty: "Start Date",
+    WFContentItemSortOrder: "Oldest First",
+    WFContentItemLimitEnabled: false,
+    WFHKSampleFilteringFillMissing: false,
+    ...extra,
+  }, "Health Samples");
+}
+
+const detail = (sample, property) =>
+  add("properties.health.quantity", { WFContentItemPropertyName: property, WFInput: attach(sample) }, property);
+
+const secondsBetween = (from, to) =>
+  add("gettimebetweendates", {
+    WFTimeUntilUnit: "Seconds", WFTimeUntilFromDate: text(from), WFInput: text(to),
+  }, "Time Between Dates");
+
+/** Tageswert: nach Tag gruppiert, erster Eintrag ist gestern. */
+function dayValue(name, type, unit) {
+  const samples = findSamples(type, betweenYesterdayAndToday, {
+    WFHKSampleFilteringGroupBy: "Day", WFHKSampleFilteringUnit: unit,
+  });
+  const first = add("getitemfromlist", { WFItemSpecifier: "First Item", WFInput: attach(samples) }, "Item from List");
+  setVariable(name, detail(first, "Value"));
+}
+
+export function build() {
+  actions.length = 0;
+
+  const now = add("date", { WFDateActionMode: "Current Date" }, "Date");
+  setVariable("Heute", add("adjustdate", { WFAdjustOperation: "Get Start of Day", WFDate: text(now) }, "Adjusted Date"));
+  setVariable("Gestern", shiftDate(variable("Heute"), "Subtract", "1", "days"));
+  // Schlaf zählt zum Tag des Aufwachens: vorgestern 18 Uhr bis gestern 18 Uhr.
+  setVariable("SchlafVon", shiftDate(variable("Gestern"), "Subtract", "6", "hr"));
+  setVariable("SchlafBis", shiftDate(variable("Heute"), "Subtract", "6", "hr"));
+
+  dayValue("Schritte", "Steps", "count");
+  dayValue("Ruhepuls", "Resting Heart Rate", "count/min");
+  dayValue("HRV", "Heart Rate Variability", "ms");
+
+  // Bei Schlaf soll der Filter „liegt zwischen“ nichts finden. Deshalb drei Tage holen und selbst eingrenzen.
+  const sleep = findSamples("Sleep", lastThreeDays);
+  const loop = uuid();
+  add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 0, WFInput: attach(sleep) });
+  const item = variable("Repeat Item");
+  const phase = detail(item, "Value");
+  const start = detail(item, "Start Date");
+  const end = detail(item, "End Date");
+  const afterStart = secondsBetween(variable("SchlafVon"), start);
+  const beforeEnd = secondsBetween(start, variable("SchlafBis"));
+  // Negativer Abstand heißt: außerhalb des Zeitfensters. Wach und Im Bett zählen nicht.
+  const skip = add("text.match", {
+    text: text(afterStart, " | ", beforeEnd, " | ", phase),
+    WFMatchTextPattern: SKIP_PATTERN,
+    WFMatchTextCaseSensitive: false,
+  }, "Matches");
+  const condition = uuid();
+  const NO_VALUE = 101;
+  add("conditional", {
+    GroupingIdentifier: condition, WFControlFlowMode: 0, WFCondition: NO_VALUE,
+    WFInput: { Type: "Variable", Variable: attach(skip) },
+  });
+  add("appendvariable", { WFVariableName: "Schlafsekunden", WFInput: attach(secondsBetween(start, end)) });
+  add("conditional", { GroupingIdentifier: condition, WFControlFlowMode: 2 });
+  add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 2 });
+
+  const sum = add("statistics", { WFStatisticsOperation: "Sum", Input: attach(variable("Schlafsekunden")) }, "Sum");
+  const minutes = add("math", { WFInput: attach(sum), WFMathOperation: "÷", WFMathOperand: "60" }, "Calculation Result");
+  const rounded = add("round", { WFInput: attach(minutes), WFRoundMode: "Normal", WFRoundTo: "Ones Place" }, "Rounded Number");
+
+  add("showresult", {
+    Text: text(
+      "Gestern\n\nSchritte: ", variable("Schritte"),
+      "\nRuhepuls: ", variable("Ruhepuls"),
+      "\nHRV (ms): ", variable("HRV"),
+      "\nSchlaf (Minuten): ", rounded,
+    ),
+  });
+
+  return {
+    WFWorkflowClientVersion: "2607.0.5",
+    WFWorkflowMinimumClientVersion: 900,
+    WFWorkflowMinimumClientVersionString: "900",
+    WFWorkflowIcon: { WFWorkflowIconStartColor: 4282601983, WFWorkflowIconGlyphNumber: 59511 },
+    WFWorkflowTypes: [],
+    WFQuickActionSurfaces: [],
+    WFWorkflowImportQuestions: [],
+    WFWorkflowInputContentItemClasses: [],
+    WFWorkflowOutputContentItemClasses: [],
+    WFWorkflowHasShortcutInputVariables: false,
+    WFWorkflowHasOutputFallback: false,
+    WFWorkflowActions: [...actions],
+  };
+}
+
+export const SKIP_PATTERN = "[-−][0-9]|awake|wach|bed|bett";
+
+const escapeXml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function toXml(value) {
+  if (typeof value === "string") return `<string>${escapeXml(value)}</string>`;
+  if (typeof value === "boolean") return value ? "<true/>" : "<false/>";
+  if (Number.isInteger(value)) return `<integer>${value}</integer>`;
+  if (Array.isArray(value)) return `<array>${value.map(toXml).join("\n")}</array>`;
+  if (value && typeof value === "object") {
+    return `<dict>${Object.entries(value).map(([k, v]) => `<key>${escapeXml(k)}</key>${toXml(v)}`).join("\n")}</dict>`;
+  }
+  throw new TypeError(`Nicht darstellbar: ${value}`);
+}
+
+export const toPlist = (root) =>
+  `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">${toXml(root)}</plist>\n`;
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const target = process.argv[2];
+  if (!target) throw new Error("Zieldatei fehlt: node shortcuts/health-lesen.mjs <Zieldatei>");
+  writeFileSync(target, toPlist(build()), "utf8");
+}
