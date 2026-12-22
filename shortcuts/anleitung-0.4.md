@@ -2,7 +2,7 @@
 
 Der Kurzbefehl zeigt Schritte, Ruhepuls, HRV und Schlaf von gestern auf dem iPhone an. Er sendet nichts.
 
-**Status:** Entwurf, noch nicht auf dem iPhone getestet. Die Namen der Aktionen können je nach iOS-Version leicht abweichen. Heißt etwas anders, tragen wir den richtigen Namen hier nach.
+**Status:** Die fertige Datei läuft auf dem iPhone. Der Vergleich mit Health steht noch aus, der Weg von Hand ist nicht getestet. Die Namen der Aktionen können je nach iOS-Version leicht abweichen. Heißt etwas anders, tragen wir den richtigen Namen hier nach.
 
 **Echte Werte bleiben auf dem iPhone.** Ins Repo kommt nur „stimmt“ oder „weicht ab“.
 
@@ -15,6 +15,8 @@ node shortcuts/health-lesen.mjs health-lesen.shortcut
 ```
 
 Das iPhone nimmt nur signierte Dateien an. Die Datei muss deshalb vor dem Import signiert werden. Schlüssel und echte Werte kommen nie hinein. Klappt der Import nicht, geht es von Hand weiter wie unten beschrieben.
+
+**Bleibt er beim Laden stehen oder meldet „keinen Zugriff“,** fehlt eine Berechtigung. Unter Einstellungen > Datenschutz & Sicherheit > Health > Kurzbefehle alle vier Werte zum Lesen erlauben, auch Schlaf.
 
 ## Von Hand: Vorbereiten
 
