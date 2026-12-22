@@ -26,4 +26,12 @@
 | Empfang nimmt Teilmengen an | Ein unmöglicher Wert blockiert nicht die übrigen. Er wird abgelehnt und in der Antwort genannt | Entwurf |
 | Person kommt aus dem Schlüssel | Das Datenpaket nennt keine Person, so kann niemand unter fremdem Namen senden | Entwurf |
 
+## Weg einer Änderung (0.7)
+
+1. Eigener Branch, zum Beispiel `l/0.5-empfang`, dann ein Pull Request.
+2. GitHub führt `npm run check` aus, Vercel baut eine Vorschau.
+3. Zusammenführen in `main`. Vercel stellt den neuen Stand danach von selbst online.
+
+Ausprobiert am 22.12.2026 in beide Richtungen: Leandro hat Justins [Pull Request 2](https://github.com/Leosen03/health-tracker/pull/2) zusammengeführt, Justin die Pull Requests [4](https://github.com/Leosen03/health-tracker/pull/4) und [7](https://github.com/Leosen03/health-tracker/pull/7) von Leandro. Online sind Justins Web-App ([3](https://github.com/Leosen03/health-tracker/pull/3)) und Leandros Empfang (7).
+
 Zahlen zu Supabase und das Verhalten von Vercel am 22.12.2026 auf den Anbieterseiten nachgelesen: [Supabase](https://supabase.com/pricing), [Vercel](https://vercel.com/docs/git), [Garmin](https://developer.garmin.com/gc-developer-program/personal/personal-faq/).
