@@ -16,7 +16,7 @@ Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
 - [ ] **0.2 · Justin · GitHub und Vercel einrichten.** Repo mit leerer Web-App, beide haben Zugriff, die Testseite ist online. *Braucht: 0.1*
   - Bereits erledigt: öffentliches Repo in der Organisation Leosen03, beide sind Admin, Schutzregel für `main`, Schlüssel-Suche. Offen: Web-App, Vercel bei Justin.
   - Prüfen: Testseite öffnet auf beiden Handys. Ein Befehl führt alle Prüfungen aus und steht in `SPEC.md`.
-- [ ] **0.3 · Leandro · Datenbank anlegen.** Zwei Supabase-Projekte in der EU: eins zum Testen, eins für echte Daten. *Braucht: 0.1*
+- [x] **0.3 · Leandro · Datenbank anlegen.** Zwei Supabase-Projekte in der EU: eins zum Testen, eins für echte Daten. *Braucht: 0.1*
   - Anleitung: `docs/supabase-einrichten.md`, Schritt 1.
   - Prüfen: Beide Projekte zeigen eine EU-Region, kein Bezahltarif aktiv, keine Zugangsdaten im Repo.
 - [ ] **0.4 · Justin · Kurzbefehl nur lesen lassen.** Er zeigt Schritte, Ruhepuls, HRV und Schlaf auf dem iPhone an, ohne etwas zu senden. *Braucht: 0.1*
