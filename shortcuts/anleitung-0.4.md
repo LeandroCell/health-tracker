@@ -2,7 +2,7 @@
 
 Der Kurzbefehl zeigt Schritte, Ruhepuls, HRV und Schlaf von gestern auf dem iPhone an. Er sendet nichts.
 
-**Status:** Die fertige Datei läuft auf dem iPhone. Der Vergleich mit Health steht noch aus, der Weg von Hand ist nicht getestet. Die Namen der Aktionen können je nach iOS-Version leicht abweichen. Heißt etwas anders, tragen wir den richtigen Namen hier nach.
+**Status:** Die fertige Datei läuft auf dem iPhone. Der Vergleich mit Health für einen Tag passt, der Weg von Hand ist nicht getestet. Die Namen der Aktionen können je nach iOS-Version leicht abweichen. Heißt etwas anders, tragen wir den richtigen Namen hier nach.
 
 **Echte Werte bleiben auf dem iPhone.** Ins Repo kommt nur „stimmt“ oder „weicht ab“.
 
@@ -38,7 +38,7 @@ Das iPhone nimmt nur signierte Dateien an. Die Datei muss deshalb vor dem Import
 
 | Nr. | Aktion | Einstellung |
 |---|---|---|
-| 6 | Health-Messungen suchen | Typ ist **Schritte**, Startdatum liegt zwischen `Gestern` und `Heute`. Gruppieren nach **Tag**, Fehlende auffüllen **aus**, Sortieren nach Startdatum, älteste zuerst |
+| 6 | Health-Messungen suchen | Typ ist **Schritte**, Startdatum liegt zwischen `Gestern` und `Heute`, **Quelle ist** Apple Watch. Gruppieren nach **Tag**, Fehlende auffüllen **aus**, Sortieren nach Startdatum, älteste zuerst |
 | 7 | Objekt aus Liste abrufen | Erstes Objekt |
 | 8 | Variable setzen | Name `Schritte` |
 | 9 | Ergebnis anzeigen | `Schritte` |
@@ -46,7 +46,7 @@ Das iPhone nimmt nur signierte Dateien an. Die Datei muss deshalb vor dem Import
 **Jetzt testen,** bevor es weitergeht. Vergleichen mit Health > Entdecken > Aktivität > Schritte > Ansicht „T“ > gestern.
 
 - Höchstens 2 % Unterschied: stimmt.
-- Deutlich zu hoch: iPhone und Watch zählen doppelt. Der Test auf dem iPhone hat das bestätigt. In Aktion 6 den Filter **Quelle ist** Apple Watch ergänzen und erneut vergleichen. Die fertige Datei summiert beide Geräte getrennt und nimmt den höheren Wert.
+- Deutlich zu hoch: iPhone und Watch zählen doppelt. Der Test auf dem iPhone hat das bestätigt. Dann fehlt in Aktion 6 der Filter **Quelle ist** Apple Watch. Die fertige Datei summiert beide Geräte getrennt und nimmt den höheren Wert.
 
 ## Teil 3: Ruhepuls und HRV
 
@@ -98,10 +98,10 @@ Immer die Tagesansicht „T“ für gestern in der App „Health“. Grenzen wie
 
 | Messwert | Vergleich in Health | Erlaubte Abweichung | Ergebnis |
 |---|---|---|---|
-| Schritte | Summe des Tages | höchstens 2 % | offen |
-| Ruhepuls | Tageswert | höchstens 1 Schlag | offen |
-| HRV | Durchschnitt des Tages | höchstens 1 ms | offen |
-| Schlaf | Schlafdauer, nicht „Zeit im Bett“ | höchstens 5 Minuten | offen |
+| Schritte | Summe des Tages | höchstens 2 % | stimmt |
+| Ruhepuls | Tageswert | höchstens 1 Schlag | stimmt |
+| HRV | Durchschnitt des Tages. Die Ansicht „T“ zeigt nur den Bereich | höchstens 1 ms | am Diagramm abgeschätzt, genau prüfen in 0.6 |
+| Schlaf | Schlafdauer, nicht „Zeit im Bett“ | höchstens 5 Minuten | stimmt |
 
 0.4 ist fertig, wenn alle vier Werte erscheinen und Schritte nicht doppelt zählen. Fehlt ein Wert, planen wir ihn über den Komplettexport ein.
 

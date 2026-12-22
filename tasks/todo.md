@@ -4,7 +4,7 @@
 
 Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
 
-**Aktuell:** Stufe 0, 0.1, 0.2, 0.3, 0.5 und 0.7 sind erledigt. Als Nächstes: 0.4 (Justin). Leandro zieht 1.2, 1.3 und 1.9 vor, soweit sie nicht von Stufe 0 abhängen.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt. Als Nächstes: 0.6 (Justin). Leandro zieht 1.2, 1.3 und 1.9 vor, soweit sie nicht von Stufe 0 abhängen.
 
 ## Stufe 0: Techniktest
 
@@ -19,7 +19,8 @@ Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
 - [x] **0.3 · Leandro · Datenbank anlegen.** Zwei Supabase-Projekte in der EU: eins zum Testen, eins für echte Daten. *Braucht: 0.1*
   - Anleitung: `docs/supabase-einrichten.md`, Schritt 1.
   - Prüfen: Beide Projekte zeigen eine EU-Region, kein Bezahltarif aktiv, keine Zugangsdaten im Repo.
-- [ ] **0.4 · Justin · Kurzbefehl nur lesen lassen.** Er zeigt Schritte, Ruhepuls, HRV und Schlaf auf dem iPhone an, ohne etwas zu senden. *Braucht: 0.1*
+- [x] **0.4 · Justin · Kurzbefehl nur lesen lassen.** Er zeigt Schritte, Ruhepuls, HRV und Schlaf auf dem iPhone an, ohne etwas zu senden. *Braucht: 0.1*
+  - Erledigt am 22.12.2026: Alle vier Werte erscheinen für gestern. Schritte, Ruhepuls und Schlaf stimmen mit Health überein, HRV ist am Diagramm abgeschätzt. Anleitung: `shortcuts/anleitung-0.4.md`.
   - Beachten: Bei gesperrtem iPhone sind Health-Daten nicht lesbar. Beim Test muss es entsperrt sein.
   - Prüfen: Alle vier Werte erscheinen für gestern. Schritte zählen Handy und Uhr nicht doppelt.
 - [x] **0.5 · Leandro · Empfang bauen.** Adresse nimmt erfundene Testwerte an und lehnt Anfragen ohne Schlüssel ab. *Braucht: 0.2, 0.3*
