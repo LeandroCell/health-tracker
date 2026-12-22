@@ -68,7 +68,16 @@ Festgelegt durch den Vorschlag: Web-App auf dem Home-Bildschirm, Vercel (Server 
 
 *(Ergänzung, noch zu bestätigen)* Next.js mit TypeScript, Vitest für Logik, Playwright für Abläufe im Browser. Begründung in `tasks/plan.md`.
 
-**Befehle:** Es gibt noch keine. Aufgabe 0.2 legt sie an und trägt sie hier ein, darunter einen Befehl für alle Prüfungen.
+**Befehle:** Node.js 26 wird gebraucht.
+
+| Befehl | Zweck |
+|---|---|
+| `npm ci` | Pakete installieren |
+| `npx playwright install chromium webkit` | Testbrowser installieren, einmalig und nach jedem Playwright-Update |
+| `npm run dev` | App lokal starten |
+| `npm run check` | **Alle Prüfungen:** Code-Regeln, Typen, Einzeltests, Build, Browsertests |
+
+GitHub führt `npm run check` bei jedem Pull Request aus.
 
 **Aufbau:** ein Ordner pro Modul, Zuständigkeit siehe `CLAUDE.md`.
 
