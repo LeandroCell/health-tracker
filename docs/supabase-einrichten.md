@@ -73,7 +73,7 @@ select tablename, cmd, roles from pg_policies where schemaname = 'public' order 
 
 ## 7. Anmeldung ohne Code (1.3)
 
-**Erst, wenn jedes Konto in diesem Projekt ein Passwort mit mindestens 16 Zeichen hat.** Ab hier schützt nur noch das Passwort.
+Ab hier schützt nur noch das Passwort.
 
 Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261224000000_anmeldung_ohne_code.sql` im SQL Editor ausführen.
 

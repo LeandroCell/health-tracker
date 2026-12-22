@@ -8,13 +8,11 @@ Im Dashboard unter Authentication > Sign In / Providers:
 
 - „Allow new users to sign up“: **aus**
 - „Allow anonymous sign-ins“: **aus**
-- Beim Anbieter „Email“ die Mindestlänge des Passworts auf **16** setzen
-
-Die Mindestlänge gilt nur für neue Passwörter. Ein kürzeres bleibt gültig, bis es geändert wird.
+- Beim Anbieter „Email“ die Mindestlänge des Passworts festlegen, empfohlen sind **16** Zeichen
 
 ## 2. Konten anlegen
 
-Authentication > Users > „Add user“ > „Create new user“, mit „Auto Confirm User“. Jeder tippt sein Passwort selbst ein, am besten zusammen an einem Rechner. Ein zufälliges Passwort aus dem Passwortmanager nehmen, das sonst nirgends benutzt wird. Es ist der einzige Schutz des Kontos.
+Authentication > Users > „Add user“ > „Create new user“, mit „Auto Confirm User“. Jeder tippt sein Passwort selbst ein, am besten zusammen an einem Rechner. Empfohlen ist ein langes, zufälliges Passwort aus dem Passwortmanager. Es darf sonst nirgends benutzt werden. Es ist der einzige Schutz des Kontos.
 
 In `health-test` nur erfundene E-Mail-Adressen verwenden, etwa `a@example.com`.
 
@@ -65,5 +63,5 @@ Ein Gerät, das gerade angemeldet war, kann noch bis zu einer Stunde lesen. So l
 ## Gut zu wissen
 
 - Ohne Nutzung bleibt ein Gerät 30 Tage angemeldet. „Abmelden“ gilt nur für das Gerät, auf dem man klickt.
-- Supabase begrenzt Versuche: 150 Anmeldungen in 5 Minuten. Weil alle Anfragen vom Server kommen, zählt es für beide zusammen. Den Schutz vor Raten leisten deshalb die langen Passwörter. Probiert ein Fremder massenhaft Anmeldungen, könnte das auch euch abmelden. Kommt das vor, begrenzt Justin `/anmelden` in der Firewall von Vercel.
+- Supabase begrenzt Versuche: 150 Anmeldungen in 5 Minuten. Weil alle Anfragen vom Server kommen, zählt es für beide zusammen. Den Schutz vor Raten leisten deshalb vor allem lange Passwörter. Probiert ein Fremder massenhaft Anmeldungen, könnte das auch euch abmelden. Kommt das vor, begrenzt Justin `/anmelden` in der Firewall von Vercel.
 - Neue Seiten mit persönlichen Daten rufen als Erstes `requirePerson()` aus `konto/sitzung.ts` auf.
