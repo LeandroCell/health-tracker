@@ -90,7 +90,7 @@ export function slotsOf(period: Period, timeZone: string): Slot[] {
   for (const date = toDate(first); toDay(date) <= last; date.setUTCDate(date.getUTCDate() + 1)) {
     const index = slots.length;
     const axis = period.view === "woche"
-      ? { tick: weekday.format(date), minorTick: index % 2 > 0 }
+      ? { tick: weekday.format(date), minorTick: index % 3 > 0 }
       : index % 7 === 0 ? { tick: `${index + 1}.`, minorTick: index % 14 > 0 } : {};
     slots.push({ key: toDay(date), label: dayAndMonth.format(date), ...axis });
   }
@@ -113,6 +113,6 @@ function hoursOf(day: string, timeZone: string): Slot[] {
   return hours.map(({ key, hour, zone }) => ({
     key,
     label: `${hour}–${hour + 1} Uhr${hours.filter((other) => other.hour === hour).length > 1 ? ` (${zone})` : ""}`,
-    ...(hour % 6 === 0 && { tick: `${hour} Uhr`, minorTick: hour % 12 > 0 }),
+    ...(hour % 6 === 0 && { tick: hour === 18 ? "18 Uhr" : String(hour), minorTick: hour % 12 > 0 }),
   }));
 }

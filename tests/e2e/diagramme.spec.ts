@@ -1,0 +1,194 @@
+import { type Locator, type Page, expect, test } from "@playwright/test";
+import { inventedDays } from "../../diagramme/erfunden";
+import { contrast } from "../support/contrast";
+
+const chart = (page: Page, name: string) => page.getByRole("region", { name });
+const readout = (page: Page, name: string) => chart(page, name).getByTestId("anzeige");
+const slider = (page: Page, name: string) => chart(page, name).getByRole("slider");
+const plot = (page: Page, name: string) => chart(page, name).getByTestId("flaeche");
+const steps = new Map(inventedDays("steps", "2026-12-01").map(({ day, value }) => [day, `${value.toLocaleString("de-DE")} Schritte`]));
+const week = "/diagramme?ansicht=woche&tag=2026-01-14"; // 12. bis 18. Januar
+const days = ["2026-01-12", "2026-01-13", "2026-01-14", "2026-01-15", "2026-01-16", "2026-01-17", "2026-01-18"];
+
+/** Tippt oder klickt in die Mitte des Platzes, wie man es auf dem Gerät täte. */
+async function choose(target: Locator, index: number, count: number, touch: boolean) {
+  const { width, height } = (await target.boundingBox())!;
+  const position = { x: ((index + 0.5) / count) * width, y: height / 2 };
+  await (touch ? target.tap({ position }) : target.click({ position }));
+}
+
+test("ohne Angabe erscheint die aktuelle Woche, und in die Zukunft geht es nicht", async ({ page }) => {
+  await page.goto("/diagramme");
+  await expect(page.getByRole("link", { name: "Woche", exact: true })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("link", { name: "Nächste Woche" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Vorige Woche" })).toBeVisible();
+});
+
+test("alle vier Ansichten, vor, zurück und die Zurück-Taste", async ({ page }) => {
+  await page.goto(week);
+  const title = page.getByTestId("zeitraum");
+  await expect(title).toHaveText(/^12\.\s?–\s?18\. Januar 2026$/);
+  await page.getByRole("link", { name: "Vorige Woche" }).click();
+  await expect(title).toHaveText(/^5\.\s?–\s?11\. Januar 2026$/);
+  await page.getByRole("link", { name: "Nächste Woche" }).click();
+  await expect(title).toHaveText(/^12\./);
+  await page.getByRole("link", { name: "Monat", exact: true }).click();
+  await expect(title).toHaveText("Januar 2026");
+  await expect(slider(page, "Schritte")).toHaveAttribute("max", "30");
+  await page.getByRole("link", { name: "Jahr", exact: true }).click();
+  await expect(title).toHaveText("2026");
+  await expect(slider(page, "Schritte")).toHaveAttribute("max", "11");
+  await page.getByRole("link", { name: "Tag", exact: true }).click();
+  await expect(title).toHaveText("Montag, 12. Januar 2026");
+  await page.goBack();
+  await expect(title).toHaveText("2026");
+});
+
+test("Antippen zeigt den Wert, und eine Lücke bleibt eine Lücke", async ({ page, hasTouch }) => {
+  // Ein Zeitraum mit mindestens einer Lücke, damit der Test nicht ins Leere läuft.
+  const gap = days.findIndex((day) => !steps.has(day));
+  const full = days.findIndex((day) => steps.has(day));
+  expect(gap).toBeGreaterThanOrEqual(0);
+  await page.goto(week);
+  await expect(readout(page, "Schritte")).toContainText(`Schnitt aus ${days.filter((day) => steps.has(day)).length} Tagen`);
+  await choose(plot(page, "Schritte"), full, 7, hasTouch);
+  await expect(readout(page, "Schritte")).toContainText(steps.get(days[full]!)!);
+  await choose(plot(page, "Schritte"), gap, 7, hasTouch);
+  await expect(readout(page, "Schritte")).toContainText("Kein Wert");
+  // Die anderen Diagramme bleiben, wie sie sind.
+  await expect(readout(page, "Gewicht")).toContainText("Schnitt aus");
+});
+
+test("noch einmal antippen oder mit der Maus weggehen zeigt wieder den Schnitt", async ({ page, hasTouch }) => {
+  await page.goto(week);
+  await choose(plot(page, "Schritte"), 1, 7, hasTouch);
+  await expect(readout(page, "Schritte")).toContainText("Dienstag, 13. Januar");
+  if (hasTouch) await choose(plot(page, "Schritte"), 1, 7, true);
+  else await page.mouse.move(0, 0);
+  await expect(readout(page, "Schritte")).toContainText("Schnitt aus");
+});
+
+test("Pfeiltasten wählen jeden Tag, und Vorlesehilfen hören dasselbe", async ({ page }) => {
+  await page.goto(week);
+  const control = slider(page, "Schritte");
+  await control.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(readout(page, "Schritte")).toContainText("Sonntag, 18. Januar");
+  await page.keyboard.press("Home");
+  for (const day of days) {
+    const text = steps.get(day) ?? "Kein Wert";
+    await expect(readout(page, "Schritte")).toContainText(text);
+    await expect(control).toHaveAttribute("aria-valuetext", new RegExp(`${Number(day.slice(-2))}\\. Januar: ${text.replace(".", "\\.")}$`));
+    await page.keyboard.press("ArrowRight");
+  }
+  await page.keyboard.press("Escape");
+  await expect(readout(page, "Schritte")).toContainText("Schnitt aus");
+});
+
+test("die Tabelle enthält jeden Tag mit demselben Wert", async ({ page }) => {
+  await page.goto(week);
+  await chart(page, "Schritte").getByText("Als Tabelle").click();
+  const rows = chart(page, "Schritte").getByRole("row");
+  await expect(rows).toHaveCount(8);
+  for (const [index, day] of days.entries()) await expect(rows.nth(index + 1).getByRole("cell")).toHaveText(steps.get(day) ?? "Kein Wert");
+});
+
+test("die Linie hat Unterbrechungen, wo Werte fehlen", async ({ page }) => {
+  await page.goto("/diagramme?ansicht=monat&tag=2026-01-14");
+  const present = new Set(inventedDays("resting_hr", "2026-01-31").map(({ day }) => day));
+  let pieces = 0;
+  for (let day = 1; day <= 31; day++) {
+    const has = (number: number) => present.has(`2026-01-${String(number).padStart(2, "0")}`);
+    if (has(day) && has(day + 1) && !has(day - 1)) pieces++;
+  }
+  expect(pieces).toBeGreaterThan(1);
+  await expect(plot(page, "Ruhepuls").locator("path")).toHaveCount(pieces);
+});
+
+test("Tag: Puls je Stunde mit Spanne, sonst der Tageswert als Zahl", async ({ page }) => {
+  await page.goto("/diagramme?ansicht=tag&tag=2026-01-13");
+  await expect(chart(page, "Puls")).toBeVisible();
+  await expect(slider(page, "Puls")).toHaveAttribute("max", "23");
+  await chart(page, "Puls").getByText("Als Tabelle").click();
+  await expect(chart(page, "Puls").getByRole("cell").filter({ hasText: / bis / }).first()).toBeVisible();
+  await expect(chart(page, "Schritte")).toContainText(steps.get("2026-01-13")!);
+  await expect(slider(page, "Schritte")).toHaveCount(0);
+});
+
+for (const [day, hours] of [["2026-03-29", 23], ["2026-10-25", 25]] as const) {
+  test(`Zeitumstellung am ${day}: ${hours} Stunden`, async ({ page }) => {
+    await page.goto(`/diagramme?ansicht=tag&tag=${day}`);
+    await expect(slider(page, "Puls")).toHaveAttribute("max", String(hours - 1));
+  });
+}
+
+test("ganz ohne Werte und mit einem einzigen", async ({ page }) => {
+  for (const view of ["tag", "woche", "monat", "jahr"]) {
+    await page.goto(`/diagramme?ansicht=${view}&tag=2020-01-06`);
+    await expect(chart(page, "Schritte")).toContainText("Keine Werte in diesem Zeitraum");
+    await expect(slider(page, "Schritte")).toHaveCount(0);
+  }
+  await page.goto("/diagramme?ansicht=woche&tag=2024-06-01");
+  await expect(readout(page, "Gewicht")).toContainText("Schnitt aus 1 Tag");
+  await expect(plot(page, "Gewicht").getByTestId("punkt")).toHaveCount(1);
+});
+
+test("was Garmin nicht liefert, wird so benannt statt leer gezeigt", async ({ page }) => {
+  await page.goto(week);
+  await expect(chart(page, "Blutsauerstoff")).toContainText("Liefert Garmin nicht.");
+  await expect(chart(page, "Blutsauerstoff")).not.toContainText("Keine Werte");
+});
+
+test("ohne Internet bleibt das geladene Diagramm bedienbar", async ({ page, context, hasTouch }) => {
+  await page.goto(week, { waitUntil: "networkidle" });
+  await context.setOffline(true);
+  await choose(plot(page, "Schritte"), 1, 7, hasTouch);
+  await expect(readout(page, "Schritte")).toContainText("Dienstag, 13. Januar");
+});
+
+test("lädt ohne Fehler in der Konsole", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+  page.on("pageerror", (error) => errors.push(error.message));
+  for (const view of ["tag", "woche", "monat", "jahr"]) await page.goto(`/diagramme?ansicht=${view}&tag=2026-01-13`, { waitUntil: "networkidle" });
+  expect(errors).toEqual([]);
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`gut lesbar und erkennbar: ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto(week);
+    await chart(page, "Schritte").getByText("Als Tabelle").click();
+    const colors = await page.getByRole("main").evaluate((main) => {
+      const behind = (element: Element | null): string => {
+        while (element && getComputedStyle(element).backgroundColor === "rgba(0, 0, 0, 0)") element = element.parentElement;
+        return getComputedStyle(element ?? document.body).backgroundColor;
+      };
+      const texts = [...main.querySelectorAll("*")].filter((element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim()));
+      return {
+        texts: texts.map((element) => [getComputedStyle(element).color, behind(element), element.textContent!] as const),
+        marks: [...main.querySelectorAll("[data-testid=saeule], [data-testid=punkt]")].map((element) => [getComputedStyle(element).backgroundColor, behind(element.parentElement)] as const),
+      };
+    });
+    expect(colors.texts.length).toBeGreaterThan(40);
+    expect(colors.marks.length).toBeGreaterThan(10);
+    for (const [color, background, text] of colors.texts) expect(contrast(color, background), text).toBeGreaterThanOrEqual(4.5);
+    for (const [color, background] of colors.marks) expect(contrast(color, background)).toBeGreaterThanOrEqual(3);
+  });
+}
+
+for (const view of ["tag", "woche", "monat", "jahr"]) {
+  test(`schmales Handy mit doppelter Schrift: ${view}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(`/diagramme?ansicht=${view}&tag=2026-01-13`);
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    for (const summary of await page.getByText("Als Tabelle").all()) await summary.click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    // Beschriftungen einer Achse dürfen sich nicht überlagern.
+    const overlaps = await page.getByRole("main").evaluate((main) => [...main.querySelectorAll("[data-testid=zeitachse]")].flatMap((axis) => {
+      const boxes = [...axis.children].map((child) => child.getBoundingClientRect()).filter(({ width }) => width > 0);
+      return boxes.slice(1).filter((box, index) => box.left < boxes[index]!.right);
+    }).length);
+    expect(overlaps).toBe(0);
+  });
+}

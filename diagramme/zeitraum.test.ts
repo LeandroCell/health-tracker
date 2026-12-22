@@ -86,7 +86,7 @@ describe("Punkte je Ansicht", () => {
   test("ein gewöhnlicher Tag hat 24 Stunden und beginnt um Mitternacht vor Ort", () => {
     const hours = slotsOf(period("tag", "2026-01-15"), berlin);
     expect(hours).toHaveLength(24);
-    expect(hours[0]).toMatchObject({ key: "2026-01-14T23:00:00.000Z", label: "0–1 Uhr", tick: "0 Uhr" });
+    expect(hours[0]).toMatchObject({ key: "2026-01-14T23:00:00.000Z", label: "0–1 Uhr", tick: "0" });
     expect(hours[23]!.label).toBe("23–24 Uhr");
   });
 
