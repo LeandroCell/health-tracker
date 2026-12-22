@@ -1,3 +1,5 @@
+// Bricht den Build ab, falls diese Datei je in den Browser gelangen würde.
+import "server-only";
 import { type GetAllCookies, type SetAllCookies, createServerClient } from "@supabase/ssr";
 
 /** So lange bleibt ein Gerät ohne Nutzung angemeldet. Jede Erneuerung beginnt von vorn. */
