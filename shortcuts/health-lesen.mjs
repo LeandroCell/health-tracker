@@ -98,6 +98,46 @@ function dayValue(name, type, unit) {
   setVariable(name, detail(first, "Value"));
 }
 
+/** Führt die Aktionen in `inner` nur aus, wenn das Muster im Text vorkommt (100) oder fehlt (101). */
+const HAS_MATCH = 100;
+const NO_MATCH = 101;
+function when(condition, input, pattern, inner) {
+  const matches = add("text.match", {
+    text: input, WFMatchTextPattern: pattern, WFMatchTextCaseSensitive: false,
+  }, "Matches");
+  const group = uuid();
+  add("conditional", {
+    GroupingIdentifier: group, WFControlFlowMode: 0, WFCondition: condition,
+    WFInput: { Type: "Variable", Variable: attach(matches) },
+  });
+  inner();
+  add("conditional", { GroupingIdentifier: group, WFControlFlowMode: 2 });
+}
+
+const append = (name, ref) => add("appendvariable", { WFVariableName: name, WFInput: attach(ref) });
+const statistic = (operation, name) =>
+  add("statistics", { WFStatisticsOperation: operation, Input: attach(variable(name)) }, operation);
+
+/**
+ * „Gruppieren nach Tag“ zählt Schritte von iPhone und Watch doppelt (auf dem iPhone geprüft).
+ * Deshalb beide getrennt summieren und die höhere Summe nehmen. Trägt man die Uhr nur einen Teil
+ * des Tages, fehlen die Schritte des anderen Geräts.
+ */
+function steps() {
+  const samples = findSamples("Steps", betweenYesterdayAndToday, { WFHKSampleFilteringUnit: "count" });
+  const loop = uuid();
+  add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 0, WFInput: attach(samples) });
+  const item = variable("Repeat Item");
+  const value = detail(item, "Value");
+  const line = text(secondsBetween(detail(item, "Start Date"), variable("Heute")), " | ", detail(item, "Source"));
+  when(HAS_MATCH, line, WATCH_PATTERN, () => append("SchritteWatch", value));
+  when(HAS_MATCH, line, OTHER_PATTERN, () => append("SchritteAndere", value));
+  add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 2 });
+  append("Schrittsummen", statistic("Sum", "SchritteWatch"));
+  append("Schrittsummen", statistic("Sum", "SchritteAndere"));
+  setVariable("Schritte", statistic("Maximum", "Schrittsummen"));
+}
+
 export function build() {
   actions.length = 0;
 
@@ -108,7 +148,7 @@ export function build() {
   setVariable("SchlafVon", shiftDate(variable("Gestern"), "Subtract", "6", "hr"));
   setVariable("SchlafBis", shiftDate(variable("Heute"), "Subtract", "6", "hr"));
 
-  dayValue("Schritte", "Steps", "count");
+  steps();
   dayValue("Ruhepuls", "Resting Heart Rate", "count/min");
   dayValue("HRV", "Heart Rate Variability", "ms");
 
@@ -123,22 +163,11 @@ export function build() {
   const afterStart = secondsBetween(variable("SchlafVon"), start);
   const beforeEnd = secondsBetween(start, variable("SchlafBis"));
   // Negativer Abstand heißt: außerhalb des Zeitfensters. Wach und Im Bett zählen nicht.
-  const skip = add("text.match", {
-    text: text(afterStart, " | ", beforeEnd, " | ", phase),
-    WFMatchTextPattern: SKIP_PATTERN,
-    WFMatchTextCaseSensitive: false,
-  }, "Matches");
-  const condition = uuid();
-  const NO_VALUE = 101;
-  add("conditional", {
-    GroupingIdentifier: condition, WFControlFlowMode: 0, WFCondition: NO_VALUE,
-    WFInput: { Type: "Variable", Variable: attach(skip) },
-  });
-  add("appendvariable", { WFVariableName: "Schlafsekunden", WFInput: attach(secondsBetween(start, end)) });
-  add("conditional", { GroupingIdentifier: condition, WFControlFlowMode: 2 });
+  when(NO_MATCH, text(afterStart, " | ", beforeEnd, " | ", phase), SKIP_PATTERN, () =>
+    append("Schlafsekunden", secondsBetween(start, end)));
   add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 2 });
 
-  const sum = add("statistics", { WFStatisticsOperation: "Sum", Input: attach(variable("Schlafsekunden")) }, "Sum");
+  const sum = statistic("Sum", "Schlafsekunden");
   const minutes = add("math", { WFInput: attach(sum), WFMathOperation: "÷", WFMathOperand: "60" }, "Calculation Result");
   const rounded = add("round", { WFInput: attach(minutes), WFRoundMode: "Normal", WFRoundTo: "Ones Place" }, "Rounded Number");
 
@@ -167,6 +196,9 @@ export function build() {
   };
 }
 
+// Zeile „Sekunden bis heute | Quelle“. Eine negative Zahl heißt: Schritte von heute, zählt nicht.
+export const WATCH_PATTERN = "^[0-9][^|]*[|].*watch";
+export const OTHER_PATTERN = "^[0-9][^|]*[|](?!.*watch)";
 export const SKIP_PATTERN = "[-−][0-9]|awake|wach|bed|bett";
 
 const escapeXml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { build, SKIP_PATTERN, toPlist } from "./health-lesen.mjs";
+import { build, OTHER_PATTERN, SKIP_PATTERN, toPlist, WATCH_PATTERN } from "./health-lesen.mjs";
 
 type Action = { WFWorkflowActionIdentifier: string; WFWorkflowActionParameters: Record<string, unknown> };
 const actions = build().WFWorkflowActions as Action[];
@@ -46,6 +46,23 @@ describe("Kurzbefehl „Health lesen“", () => {
       }
       return value;
     });
+  });
+
+  it.each([
+    ["3600 | Apple Watch von Test", true, false],
+    ["3600 | iPhone von Test", false, true],
+    ["0 | iPhone", false, true],
+    ["-60 | Apple Watch", false, false],
+    ["−60 | iPhone", false, false],
+  ])("Schritte „%s“: Watch %s, andere %s", (line, watch, other) => {
+    expect(new RegExp(WATCH_PATTERN, "i").test(line)).toBe(watch);
+    expect(new RegExp(OTHER_PATTERN, "i").test(line)).toBe(other);
+  });
+
+  it("gruppiert Schritte nicht nach Tag, weil das doppelt zählt", () => {
+    const steps = actions.filter((a) => JSON.stringify(a).includes('"Value":"Steps"'));
+    expect(steps).toHaveLength(1);
+    expect(steps[0]?.WFWorkflowActionParameters).not.toHaveProperty("WFHKSampleFilteringGroupBy");
   });
 
   it.each([

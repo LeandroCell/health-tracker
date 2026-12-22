@@ -46,7 +46,7 @@ Das iPhone nimmt nur signierte Dateien an. Die Datei muss deshalb vor dem Import
 **Jetzt testen,** bevor es weitergeht. Vergleichen mit Health > Entdecken > Aktivität > Schritte > Ansicht „T“ > gestern.
 
 - Höchstens 2 % Unterschied: stimmt.
-- Deutlich zu hoch: iPhone und Watch zählen vermutlich doppelt. In Aktion 6 den Filter **Quelle ist** Apple Watch ergänzen und erneut vergleichen. Schritte ohne Uhr am Arm fehlen dann, deshalb ist das nur der Ersatzweg.
+- Deutlich zu hoch: iPhone und Watch zählen doppelt. Der Test auf dem iPhone hat das bestätigt. In Aktion 6 den Filter **Quelle ist** Apple Watch ergänzen und erneut vergleichen. Die fertige Datei summiert beide Geräte getrennt und nimmt den höheren Wert.
 
 ## Teil 3: Ruhepuls und HRV
 
@@ -107,7 +107,7 @@ Immer die Tagesansicht „T“ für gestern in der App „Health“. Grenzen wie
 
 ## Grundlage
 
-Apple beschreibt nicht, ob „Gruppieren nach Tag“ doppelte Schritte von iPhone und Watch entfernt, jedenfalls haben wir dazu nichts gefunden. Erfahrungsberichte widersprechen sich, deshalb der Vergleich nach Teil 2.
+Erfahrungsberichte widersprechen sich, ob „Gruppieren nach Tag“ doppelte Schritte von iPhone und Watch entfernt. Der Test auf dem iPhone zeigt: Es entfernt sie nicht.
 
 - [Health-Daten per Kurzbefehl (DEV Community)](https://dev.to/rudratosh/apple-wont-give-you-an-api-for-your-health-data-a-free-shortcut-will-heres-the-whole-pipeline-1j9k): Werte der Schlafphasen, Filter nach Quelle, gesperrtes iPhone
 - [Quellen für Health-Daten (health-mcp)](https://github.com/Airbloomer/health-mcp/blob/main/docs/sources.md): Tagessummen über die Gruppierung nach Tag
