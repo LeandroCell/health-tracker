@@ -18,7 +18,7 @@ Jede Stufe endet mit einer Pr체fung. Erst wenn sie bestanden ist, beginnt die n�
 | 8 Labor, Gesundheitsakte | Zusammenh채nge, Experimente | Blutwerte, PDF f체r den Arzt |
 | 9 Ausbau | Jahresr체ckblick, Widgets | Erfolge, Daten f체r Widgets |
 
-**Stand 22.12.2026:** Stufe 0 l채uft, 0.1 und 0.2 sind erledigt. Den Fortschritt jeder Stufe zeigt das [README](../README.md).
+**Stand 22.12.2026:** Stufe 0 l채uft, 0.1, 0.2, 0.3 und 0.5 sind erledigt. Den Fortschritt jeder Stufe zeigt das [README](../README.md).
 
 Es gibt bewusst keine Termine. Nach Stufe 1 sch채tzen wir den Rest anhand der gebrauchten Zeit.
 
