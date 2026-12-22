@@ -1,6 +1,6 @@
 # Umsetzungsplan: Health Tracker für zwei
 
-**Status:** Entwurf, wartet auf Freigabe. Quelle: [SPEC.md](../SPEC.md). Aufgaben: [todo.md](todo.md).
+**Status:** Freigegeben von beiden am 22.12.2026. Quelle: [SPEC.md](../SPEC.md). Aufgaben: [todo.md](todo.md).
 
 ## Stufen
 
@@ -52,7 +52,7 @@ Web-App (iPhone, PC) ─────────────────┴─�
 - **Eindeutigkeit statt Zählung.** Ein zweites Senden überschreibt denselben Datensatz.
 - **Garmin-Zugang.** Der Schlüssel gilt höchstens ein Jahr und wird gegen ein Zugriffstoken mit 24 Stunden Laufzeit getauscht. Das Token holt der Server bei jedem täglichen Lauf neu.
 
-### Technik (Vorschlag, noch zu bestätigen)
+### Technik (bestätigt am 22.12.2026)
 
 | Wahl | Grund | Alternative |
 |---|---|---|
@@ -113,4 +113,4 @@ Code für Anmeldung, Rechte und Gesundheitsdaten wird sofort unabhängig geprüf
 
 ## Offen
 
-Punkte E bis H in [docs/offene-fragen.md](../docs/offene-fragen.md). G blockiert Aufgabe 0.2.
+Punkte E, F und H in [docs/offene-fragen.md](../docs/offene-fragen.md).

@@ -6,6 +6,8 @@
 |---|---|---|
 | Repo | Öffentlich, in der gemeinsamen Organisation [Leosen03](https://github.com/Leosen03), beide sind Admin. **Weicht vom Vorschlag ab**, dort war es privat und bei Justin. Grund: Private Repos einer Organisation lassen sich im Gratis-Tarif von Vercel nicht verbinden, das Repo muss also öffentlich bleiben | entschieden, 22.12.2026 |
 | Vercel | Bei Justin. So liegen Datenbank (Leandro) und Foto-Schlüssel (Justin) nicht in einer Hand | entschieden, 22.12.2026 |
+| Technik | Next.js mit TypeScript, Vitest und Playwright. Oberfläche und Server liegen in einem Projekt, Begründung in `tasks/plan.md` | entschieden, 22.12.2026 |
+| Spezifikation und Plan | Von beiden freigegeben | entschieden, 22.12.2026 |
 | Garmin-Daten | Genutzt wird, was die Schnittstelle liefert. Der Rest gilt für Garmin als nicht verfügbar | entschieden, 22.12.2026 |
 | Quelle `manual` | Weight Tracker und eigene Trainings kommen von keiner Uhr | entschieden von Leandro, Justin bestätigt in 1.1 |
 | Quelle gehört zur Eindeutigkeit von `daily_metrics` | **Erweitert den Vorschlag.** Sonst überschreibt ein Wert den anderen, je nachdem, welcher später ankommt. Angezeigt wird von Hand vor Uhr. Wird der Handwert gelöscht, gilt wieder der Uhrwert | entschieden von Leandro, Justin bestätigt in 1.1 |
