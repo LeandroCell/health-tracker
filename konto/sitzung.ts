@@ -2,15 +2,6 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { answerInTime, createAuthClient } from "./supabase";
 
-/** Wo eine Person bei der Anmeldung steht, und welche Seite dazu gehört. */
-const PAGES = {
-  signedOut: "/anmelden",
-  needsSetup: "/anmelden/einrichten",
-  needsCode: "/anmelden/code",
-  signedIn: "/konto",
-} as const;
-type Step = keyof typeof PAGES;
-
 export async function getAuthClient() {
   const store = await cookies();
   return createAuthClient(
@@ -26,24 +17,19 @@ export async function getAuthClient() {
   );
 }
 
-async function getState(): Promise<{ step: Step; id: string; email: string }> {
+async function getPerson() {
   const supabase = await getAuthClient();
-  // getClaims prüft die Echtheit des Tokens, getSession täte das nicht.
+  // getClaims prüft die Echtheit des Tokens, getSession täte das nicht. Bei einer Störung erscheint app/error.tsx.
   const claims = (await answerInTime(supabase.auth.getClaims())).data?.claims;
-  if (!claims) return { step: "signedOut", id: "", email: "" };
-  const person = { id: claims.sub, email: claims.email ?? "" };
-  if (claims.aal === "aal2") return { step: "signedIn", ...person };
-  const { data, error } = await answerInTime(supabase.auth.mfa.listFactors());
-  if (error) return { step: "signedOut", id: "", email: "" };
-  return { step: data.totp.length > 0 ? "needsCode" : "needsSetup", ...person };
+  return claims ? { id: claims.sub, email: claims.email ?? "" } : null;
 }
 
-/** Leitet weiter, wenn die Person bei einem anderen Schritt der Anmeldung steht. Bei einer Störung erscheint app/error.tsx. */
-export async function requireStep(expected: Step) {
-  const { step, ...person } = await getState();
-  if (step !== expected) redirect(PAGES[step]);
-  return person;
+/** Für jede Seite mit persönlichen Daten: Ohne Anmeldung geht es zu /anmelden. */
+export async function requirePerson() {
+  return (await getPerson()) ?? redirect("/anmelden");
 }
 
-/** Für jede Seite mit persönlichen Daten: nur mit Passwort und Code, sonst geht es zur Anmeldung. */
-export const requirePerson = () => requireStep("signedIn");
+/** Für die Anmeldeseite: Wer schon angemeldet ist, kommt zum Konto. */
+export async function requireSignedOut() {
+  if (await getPerson()) redirect("/konto");
+}

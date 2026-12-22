@@ -79,7 +79,7 @@ Schützenswert sind die Gesundheitsdaten beider, Fotos, Schlüssel und Sicherung
 | Empfang | Überlastung | Höchstgröße und Begrenzung pro Schlüssel | 1.5 |
 | Kurzbefehl | Schlüssel steckt im geteilten Kurzbefehl | Vor dem Teilen entfernen, bei Verdacht sperren | 1.7 |
 | Datenbank | Einer sieht Daten des anderen | Zugriffsregeln je Zeile, Tests mit falschem Konto | 1.2, 6.2 |
-| Anmeldung | Fremder registriert sich oder rät das Passwort | Registrierung gesperrt, zwei Faktoren, begrenzte Versuche | 1.3 |
+| Anmeldung | Fremder registriert sich oder rät das Passwort | Registrierung gesperrt, lange Passwörter empfohlen, begrenzte Versuche | 1.3 |
 | Server | Verwaltungsschlüssel gelangt in den Browser | Nur auf dem Server, automatisch prüfen | 1.2 |
 | Garmin | Schlüssel wird gestohlen | Verschlüsselt speichern, nie protokollieren, bei Garmin löschbar | 1.11 |
 | Fotos | Verwalter der Datenbank sieht sie | Vor dem Speichern verschlüsseln, Schlüssel bei Justin | 2.7 |
