@@ -11,6 +11,7 @@ Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für
 Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
 
 - [ ] **0.1 · Beide · Offene Fragen klären.** Geräte, Wunschmodule und Datenschutz besprechen, Antworten schriftlich festhalten. *Braucht: nichts*
+  - Bereits erledigt: Fragen 1 bis 6, Freigabe von SPEC und Plan. Offen: Punkt H, Abgleich mit Justins zwei Dateien.
   - Prüfen: In `docs/offene-fragen.md` ist jede bis 0.2 nötige Frage beantwortet. SPEC und Plan sind freigegeben.
 - [ ] **0.2 · Justin · GitHub und Vercel einrichten.** Repo mit leerer Web-App, beide haben Zugriff, die Testseite ist online. *Braucht: 0.1*
   - Bereits erledigt: öffentliches Repo in der Organisation Leosen03, beide sind Admin, Schutzregel für `main`, Schlüssel-Suche. Offen: Web-App, Vercel bei Justin.
@@ -138,6 +139,8 @@ Teilen, vergleichen und gegeneinander antreten.
 ## Stufe 7: Claude als Coach
 
 Fragen zu den eigenen Daten stellen, ohne Zusatzkosten.
+
+**Vor Beginn klären:** Leandro nutzt den Coach vorerst nicht. Bauen wir ihn trotzdem, bleibt er für jeden aus, bis er ihn selbst einschaltet.
 
 - [ ] **7.1 · Leandro · Connector für Claude.** Liest nur Tageswerte des eigenen Kontos und kann nichts ändern. *Braucht: 6.3*
 - [ ] **7.2 · Leandro · Ein- und Ausschalter.** Eigener Schlüssel pro Person, sofort sperrbar. *Braucht: 7.1*
