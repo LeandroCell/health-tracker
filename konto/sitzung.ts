@@ -1,6 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createAuthClient } from "./supabase";
+import { answerInTime, createAuthClient } from "./supabase";
 
 /** Wo eine Person bei der Anmeldung steht, und welche Seite dazu gehört. */
 const PAGES = {
@@ -29,16 +29,16 @@ export async function getAuthClient() {
 async function getState(): Promise<{ step: Step; id: string; email: string }> {
   const supabase = await getAuthClient();
   // getClaims prüft die Echtheit des Tokens, getSession täte das nicht.
-  const claims = (await supabase.auth.getClaims()).data?.claims;
+  const claims = (await answerInTime(supabase.auth.getClaims())).data?.claims;
   if (!claims) return { step: "signedOut", id: "", email: "" };
   const person = { id: claims.sub, email: claims.email ?? "" };
   if (claims.aal === "aal2") return { step: "signedIn", ...person };
-  const { data, error } = await supabase.auth.mfa.listFactors();
+  const { data, error } = await answerInTime(supabase.auth.mfa.listFactors());
   if (error) return { step: "signedOut", id: "", email: "" };
   return { step: data.totp.length > 0 ? "needsCode" : "needsSetup", ...person };
 }
 
-/** Leitet weiter, wenn die Person bei einem anderen Schritt der Anmeldung steht. */
+/** Leitet weiter, wenn die Person bei einem anderen Schritt der Anmeldung steht. Bei einer Störung erscheint app/error.tsx. */
 export async function requireStep(expected: Step) {
   const { step, ...person } = await getState();
   if (step !== expected) redirect(PAGES[step]);

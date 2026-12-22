@@ -1,9 +1,33 @@
 // Bricht den Build ab, falls diese Datei je in den Browser gelangen würde.
 import "server-only";
 import { type GetAllCookies, type SetAllCookies, createServerClient } from "@supabase/ssr";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 
 /** So lange bleibt ein Gerät ohne Nutzung angemeldet. Jede Erneuerung beginnt von vorn. */
 const MAX_AGE = 30 * 24 * 60 * 60;
+
+/** Supabase antwortet nicht. Das heißt nicht „abgemeldet“: Die Anmeldung gilt nach der Störung weiter. */
+export class AuthUnavailable extends Error {
+  constructor() {
+    super("Anmeldung nicht erreichbar");
+    this.name = "AuthUnavailable";
+  }
+}
+
+/** Wartet höchstens vier Sekunden. Die Bibliothek allein würde bei einer Störung bis zu 30 Sekunden lang wiederholen. */
+export async function answerInTime<T extends { error: unknown }>(request: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new AuthUnavailable()), 4_000);
+  });
+  try {
+    const result = await Promise.race([request, deadline]);
+    if (isAuthRetryableFetchError(result.error)) throw new AuthUnavailable();
+    return result;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /**
  * Verbindung zur Anmeldung, für jede Anfrage neu. Läuft nur auf dem Server, deshalb sind die Cookies

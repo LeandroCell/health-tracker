@@ -70,7 +70,7 @@
   cursor: pointer;
 }
 
-.form button:disabled {
+.form button[aria-disabled="true"] {
   opacity: 0.6;
   cursor: progress;
 }
@@ -94,6 +94,15 @@
 
 .form .problem {
   color: var(--problem);
+}
+
+.page .hint {
+  margin-top: 1.25rem;
+  color: var(--label-2);
+}
+
+.page p:focus {
+  outline: none;
 }
 
 .qr {

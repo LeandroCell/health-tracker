@@ -2,8 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { getAuthClient, requireStep } from "./sitzung";
+import { answerInTime } from "./supabase";
 
 type AuthProblem = { status?: number; code?: string; name: string };
+
+const UNAVAILABLE = "Die Anmeldung ist gerade nicht erreichbar. Versuch es später noch einmal.";
 
 const text = (form: FormData, name: string) => {
   const value = form.get(name);
@@ -15,7 +18,7 @@ function explain(error: AuthProblem, expected: Record<string, string>) {
   if (error.code && expected[error.code]) return expected[error.code]!;
   if (error.status === 429) return "Zu viele Versuche. Warte ein paar Minuten.";
   console.error("Anmeldung:", error.code ?? error.name, error.status);
-  return "Die Anmeldung ist gerade nicht erreichbar. Versuch es später noch einmal.";
+  return UNAVAILABLE;
 }
 
 export async function signIn(_: unknown, form: FormData): Promise<{ error: string; email: string }> {
@@ -41,7 +44,8 @@ export async function startSetup(): Promise<{ error: string } | { qrCode: string
 
 export async function verifyCode(_: unknown, form: FormData): Promise<{ error: string }> {
   const { auth } = await getAuthClient();
-  const factors = await auth.mfa.listFactors();
+  const factors = await answerInTime(auth.mfa.listFactors()).catch(() => null);
+  if (!factors) return { error: UNAVAILABLE };
   if (factors.error) redirect("/anmelden");
   // Gibt es eine bestätigte Code-App, zählt nur sie.
   const factor = factors.data.totp[0] ?? factors.data.all.find(({ factor_type }) => factor_type === "totp");

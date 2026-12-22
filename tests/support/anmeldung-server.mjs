@@ -9,21 +9,20 @@ const PASSWORD = "richtiges-passwort";
 const CODE = "123456";
 
 const users = new Map(); // E-Mail -> { id, email, factors }
-const tokens = new Map(); // Zugriffstoken -> { user, aal }
-const refreshTokens = new Map(); // Erneuerungstoken -> { user, aal }
+const tokens = new Map(); // Zugriffstoken -> { user, aal, id }
+const refreshTokens = new Map(); // Erneuerungstoken -> { user, aal, id }, id ist die Sitzung eines Geräts
 
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
-function createSession(user, aal) {
+function createSession(user, aal, id = randomUUID()) {
   const now = Math.floor(Date.now() / 1000);
-  // „kurz-…“ bekommt ein fast abgelaufenes Token, damit die App es sofort erneuern muss.
-  const lifetime = user.email.includes("kurz-") && !user.shortTokenUsed ? 5 : 3600;
-  user.shortTokenUsed = true;
+  // „kurz-…“ bekommt fast abgelaufene Tokens, damit die App sie bei jedem Aufruf erneuern muss.
+  const lifetime = user.email.includes("kurz-") ? 5 : 3600;
   const claims = { sub: user.id, email: user.email, role: "authenticated", aal, iat: now, exp: now + lifetime, jti: randomUUID() };
   const access_token = `${encode({ alg: "HS256", typ: "JWT" })}.${encode(claims)}.${encode("test")}`;
   const refresh_token = randomUUID();
-  tokens.set(access_token, { user, aal });
-  refreshTokens.set(refresh_token, { user, aal });
+  tokens.set(access_token, { user, aal, id });
+  refreshTokens.set(refresh_token, { user, aal, id });
   return { access_token, refresh_token, token_type: "bearer", expires_in: lifetime, expires_at: now + lifetime, user: describe(user) };
 }
 
@@ -39,12 +38,18 @@ const server = createServer(async (request, response) => {
   const fail = (status, code) => send(status, { code, error_code: code, msg: code });
 
   if (route === "GET /bereit") return send(200, {});
+  // Nur für Tests: Störung für ein einzelnes Konto ein- und ausschalten.
+  if (route === "POST /stoerung") {
+    users.get(body.email).broken = body.broken;
+    return send(200, {});
+  }
   if (request.headers.apikey !== "sb_publishable_test") return fail(401, "no_authorization");
 
   if (route === "POST /token") {
     if (url.searchParams.get("grant_type") === "refresh_token") {
       const known = refreshTokens.get(body.refresh_token);
-      return known ? send(200, createSession(known.user, known.aal)) : fail(400, "refresh_token_not_found");
+      if (known?.user.broken) return fail(503, "unexpected_failure");
+      return known ? send(200, createSession(known.user, known.aal, known.id)) : fail(400, "refresh_token_not_found");
     }
     if (body.email.startsWith("gesperrt")) return fail(429, "over_request_rate_limit");
     if (body.email.startsWith("stoerung")) return fail(500, "unexpected_failure");
@@ -58,11 +63,15 @@ const server = createServer(async (request, response) => {
 
   const session = tokens.get(request.headers.authorization?.replace("Bearer ", ""));
   if (!session) return fail(403, "bad_jwt");
-  const { user, aal } = session;
+  const { user, aal, id: sessionId } = session;
+  if (user.broken) return fail(503, "unexpected_failure");
 
   if (route === "GET /user") return send(200, describe(user));
   if (route === "POST /logout") {
-    for (const [token, { user: owner }] of tokens) if (owner === user) tokens.delete(token);
+    const all = url.searchParams.get("scope") !== "local";
+    for (const list of [tokens, refreshTokens]) {
+      for (const [token, entry] of list) if (entry.id === sessionId || (all && entry.user === user)) list.delete(token);
+    }
     return send(204);
   }
   if (route === "POST /factors") {
@@ -88,7 +97,7 @@ const server = createServer(async (request, response) => {
   if (action === "verify") {
     if (body.code !== CODE) return fail(422, "mfa_verification_failed");
     factor.status = "verified";
-    return send(200, createSession(user, "aal2"));
+    return send(200, createSession(user, "aal2", sessionId));
   }
   return fail(404, "not_found");
 });

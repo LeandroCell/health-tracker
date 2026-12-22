@@ -1,5 +1,5 @@
 // Prüft am laufenden Supabase-Projekt, dass sich niemand Neues registrieren kann, auch nicht an der App vorbei.
-// Aufruf: node --env-file=.env.local konto/registrierung-pruefen.mjs
+// Aufruf: siehe docs/anmeldung-einrichten.md, Schritt 4
 // Legt nichts an: Die echte Probe läuft nur, wenn die Sperre laut Einstellungen schon aktiv ist.
 import { randomBytes } from "node:crypto";
 
@@ -14,13 +14,14 @@ const call = (path, body) =>
     signal: AbortSignal.timeout(10_000),
   });
 
-function stop(message) {
-  console.error(`NICHT SICHER: ${message}`);
+function stop(message, kind = "NICHT SICHER") {
+  console.error(`${kind}: ${message}`);
   process.exit(1);
 }
 
+console.log(`Geprüft wird ${url}`);
 const response = await call("settings");
-if (!response.ok) stop(`Einstellungen nicht lesbar (Antwort ${response.status}).`);
+if (!response.ok) stop(`Einstellungen nicht lesbar (Antwort ${response.status}).`, "NICHT PRÜFBAR");
 const settings = await response.json();
 if (settings.disable_signup !== true) stop("Registrierungen sind offen. Authentication > Sign In / Providers > „Allow new users to sign up“ ausschalten.");
 if (settings.external?.anonymous_users) stop("Anonyme Anmeldung ist eingeschaltet.");
@@ -31,10 +32,13 @@ const attempts = {
   "mit Link per E-Mail": ["otp", { email: "registrierung-test@example.com", create_user: true }],
   anonym: ["signup", {}],
 };
+// Nur diese Gründe beweisen die Sperre. Andere, etwa ein zu schwaches Passwort, täten es nicht.
+const LOCKED = ["signup_disabled", "anonymous_provider_disabled", "email_provider_disabled"];
 for (const [name, [path, body]] of Object.entries(attempts)) {
-  const { status } = await call(path, body);
-  // 429 heißt nur „zu oft versucht“ und beweist keine Sperre.
-  if (status < 400 || status === 429 || status >= 500) stop(`Registrierung ${name}: unerwartete Antwort ${status}.`);
-  console.log(`Registrierung ${name}: abgelehnt (${status})`);
+  const answer = await call(path, body);
+  const { error_code: code } = await answer.json().catch(() => ({}));
+  if (answer.status === 429) stop(`Registrierung ${name}: zu viele Versuche. In einer Stunde noch einmal starten.`, "NICHT PRÜFBAR");
+  if (answer.ok || !LOCKED.includes(code)) stop(`Registrierung ${name}: unerwartete Antwort ${answer.status} (${code ?? "ohne Grund"}).`);
+  console.log(`Registrierung ${name}: gesperrt (${code})`);
 }
-console.log("In Ordnung: Niemand kann sich neu registrieren.");
+console.log("In Ordnung: Bei diesem Projekt kann sich niemand neu registrieren.");

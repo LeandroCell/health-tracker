@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { type Page, expect, test } from "@playwright/test";
+import { type BrowserContext, type Page, expect, test } from "@playwright/test";
 import { contrast } from "../support/contrast";
 
 // Erfundene Konten. „mit-…“ hat schon eine Code-App, siehe tests/support/anmeldung-server.mjs.
@@ -118,12 +118,75 @@ test("Cookies der Anmeldung sind für Skripte im Browser unsichtbar", async ({ p
   expect(await page.evaluate(() => document.cookie)).not.toContain("sb-");
 });
 
-test("abgelaufene Anmeldung wird unbemerkt erneuert, der zweite Faktor bleibt", async ({ page }) => {
-  await enterPassword(page, `mit-kurz-${randomUUID()}@example.test`);
+const sessionCookie = async (context: BrowserContext) => (await context.cookies()).filter(({ name }) => name.startsWith("sb-")).map(({ value }) => value).join("");
+
+async function signInCompletely(page: Page, email: string) {
+  await enterPassword(page, email);
   await enterCode(page);
   await expect(heading(page, "Konto")).toBeVisible();
+}
+
+test("abgelaufene Anmeldung wird unbemerkt erneuert, der zweite Faktor bleibt", async ({ page, context }) => {
+  await signInCompletely(page, `mit-kurz-${randomUUID()}@example.test`);
+  const before = await sessionCookie(context);
   await page.reload();
   await expect(heading(page, "Konto")).toBeVisible();
+  expect(await sessionCookie(context)).not.toBe(before);
+});
+
+test("Störung bei Supabase: kurze Wartezeit, klare Meldung, danach weiter angemeldet", async ({ page, request }) => {
+  const email = `mit-kurz-${randomUUID()}@example.test`;
+  const setBroken = (broken: boolean) => request.post("http://localhost:3211/auth/v1/stoerung", { data: { email, broken } });
+  await signInCompletely(page, email);
+  await setBroken(true);
+  await page.goto("/konto");
+  await expect(heading(page, "Gerade nicht erreichbar")).toBeVisible({ timeout: 12_000 });
+  await expect(page).toHaveURL("/konto");
+  await page.goto("/");
+  await expect(heading(page, "Health Tracker")).toBeVisible();
+  await setBroken(false);
+  await page.goto("/konto");
+  await expect(heading(page, "Konto")).toBeVisible();
+});
+
+test("Störung beim Absenden des Codes wird erklärt", async ({ page, request }) => {
+  const email = accountWithApp();
+  await enterPassword(page, email);
+  await expect(heading(page, "Code eingeben")).toBeVisible();
+  await request.post("http://localhost:3211/auth/v1/stoerung", { data: { email, broken: true } });
+  await enterCode(page);
+  await expect(problem(page)).toHaveText("Die Anmeldung ist gerade nicht erreichbar. Versuch es später noch einmal.");
+});
+
+test("Abmelden gilt nur für das eigene Gerät", async ({ page, browser, baseURL }) => {
+  const email = accountWithApp();
+  const other = await (await browser.newContext({ baseURL })).newPage();
+  await signInCompletely(page, email);
+  await signInCompletely(other, email);
+  await page.getByRole("button", { name: "Abmelden" }).click();
+  await expect(heading(page, "Anmelden")).toBeVisible();
+  await other.reload();
+  await expect(heading(other, "Konto")).toBeVisible();
+  await other.context().close();
+});
+
+test("mit der Tastatur bedienbar: der Fokus geht nicht verloren", async ({ page }) => {
+  const focused = () => page.evaluate(() => document.activeElement?.textContent);
+  await enterPassword(page, "niemand@example.test", "falsch");
+  await expect(problem(page)).toBeVisible();
+  await page.getByLabel("Passwort").fill("falsch");
+  await page.getByRole("button", { name: "Anmelden", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Passwort")).toHaveValue("");
+  await expect(problem(page)).toBeVisible();
+  expect(await focused()).toBe("Anmelden");
+  await expect(page.getByLabel("Passwort")).toHaveAccessibleDescription("E-Mail oder Passwort stimmt nicht.");
+
+  await enterPassword(page, newAccount());
+  await page.getByRole("button", { name: "QR-Code anzeigen" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("TESTGEHEIMNIS")).toBeVisible();
+  expect(await focused()).toContain("Scanne den Code");
 });
 
 test("gefälschtes Cookie öffnet nichts", async ({ page, context, baseURL }) => {
