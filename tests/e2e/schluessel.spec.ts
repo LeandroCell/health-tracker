@@ -8,6 +8,8 @@ const packet = JSON.parse(readFileSync("contracts/fixtures/ingest-request.json",
 const send = (request: APIRequestContext, key: string) => request.post("/api/ingest", { data: packet, headers: { authorization: `Bearer ${key}` } });
 const keyField = (page: Page) => page.getByLabel("Dein neuer Schlüssel");
 const keys = (page: Page) => page.getByRole("list", { name: "Schlüssel" }).getByRole("listitem");
+const problem = (page: Page) => page.getByRole("main").getByRole("alert");
+const setBroken = (request: APIRequestContext, email: string, broken: boolean) => request.post("http://localhost:3211/auth/v1/stoerung", { data: { email, broken } });
 const transfers = (page: Page) => page.getByRole("list", { name: "Letzte Übertragungen" }).getByRole("listitem");
 
 async function signIn(page: Page, email = `konto-${randomUUID()}@example.test`) {
@@ -43,6 +45,7 @@ test("Schlüssel erstellen, damit senden, sperren: danach lehnt der Empfang ihn 
   page.once("dialog", (dialog) => dialog.accept());
   await keys(page).getByRole("button", { name: /sperren/ }).click();
   await expect(page.getByText("Noch kein Schlüssel.")).toBeVisible();
+  await expect(page.getByRole("status")).toBeFocused();
   expect((await send(request, key)).status()).toBe(401);
 });
 
@@ -53,6 +56,28 @@ test("Sperren lässt sich abbrechen", async ({ page, request }) => {
   await keys(page).getByRole("button", { name: /sperren/ }).click();
   await expect(keys(page)).toHaveCount(1);
   expect((await send(request, key)).status()).toBe(200);
+});
+
+test("Sperren fragt auch dann nach, wenn die Seite noch lädt", async ({ page }) => {
+  await signIn(page);
+  await createKey(page);
+  let load = () => {};
+  const loaded = new Promise<void>((resolve) => (load = resolve));
+  await page.route(/\.js(\?|$)/, async (route) => {
+    await loaded;
+    await route.continue();
+  });
+  const questions: string[] = [];
+  page.on("dialog", (dialog) => {
+    questions.push(dialog.message());
+    return dialog.dismiss();
+  });
+  await page.reload({ waitUntil: "commit" });
+  await keys(page).getByRole("button", { name: /sperren/ }).click({ noWaitAfter: true });
+  load();
+  await expect.poll(() => questions.length).toBe(1);
+  await page.reload();
+  await expect(keys(page)).toHaveCount(1);
 });
 
 test("der andere sieht weder Schlüssel noch Übertragungen und kann nichts davon sperren", async ({ page, browser, baseURL, request }) => {
@@ -86,10 +111,61 @@ test("abgelehnte Werte stehen bei der Übertragung", async ({ page, request }) =
 
 test("Störung beim Erstellen wird erklärt", async ({ page, request }) => {
   const email = await signIn(page);
-  await request.post("http://localhost:3211/auth/v1/stoerung", { data: { email, broken: true } });
+  await setBroken(request, email, true);
   await page.getByRole("button", { name: "Schlüssel erstellen" }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Das hat nicht geklappt. Versuch es später noch einmal.");
+  await expect(problem(page)).toHaveText("Das hat nicht geklappt. Versuch es später noch einmal.");
   await expect(keyField(page)).toBeHidden();
+});
+
+test("ein Fehler verdrängt den neuen Schlüssel nicht, und nur die letzte Meldung bleibt stehen", async ({ page, request }) => {
+  const email = await signIn(page);
+  const key = await createKey(page);
+  await setBroken(request, email, true);
+  await page.getByRole("button", { name: "Schlüssel erstellen" }).click();
+  await expect(problem(page)).toHaveCount(1);
+  await expect(keyField(page)).toHaveValue(key);
+  page.on("dialog", (dialog) => dialog.accept());
+  await keys(page).getByRole("button", { name: /sperren/ }).click();
+  await expect(problem(page)).toHaveCount(1);
+
+  await setBroken(request, email, false);
+  await keys(page).getByRole("button", { name: /sperren/ }).click();
+  await expect(page.getByText(/ist gesperrt/)).toBeVisible();
+  await expect(problem(page)).toBeHidden();
+  await createKey(page);
+  await expect(page.getByText(/ist gesperrt/)).toBeHidden();
+});
+
+test("ohne Internet bleibt die Seite stehen und erklärt es", async ({ page, context }) => {
+  await signIn(page);
+  const key = await createKey(page);
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Schlüssel erstellen" }).click();
+  await expect(problem(page)).toContainText("Keine Verbindung");
+  await expect(keyField(page)).toHaveValue(key);
+});
+
+test("ohne Anmeldung führen Erstellen und Sperren zur Anmeldung", async ({ page, context }) => {
+  page.on("dialog", (dialog) => dialog.accept());
+  for (const action of [/erstellen/, /sperren/]) {
+    await signIn(page);
+    await createKey(page);
+    await context.clearCookies();
+    await page.getByRole("button", { name: action }).first().click();
+    await expect(page).toHaveURL("/anmelden");
+  }
+});
+
+test("zeigt die letzten fünf Übertragungen in deutscher Zeit", async ({ page, request }) => {
+  await signIn(page);
+  const key = await createKey(page);
+  const clock = () => new Intl.DateTimeFormat("de-DE", { timeStyle: "short", timeZone: "Europe/Berlin" }).format(new Date());
+  const before = clock();
+  for (let count = 0; count < 6; count++) await send(request, key);
+  const after = clock();
+  await page.reload();
+  await expect(transfers(page)).toHaveCount(5);
+  await expect(transfers(page).first()).toContainText(new RegExp(`um (${before}|${after}) Uhr`));
 });
 
 test("Kopieren legt den Schlüssel in die Zwischenablage", async ({ page, context, browserName }) => {
@@ -98,7 +174,7 @@ test("Kopieren legt den Schlüssel in die Zwischenablage", async ({ page, contex
   await signIn(page);
   const key = await createKey(page);
   await page.getByRole("button", { name: "Kopieren" }).click();
-  await expect(page.getByRole("button", { name: "Kopiert" })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Kopiert.");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(key);
 });
 

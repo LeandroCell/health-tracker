@@ -34,6 +34,8 @@ Unter Settings > API Keys einen **Secret Key** anlegen. Er umgeht alle Zugriffsr
 
 ## 4. Schlüssel für den Kurzbefehl
 
+**Mit Konto und nach Schritt 8:** auf der Seite „Konto“ erstellen und sperren. Der Rest dieses Schritts gilt nur vorher oder ohne Konto.
+
 Wer sendet, erzeugt seinen Schlüssel selbst. Sobald es Konten gibt (1.3), immer mit der Kennung des eigenen Kontos aus Authentication > Users, sonst erscheinen die Werte in keinem Konto:
 
 `node supabase/neuer-schluessel.mjs <Kennung des Kontos>`
@@ -96,6 +98,8 @@ select cmd, roles from pg_policies where tablename = 'ingest_keys' order by cmd;
 ```
 
 Danach erstellt und sperrt jeder seine Schlüssel auf der Seite „Konto“. `supabase/neuer-schluessel.mjs` braucht nur noch, wer ohne Konto testet.
+
+Schlüssel aus Stufe 0 gehören noch zu keinem Konto. Bis Schritt 1 unter „Nach Stufe 0“ erledigt ist, fehlen sie und ihre Übertragungen auf der Seite „Konto“, obwohl der Kurzbefehl sendet.
 
 ## Nach Stufe 0
 

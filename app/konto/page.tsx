@@ -17,7 +17,7 @@ export default async function AccountPage() {
 
       <h2>Letzte Übertragungen</h2>
       {transfers.length === 0 ? <p>Noch keine Übertragung.</p> : (
-        <ul className={styles.list} aria-label="Letzte Übertragungen">
+        <ul role="list" className={styles.list} aria-label="Letzte Übertragungen">
           {transfers.map(({ id, received, accepted, rejected }) => (
             <li key={id}>
               <div>

@@ -77,6 +77,16 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
   });
 });
 
+test("ein angemeldetes Konto darf nur Schlüssel anlegen und sperren, sonst nichts schreiben", async () => {
+  const { rows } = await db.query(`
+    select table_name as table, column_name as column, privilege_type as right from information_schema.column_privileges
+    where table_schema = 'public' and grantee in ('authenticated', 'anon', 'PUBLIC') and privilege_type <> 'SELECT' order by privilege_type`);
+  expect(rows).toEqual([
+    { table: "ingest_keys", column: "key_hash", right: "INSERT" },
+    { table: "ingest_keys", column: "revoked_at", right: "UPDATE" },
+  ]);
+});
+
 test("keine Funktion läuft mit den Rechten ihres Besitzers", async () => {
   const { rows } = await db.query("select proname from pg_proc where pronamespace = 'public'::regnamespace and prosecdef");
   expect(rows).toEqual([]);

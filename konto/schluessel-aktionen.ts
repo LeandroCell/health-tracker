@@ -29,7 +29,7 @@ export async function createKey(): Promise<{ error: string } | { key: string; ha
   return { key, hash };
 }
 
-export async function revokeKey(_: unknown, form: FormData): Promise<{ error: string } | { hash: string }> {
+export async function revokeKey(form: FormData): Promise<{ error: string } | { hash: string }> {
   const hash = String(form.get("key"));
   try {
     await requirePerson();
