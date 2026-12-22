@@ -17,4 +17,4 @@ Privater Tracker für Schlaf, Training, Ernährung und mehr, für Justin (Apple 
 
 Grundlage ist Justins Vorschlag vom 22.12.2026. Wo die Dokumente davon abweichen, steht es in `docs/decisions.md`.
 
-**Nie ins Repo:** echte Gesundheitsdaten, Exporte, Fotos, Schlüssel.
+**Dieses Repo ist öffentlich.** Nie hinein gehören echte Gesundheitsdaten, Exporte, Fotos, Schlüssel und persönliche Angaben. Die App selbst bleibt nur für uns beide.

@@ -7,13 +7,13 @@ Entspricht dem Ordner `shared` aus dem Vorschlag.
 - [`openapi.json`](openapi.json): Schnittstelle des Empfangs, `POST /api/ingest`
 - [`fixtures/`](fixtures): erfundene Beispieldaten für Kurzbefehl und Tests
 
-Tabellen, Messwerte, Einheiten und Regeln stammen aus dem Vorschlag. Die Schnittstelle, die Grenzwerte und die Schlafphasen sind Ergänzungen.
+Tabellen, Messwerte, Einheiten und Regeln stammen aus dem Vorschlag. Die Quelle als Teil der Eindeutigkeit, `manual`, die Schnittstelle, die Grenzwerte und die Schlafphasen sind Ergänzungen.
 
 ## Tabellen
 
 | Tabelle | Inhalt | Eindeutig durch |
 |---|---|---|
-| `daily_metrics` | Ein Wert pro Tag, etwa Schritte oder Ruhepuls | Person, Tag, Messwert |
+| `daily_metrics` | Ein Wert pro Tag, etwa Schritte oder Ruhepuls | Person, Tag, Messwert, Quelle |
 | `hourly_metrics` | Puls pro Stunde: Minimum, Schnitt, Maximum | Person, Stunde, Messwert |
 | `sleep_segments` | Schlafphasen mit Beginn und Ende | Person, Beginn, Phase |
 | `workouts` | Trainings von der Uhr und eigene | Person, Beginn, Art |
@@ -38,7 +38,9 @@ Weitere Tabellen, etwa für Trainingssätze oder Blutwerte, kommen mit ihrer Stu
 
 - **Zeit:** Zeitpunkte in UTC, dazu die Zeitzone als Name (`Europe/Berlin`). Ein Tag richtet sich nach dem Ort, an dem man war.
 - **Fehlende Werte** werden weggelassen, nie als 0 gesendet. Deshalb beginnen die erlaubten Bereiche über 0.
-- **Quelle:** Jeder Wert merkt sich, ob er von Apple oder Garmin kommt. Offen ist eine dritte Quelle für Eingaben von Hand (Punkt C).
+- **Quelle:** Jeder Wert merkt sich seine Quelle: `apple`, `garmin` oder `manual` (von Hand).
+- **Zwei Quellen, ein Wert:** Beide bleiben gespeichert. Anzeige und Auswertung nehmen `manual` vor der Uhr. Diese Auswahl steht an genau einer Stelle im Code.
+- **Nicht verfügbar:** Was Garmin nicht liefert, wird nicht gespeichert, nicht geschätzt und in der App so benannt.
 
 ## Empfang
 

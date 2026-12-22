@@ -95,12 +95,13 @@ Code für Anmeldung, Rechte und Gesundheitsdaten wird sofort unabhängig geprüf
 |---|---|
 | Kurzbefehl liefert falsche Werte | Stufe 0 deckt das auf. Ersatz ist der Komplettexport |
 | Automatik startet nicht | Die App zeigt die letzte Übertragung. Der nächste Lauf füllt sieben Tage auf |
-| Garmin liefert einen Wert nicht | Vor dem Uhrenkauf nachsehen. Fehlt HRV, rechnet die Erholung ohne sie und sagt das |
+| Garmin liefert einen Wert nicht | Er gilt für Garmin als nicht verfügbar. Die Erholung rechnet ohne ihn und sagt das |
 | Garmin-Schlüssel läuft ab | Höchstens ein Jahr gültig. Garmin schreibt etwa eine Woche vorher eine E-Mail |
 | Supabase pausiert ein Projekt | Passiert nach einer Woche ohne Nutzung. Betrifft vor allem das Testprojekt, Leandro startet es neu |
 | Gratis-Limit erreicht | Nur Tages- und Stundenwerte speichern. Fotos verkleinern, sie sind am ehesten der Engpass. Kein Bezahltarif |
-| Vercel veröffentlicht nicht | Nur Commits des Kontoinhabers lösen es aus. Test in 0.7 |
-| `main` ist nicht erzwungen geschützt | Regeln aus `CLAUDE.md` einhalten, der andere prüft jeden Pull Request |
+| Justins Vercel lässt sich nicht mit Leandros Repo verbinden | Das Repo ist öffentlich, damit fällt die Sperre für fremde Commits weg. Ob die Verbindung ohne weitere Freigabe klappt, zeigt 0.2. Ersatz: Justin veröffentlicht von Hand |
+| Vertrauliches landet im öffentlichen Repo | Prüfung in jedem Pull Request. Ein veröffentlichter Schlüssel wird sofort gesperrt, Löschen allein reicht nicht |
+| Jemand ändert `main` direkt | Schutzregel für `main` in 0.2 einrichten, bei öffentlichen Repos ist das kostenlos |
 | Einer hat weniger Zeit | Ab Stufe 1 ist jeder Zwischenstand nutzbar. Aufgaben lassen sich übergeben |
 | Lizenz von Open Food Facts | Bedingungen und Quellenangabe vor 5.1 prüfen |
 
@@ -112,4 +113,4 @@ Code für Anmeldung, Rechte und Gesundheitsdaten wird sofort unabhängig geprüf
 
 ## Offen
 
-Punkte A bis H in [docs/offene-fragen.md](../docs/offene-fragen.md). A und G blockieren Aufgabe 0.2.
+Punkte E bis H in [docs/offene-fragen.md](../docs/offene-fragen.md). G blockiert Aufgabe 0.2.

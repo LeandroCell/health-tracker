@@ -13,7 +13,7 @@ Lies zuerst `SPEC.md`, `tasks/plan.md`, `tasks/todo.md` und `contracts/README.md
 3. Erst planen, dann bauen.
 4. Automatische Tests, danach Test auf dem iPhone.
 5. Pull Request, der andere prüft.
-6. Zusammenführen. Wer Vercel verwaltet, stellt online.
+6. Zusammenführen. Justin verwaltet Vercel und stellt online.
 
 ## Feste Regeln
 
@@ -22,8 +22,9 @@ Lies zuerst `SPEC.md`, `tasks/plan.md`, `tasks/todo.md` und `contracts/README.md
 - Jeder bleibt in seinen Ordnern.
 - `contracts/` und `CLAUDE.md` ändern wir nur gemeinsam.
 - Nur Leandro ändert Tabellen, auf Basis geprüfter Vorschläge und nach einer Sicherung.
-- Echte Daten und Schlüssel kommen nie ins Repo, auch nicht in Tests, Screenshots, Issues oder Protokolle.
+- **Das Repo ist öffentlich.** Echte Daten, Schlüssel und persönliche Angaben kommen nie hinein, auch nicht in Tests, Screenshots, Issues oder Protokolle.
 - Neue Ideen landen in `SPEC.md` unter „Später“ und werden nicht nebenbei gebaut.
+- Garmin: Was die Schnittstelle liefert, nutzen wir. Der Rest gilt für Garmin als nicht verfügbar und wird nicht geschätzt.
 - Kein Bezahltarif wird aktiviert.
 - Keine Diagnosen und keine medizinischen Empfehlungen in Texten der App.
 

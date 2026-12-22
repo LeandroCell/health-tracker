@@ -12,8 +12,8 @@ Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
 
 - [ ] **0.1 · Beide · Offene Fragen klären.** Geräte, Wunschmodule und Datenschutz besprechen, Antworten schriftlich festhalten. *Braucht: nichts*
   - Prüfen: In `docs/offene-fragen.md` ist jede bis 0.2 nötige Frage beantwortet. SPEC und Plan sind freigegeben.
-- [ ] **0.2 · Justin · GitHub und Vercel einrichten.** Privates Repo mit leerer Web-App, beide haben Zugriff, die Testseite ist online. *Braucht: 0.1*
-  - Bereits erledigt: privates Repo bei Leandro. Offen: Zugriff für Justin, Web-App, Vercel.
+- [ ] **0.2 · Justin · GitHub und Vercel einrichten.** Repo mit leerer Web-App, beide haben Zugriff, die Testseite ist online. *Braucht: 0.1*
+  - Bereits erledigt: öffentliches Repo bei Leandro. Offen: Schreibzugriff für Justin, Schutzregel für `main`, Web-App, Vercel bei Justin.
   - Prüfen: Testseite öffnet auf beiden Handys. Ein Befehl führt alle Prüfungen aus und steht in `SPEC.md`.
 - [ ] **0.3 · Leandro · Datenbank anlegen.** Zwei Supabase-Projekte in der EU: eins zum Testen, eins für echte Daten. *Braucht: 0.1*
   - Prüfen: Beide Projekte zeigen eine EU-Region, kein Bezahltarif aktiv, keine Zugangsdaten im Repo.
@@ -36,7 +36,7 @@ Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
 Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 
 - [ ] **1.1 · Beide · Datenformat festlegen.** Namen, Einheiten und Tabellen gemeinsam durchgehen und beschließen. *Braucht: 0.6*
-  - Prüfen: `contracts/` steht auf „beschlossen“, die Punkte C, D und E sind entschieden.
+  - Prüfen: `contracts/` steht auf „beschlossen“, Justin hat C und D bestätigt, E ist entschieden.
 - [ ] **1.2 · Leandro · Tabellen und Zugriffsrechte.** Jeder kommt nur an eigene Daten. *Braucht: 1.1*
   - Prüfen: Automatische Tests versuchen Lesen, Schreiben, Ändern und Löschen mit dem falschen Konto und ohne Anmeldung, für jede Tabelle.
 - [ ] **1.3 · Leandro · Anmeldung.** Zwei Konten mit Zwei-Faktor-Anmeldung, neue Registrierungen gesperrt. *Braucht: 1.2*
@@ -55,8 +55,8 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Prüfen: Einmal wirklich ins Testprojekt zurückgespielt, Anzahl der Datensätze stimmt. Danach dort wieder gelöscht.
 - [ ] **1.10 · Beide · Sieben Tage Probebetrieb.** Justin vergleicht täglich drei Werte, Leandro prüft mit Testdaten, bis die Uhr da ist. *Braucht: 1.7, 1.8, 1.9*
   - Prüfen: Sieben Tage in Folge vollständig, keine doppelten Datensätze.
-- [ ] **1.11 · Leandro · Garmin anbinden.** Server holt täglich Schlaf, Puls, HRV und Schritte. *Braucht: 1.6 und die Uhr*
-  - Prüfen: Drei Tage mit Garmin Connect vergleichen. Schlüssel liegt verschlüsselt und steht in keinem Protokoll.
+- [ ] **1.11 · Leandro · Garmin anbinden.** Server holt täglich Schlaf, Puls, HRV und Schritte, soweit Garmin sie liefert. *Braucht: 1.6 und die Uhr*
+  - Prüfen: Liste, welche Werte Garmin liefert, steht in `contracts/README.md`. Drei Tage mit Garmin Connect vergleichen. Fehlende Werte zeigt die App als nicht verfügbar. Schlüssel liegt verschlüsselt und steht in keinem Protokoll.
 
 **Fertig, wenn:** Sieben Tage lang fehlt kein Tag und nichts ist doppelt. Eine Sicherung wurde erfolgreich zurückgespielt. 1.11 beginnt, sobald die Uhr da ist, und hält keine Stufe auf.
 **Stopp-Regel:** Sieht einer Daten des anderen, wird nichts Neues gebaut, bis das behoben ist.
@@ -74,7 +74,7 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
 - [ ] **2.5 · Justin · Persönlicher Normalbereich.** Hinweis, wenn mehrere Werte gleichzeitig ungewöhnlich sind. Ohne Diagnose. *Braucht: 2.3, 2.4*
 - [ ] **2.6 · Leandro · Export und Löschen.** Jeder kann alle eigenen Daten herunterladen oder entfernen. *Braucht: 1.10*
 - [ ] **2.7 · Justin · Weight Tracker übernehmen.** Justins fertiger Tracker kommt mit gleichem Aussehen in die App, samt Fotos und Messungen. *Braucht: 1.10*
-- [ ] **2.8 · Leandro · Garmin-Extras.** Body Battery, Stress und ältere Werte. Hält die Stufe nicht auf. *Braucht: 1.11, 2.2*
+- [ ] **2.8 · Leandro · Garmin-Extras.** Body Battery, Stress und ältere Werte, soweit Garmin sie liefert. Hält die Stufe nicht auf. *Braucht: 1.11, 2.2*
 
 **Fertig, wenn:** Justins Archiv ist am PC sichtbar. Fünf zufällige Tage stimmen mit Apple Health überein. Der Weight Tracker zeigt dieselben Werte wie das Original.
 

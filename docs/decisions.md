@@ -4,7 +4,11 @@
 
 | Thema | Entscheidung und Grund | Stand |
 |---|---|---|
-| Repo | Privat, im Konto von Leandro (@LeandroCell). **Weicht vom Vorschlag ab**, dort lag GitHub bei Justin. Folge für Vercel: Punkt A in `offene-fragen.md` | entschieden, 22.12.2026 |
+| Repo | Öffentlich, im Konto von Leandro (@LeandroCell). **Weicht vom Vorschlag ab**, dort war es privat und bei Justin. Grund: Bei privaten Repos veröffentlicht Vercel im Gratis-Tarif nur Commits des Vercel-Kontoinhabers | entschieden, 22.12.2026 |
+| Vercel | Bei Justin. So liegen Datenbank (Leandro) und Foto-Schlüssel (Justin) nicht in einer Hand | entschieden, 22.12.2026 |
+| Garmin-Daten | Genutzt wird, was die Schnittstelle liefert. Der Rest gilt für Garmin als nicht verfügbar | entschieden, 22.12.2026 |
+| Quelle `manual` | Weight Tracker und eigene Trainings kommen von keiner Uhr | entschieden von Leandro, Justin bestätigt in 1.1 |
+| Quelle gehört zur Eindeutigkeit von `daily_metrics` | **Erweitert den Vorschlag.** Sonst überschreibt ein Wert den anderen, je nachdem, welcher später ankommt. Angezeigt wird von Hand vor Uhr. Wird der Handwert gelöscht, gilt wieder der Uhrwert | entschieden von Leandro, Justin bestätigt in 1.1 |
 | Web-App statt iPhone-App | Eine iPhone-App kostet 99 $ pro Jahr oder läuft nach sieben Tagen ab. Die Web-App ist kostenlos, kann Mitteilungen senden und ist am PC das Dashboard | Vorschlag |
 | Datenbank | Supabase in der EU, ein Projekt zum Testen und eines für echte Daten. Mehr als zwei aktive Projekte erlaubt der Gratis-Tarif nicht | Vorschlag |
 | Nur Tages- und Stundenwerte | Hält uns unter den Gratis-Grenzen (500 MB Datenbank je Projekt, 1 GB Dateien) und sammelt weniger Daten | Vorschlag |

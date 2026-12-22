@@ -49,11 +49,13 @@ HRV (Herzfrequenzvariabilität) ist die Schwankung der Abstände zwischen Herzsc
 8. Bedienbar auf iPhone und PC, hell und dunkel.
 9. Jeder kann alle eigenen Daten herunterladen und löschen.
 10. Fotos und Coach sind freiwillig.
+11. Was Garmins Schnittstelle nicht liefert, ist für Garmin nicht verfügbar. Die App sagt das an der Stelle und zeigt weder 0 noch einen geschätzten Wert. Die Erholung rechnet mit den vorhandenen Werten und nennt den fehlenden.
 
 ## Datenschutz
 
+- Das Repo ist öffentlich und enthält nur Code, Dokumente und erfundene Daten.
 - Gespeichert wird bei Supabase in der EU.
-- Als Verwalter könnten beide technisch alles lesen: Leandro über Supabase, wer Vercel verwaltet über den Server. Die Sicherung enthält ebenfalls Daten von beiden.
+- Als Verwalter könnten beide technisch alles lesen: Leandro über Supabase, Justin über den Server bei Vercel. Die Sicherung enthält ebenfalls Daten von beiden.
 - Leandros Garmin-Schlüssel liegt verschlüsselt auf dem Server und lässt sich jederzeit bei Garmin löschen.
 - Fotos verschlüsselt der Server, bevor sie zu Supabase gehen. Den Schlüssel dafür hat Justin.
 - Wer den Coach nutzt, schickt seine Tageswerte an Anthropic.
