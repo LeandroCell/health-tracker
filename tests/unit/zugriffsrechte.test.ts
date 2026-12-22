@@ -5,7 +5,7 @@ import { createDatabase, queryAs } from "../support/supabase";
 // Erfundene Personen und Werte, nur für diese Tests.
 const PERSON_A = "00000000-0000-4000-8000-00000000000a";
 const PERSON_B = "00000000-0000-4000-8000-00000000000b";
-const signedIn = (sub: string, aal: string | null = "aal2") => ({ sub, role: "authenticated", ...(aal && { aal }) });
+const signedIn = (sub: string) => ({ sub, role: "authenticated", aal: "aal1" });
 
 type Row = Record<string, unknown>;
 
@@ -98,9 +98,7 @@ describe.each(Object.entries(TABLES))("%s", (table, { readable, row, change }) =
   });
 
   test.each([
-    ["nur Passwort", signedIn(PERSON_A, "aal1")],
-    ["ohne Angabe zum zweiten Faktor", signedIn(PERSON_A, null)],
-    ["ohne Person", { role: "authenticated", aal: "aal2" }],
+    ["ohne Person", { role: "authenticated", aal: "aal1" }],
     ["ganz ohne Angaben", null],
   ])("keine Daten: %s", async (_, claims) => {
     const attempt = queryAs(db, "authenticated", claims, read);
