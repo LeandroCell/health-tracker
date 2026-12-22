@@ -11,6 +11,7 @@ Auf [supabase.com/dashboard](https://supabase.com/dashboard) anmelden und zweima
 | Name | `health-test` | `health-echt` |
 | Tarif | Free | Free |
 | Region | **Central EU (Frankfurt)** | **Central EU (Frankfurt)** |
+| Data API | eingeschaltet | eingeschaltet |
 | Passwort der Datenbank | erzeugen lassen und speichern | ein anderes erzeugen und speichern |
 
 Nicht die allgemeine Region „Europe“ nehmen: Dazu gehören auch London und Zürich, also Orte außerhalb der EU. Die Region lässt sich später nicht ändern.
@@ -24,6 +25,8 @@ Der SQL Editor vermerkt das nicht in der Liste der Migrationen. Bevor wir in 1.2
 
 ## 3. Server verbinden
 
+`SUPABASE_URL` ist die Adresse des Projekts in der Form `https://….supabase.co`, **ohne** `/rest/v1` am Ende.
+
 Unter Settings > API Keys einen **Secret Key** anlegen. Er umgeht alle Zugriffsregeln und darf nur auf den Server.
 
 - **Lokal:** `.env.example` nach `.env.local` kopieren, Werte des Testprojekts eintragen.
@@ -36,6 +39,10 @@ Wer sendet, erzeugt seinen Schlüssel selbst:
 `node supabase/neuer-schluessel.mjs`
 
 Der Schlüssel bleibt bei dieser Person. An Leandro geht nur die `insert`-Zeile, sie enthält die Prüfsumme und ist nicht geheim. Er führt sie im SQL Editor aus.
+
+**Ersatz für einen verlorenen oder gesperrten Schlüssel:** Immer die bisherige Person-Kennung mitgeben, sonst entsteht eine neue Person und die alten Werte bleiben zurück. Sie steht in `select person_id, created_at, revoked_at from public.ingest_keys;`
+
+`node supabase/neuer-schluessel.mjs <bisherige Person-Kennung>`
 
 Sperren: `update public.ingest_keys set revoked_at = now() where key_hash = '…';`
 
@@ -51,5 +58,7 @@ curl.exe -i -H "Authorization: Bearer $key" -H "Content-Type: application/json" 
 Erwartet: `200` und `"acceptedCount":4`. Beim zweiten Mal bleiben es vier Zeilen in `daily_metrics`. Mit falschem Schlüssel: `401`.
 
 ## Nach Stufe 0
+
+**Nur einmal, direkt vor Beginn von Stufe 1.** Der Befehl löscht alle Werte ohne Rückfrage. Danach in `health-echt` nie wieder ausführen.
 
 Testdaten in beiden Projekten löschen: `truncate public.daily_metrics, public.sync_runs;`

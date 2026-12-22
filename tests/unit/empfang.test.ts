@@ -98,6 +98,16 @@ test("lehnt gesperrte Schlüssel sofort ab", async () => {
   await expectError(await send(fixture("ingest-request")), 401, "UNAUTHORIZED");
 });
 
+test("speichert nichts, wenn der Schlüssel während der Übertragung gesperrt wird", async () => {
+  const working = globalThis.fetch;
+  vi.stubGlobal("fetch", (async (input, init) => {
+    if (String(input).endsWith("/save_ingest")) await db.query("update ingest_keys set revoked_at = now()");
+    return working(input, init);
+  }) as typeof fetch);
+  await expectError(await send(fixture("ingest-request")), 401, "UNAUTHORIZED");
+  expect(await count("daily_metrics")).toBe(0);
+});
+
 test("prüft den Schlüssel vor dem Inhalt", async () => {
   await expectError(await send("kein json", null), 401, "UNAUTHORIZED");
 });
@@ -114,6 +124,7 @@ test.each([
   ["Abstand statt Zeitzone", { ...fixture("ingest-request"), timeZone: "+01:00" }],
   ["unbekannter Messwert", daily({ day: "2026-01-15", metric: "hrv_garmin", value: 50 })],
   ["Tag gibt es nicht", daily({ day: "2026-02-30", metric: "steps", value: 50 })],
+  ["Jahr 0 kennt die Datenbank nicht", daily({ day: "0000-01-01", metric: "steps", value: 50 })],
   ["Zahl als Text", daily({ day: "2026-01-15", metric: "steps", value: "50" })],
   ["leerer Wert", daily({ day: "2026-01-15", metric: "steps", value: null })],
   ["Schlafphasen vor Aufgabe 1.5", fixture("ingest-request-sleep")],
@@ -132,6 +143,7 @@ test("lehnt nur den unmöglichen Wert ab und meldet ihn", async () => {
   expect(typeof syncRunId).toBe(typeof exampleId);
   expect(body).toEqual(expected);
   expect(await metrics()).toMatchObject([{ metric: "steps", value: 8240 }]);
+  expect((await db.query("select accepted_count, rejected_count from sync_runs")).rows).toEqual([{ accepted_count: 1, rejected_count: 1 }]);
 });
 
 test.each([
@@ -170,9 +182,9 @@ test("zweimal senden ergibt dasselbe Ergebnis, auch gleichzeitig", async () => {
 
 test("neuer Wert ersetzt den alten, Weglassen löscht nichts", async () => {
   await send(fixture("ingest-request"));
-  await send(daily({ day: "2026-01-15", metric: "steps", value: 9000 }));
+  await send({ ...daily({ day: "2026-01-15", metric: "steps", value: 9000 }), timeZone: "Europe/Lisbon" });
   expect(await count("daily_metrics")).toBe(4);
-  expect(await metrics()).toContainEqual(expect.objectContaining({ metric: "steps", value: 9000 }));
+  expect(await metrics()).toContainEqual(expect.objectContaining({ metric: "steps", value: 9000, time_zone: "Europe/Lisbon" }));
 });
 
 test("derselbe Tag doppelt in einer Übertragung: der letzte Wert gilt", async () => {
@@ -212,6 +224,26 @@ test("Störung der Datenbank: allgemeine Antwort, keine Werte im Protokoll", asy
   for (const secret of ["8240", KEY_A, hash(KEY_A), "test-secret"]) expect(written).not.toContain(secret);
 });
 
+test.each([
+  ["Adresse und Schlüssel vertauscht", "sb_secret_GEHEIM", "https://test.supabase.co"],
+  ["Umbruch mitten im Schlüssel", "https://test.supabase.co", "sb_secret_GE\nHEIM"],
+])("falsche Einrichtung verrät den Schlüssel nicht im Protokoll: %s", async (_, url, key) => {
+  vi.unstubAllGlobals(); // Das echte fetch scheitert hier vor jeder Verbindung.
+  vi.stubEnv("SUPABASE_URL", url);
+  vi.stubEnv("SUPABASE_SECRET_KEY", key);
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  await expectError(await send(fixture("ingest-request")), 500, "INTERNAL_ERROR");
+  expect(log).toHaveBeenCalledOnce();
+  expect(JSON.stringify(log.mock.calls)).not.toMatch(/sb_secret|HEIM/);
+});
+
+test("Antwort ohne JSON landet nicht im Protokoll", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubGlobal("fetch", async () => new Response("<html>8240"));
+  await expectError(await send(fixture("ingest-request")), 500, "INTERNAL_ERROR");
+  expect(JSON.stringify(log.mock.calls)).not.toMatch(/html|8240/);
+});
+
 test("fehlende Einrichtung führt zu 500 statt zu einem offenen Empfang", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.stubEnv("SUPABASE_SECRET_KEY", "");
@@ -225,8 +257,8 @@ test.each(["anon", "authenticated"])("Rolle %s kommt weder an Tabellen noch an F
     await expect(db.query(`select * from ${table}`)).rejects.toThrow("permission denied");
     await expect(db.query(`delete from ${table}`)).rejects.toThrow("permission denied");
   }
-  await expect(db.query("select ingest_person($1)", [hash(KEY_A)])).rejects.toThrow("permission denied");
-  await expect(db.query("select save_ingest($1, 'Europe/Berlin', '[]', 0)", [hash(KEY_A)])).rejects.toThrow("permission denied");
+  await expect(db.query("select ingest_person($1)", [hash(KEY_A)])).rejects.toThrow("permission denied for function");
+  await expect(db.query("select save_ingest($1, 'Europe/Berlin', '[]', 0)", [hash(KEY_A)])).rejects.toThrow("permission denied for function");
 });
 
 test("jede Tabelle hat Zugriffsregeln eingeschaltet", async () => {

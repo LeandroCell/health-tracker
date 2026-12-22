@@ -22,13 +22,18 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
   return async (input, init) => {
     const name = new URL(String(input)).pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/)?.[1];
     if (!name || init?.method !== "POST") return new Response(null, { status: 404 });
-    if (new Headers(init.headers).get("apikey") !== secretKey) return new Response(null, { status: 401 });
+    const headers = new Headers(init.headers);
+    // Die neuen Schlüssel (sb_secret_…) gehören laut Supabase nur in „apikey“.
+    if (headers.get("apikey") !== secretKey || headers.has("authorization")) return new Response(null, { status: 401 });
+    if (!init.signal) throw new Error("Aufruf ohne Zeitlimit");
     const args = Object.entries(JSON.parse(String(init.body)) as Record<string, unknown>);
     const list = args.map(([key], index) => `${key} => $${index + 1}`).join(", ");
-    return db.transaction(async (tx) => {
+    const run = db.transaction(async (tx) => {
       await tx.exec("set local role service_role");
       const { rows } = await tx.query<{ result: unknown }>(`select public.${name}(${list}) as result`, args.map(([, value]) => value));
       return Response.json(rows[0]?.result ?? null);
     });
+    // Lehnt die Datenbank ab, antwortet Supabase mit einem Fehlerstatus und dem Text der Datenbank.
+    return run.catch((error: Error) => Response.json({ message: error.message }, { status: 400 }));
   };
 }

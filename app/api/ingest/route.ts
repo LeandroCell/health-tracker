@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { parseIngest, splitMetrics } from "../../../empfang/pruefen";
-import { findPerson, saveIngest } from "../../../empfang/speichern";
+import { StorageError, findPerson, saveIngest } from "../../../empfang/speichern";
 
 const MAX_BYTES = 1_000_000;
 
@@ -8,8 +8,8 @@ export async function POST(request: Request) {
   try {
     return await ingest(request);
   } catch (error) {
-    // Nur Art und Text des Fehlers. Gesendete Werte und Schlüssel gehören nie ins Protokoll.
-    console.error("Empfang:", error instanceof Error ? `${error.name}: ${error.message}` : "unbekannter Fehler");
+    // Fremde Fehlertexte können Werte oder den Schlüssel der Datenbank enthalten, deshalb nur ihre Art.
+    console.error("Empfang:", error instanceof StorageError ? error.message : error instanceof Error ? error.name : "unbekannter Fehler");
     return fail(500, "INTERNAL_ERROR", "Serverfehler. Bitte später noch einmal senden.");
   }
 }

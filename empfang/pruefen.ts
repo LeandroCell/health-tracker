@@ -26,6 +26,9 @@ export function parseIngest(body: unknown): { data: IngestRequest } | { error: s
     return { error: `Falsche Form an Stelle „${isIngestRequest.errors?.[0]?.instancePath || "/"}“.` };
   }
   if (!isTimeZone(body.timeZone)) return { error: "Falsche Form an Stelle „/timeZone“." };
+  // Das Jahr 0 besteht die Formprüfung, die Datenbank kennt es aber nicht.
+  const yearZero = body.dailyMetrics.findIndex(({ day }) => day.startsWith("0000"));
+  if (yearZero >= 0) return { error: `Falsche Form an Stelle „/dailyMetrics/${yearZero}/day“.` };
   if (body.sleepSegments) return { error: "„/sleepSegments“ wird erst ab Aufgabe 1.5 angenommen." };
   return { data: body };
 }
