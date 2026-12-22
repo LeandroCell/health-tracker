@@ -4,14 +4,14 @@ import { type ReactNode, useActionState } from "react";
 import { signIn, signOut } from "./aktionen";
 import styles from "./konto.module.css";
 
-const Problem = ({ children }: { children?: string }) => (children ? <p id="problem" className={styles.problem} role="alert">{children}</p> : null);
+export const Problem = ({ children }: { children?: string }) => (children ? <p id="problem" className={styles.problem} role="alert">{children}</p> : null);
 
 /** Verknüpft ein Feld mit der Fehlermeldung, damit Vorleseprogramme sie nennen. */
 const fieldState = (error?: string) => (error ? { "aria-invalid": true, "aria-describedby": "problem" } : {});
 
 /** Sperrt während des Sendens ohne „disabled“, sonst verlöre der Knopf den Tastaturfokus. */
-function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
-  return <button className={styles.primary} aria-disabled={pending} onClick={(event) => pending && event.preventDefault()}>{children}</button>;
+export function SubmitButton({ pending, look = "primary", children }: { pending: boolean; look?: "primary" | "secondary"; children: ReactNode }) {
+  return <button className={styles[look]} aria-disabled={pending} onClick={(event) => pending && event.preventDefault()}>{children}</button>;
 }
 
 export function SignInForm() {

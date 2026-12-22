@@ -62,7 +62,7 @@ Auf dem Handy ist das Konto angemeldet, und oft liegt dort auch das Passwort. De
    commit;
    ```
 3. **Passwort des E-Mail-Kontos ändern.** Wer das Postfach öffnen kann, kommt darüber womöglich auch in dieses Konto.
-4. Auf dem neuen Handy anmelden und einen neuen Schlüssel für den Kurzbefehl erzeugen.
+4. Auf dem neuen Handy anmelden und unter „Konto“ einen neuen Schlüssel für den Kurzbefehl erstellen.
 
 Ein Gerät, das gerade angemeldet war, kann noch bis zu einer Stunde lesen. So lange gilt sein Zugriffstoken. Das Handy zusätzlich über „Wo ist?“ sperren.
 

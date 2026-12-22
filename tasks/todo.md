@@ -54,6 +54,7 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 - [ ] **1.5 · Justin · Endgültiger Empfang.** Justin übernimmt den Code aus 0.5. Zweimal senden ergibt dasselbe Ergebnis. *Braucht: 1.2*
   - Prüfen: Test sendet zweimal, auch gleichzeitig, und zählt die Datensätze. Tests für beide Zeitumstellungen.
 - [ ] **1.6 · Leandro · Schlüssel und Status.** Schlüssel erstellen und sperren, letzte Übertragung anzeigen. *Braucht: 1.3, 1.4*
+  - Stand: vorgezogen, steht auf der Seite „Konto“ und zieht mit ihr in das App-Gerüst aus 1.4 um. Code und Tests fertig. Offen: Migration in beiden Projekten (`docs/supabase-einrichten.md`, Schritt 8) und ein Test mit echtem Konto.
   - Prüfen: Gesperrter Schlüssel wird sofort abgelehnt. In der Datenbank steht kein Schlüssel im Klartext.
 - [ ] **1.7 · Justin · Kurzbefehl fertigstellen.** Startet automatisch und schickt sieben Tage, beim ersten Mal 30. *Braucht: 1.5, 1.6*
   - Beachten: Als Auslöser eignet sich das Öffnen einer App, die man morgens immer nutzt. Dann ist das iPhone entsperrt.

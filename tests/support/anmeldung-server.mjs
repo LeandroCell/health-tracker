@@ -1,10 +1,14 @@
-// Nachbau der Anmeldung von Supabase für die Browsertests, nur im Arbeitsspeicher.
+// Nachbau von Supabase für die Browsertests, nur im Arbeitsspeicher: Anmeldung und Datenbank mit den echten Zugriffsregeln.
 // Konten entstehen beim ersten Anmelden, das Passwort ist für alle gleich.
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
+import { createDatabase, restAs, supabaseFetch } from "./supabase.ts";
 
 const PORT = Number(process.argv[2]);
 const PASSWORD = "richtiges-passwort";
+
+const database = await createDatabase();
+const asServer = supabaseFetch(database, "sb_secret_test");
 
 const users = new Map(); // E-Mail -> { id, email }
 const tokens = new Map(); // Zugriffstoken -> { user, id }
@@ -41,6 +45,10 @@ const server = createServer(async (request, response) => {
     users.get(body.email).broken = body.broken;
     return send(200, {});
   }
+  if (url.pathname.startsWith("/rest/v1/rpc/")) {
+    const answer = await asServer(url, { method: request.method, headers: { apikey: request.headers.apikey ?? "" }, body: JSON.stringify(body), signal: AbortSignal.timeout(5_000) });
+    return send(answer.status, answer.status === 401 ? {} : await answer.json());
+  }
   if (request.headers.apikey !== "sb_publishable_test") return fail(401, "no_authorization");
 
   if (route === "POST /token") {
@@ -61,6 +69,10 @@ const server = createServer(async (request, response) => {
   const { user, id: sessionId } = session;
   if (user.broken) return fail(503, "unexpected_failure");
 
+  if (url.pathname.startsWith("/rest/v1/")) {
+    const { status, data } = await restAs(database, { sub: user.id, role: "authenticated", aal: "aal1" }, request.method, url, body);
+    return send(status, data);
+  }
   if (route === "GET /user") return send(200, describe(user));
   if (route === "POST /logout") {
     const all = url.searchParams.get("scope") !== "local";

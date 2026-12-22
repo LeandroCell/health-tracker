@@ -18,6 +18,7 @@
 | Anmeldung ohne zweiten Faktor | Der Code aus einer App war für ein Hobbyprojekt zu lästig. Empfohlen ist ein langes Passwort aus dem Passwortmanager. Bekannter Nachteil: Wer ein Passwort kennt, sieht alle Werte dieser Person | entschieden von beiden, 22.12.2026 |
 | Person ist das Konto | `person_id` ist die Kennung des Kontos bei Supabase. Noch ohne feste Verknüpfung, damit Schlüssel aus Stufe 0 weiterlaufen. Sie kommt nach Stufe 0 | entschieden von Leandro, 22.12.2026 |
 | Tabellen kommen mit ihrer Stufe | Neu ist nur `sleep_segments` für 1.5. Für `hourly_metrics`, `workouts`, `entries` und `shares` fehlen noch genaue Angaben, sie zu raten hieße später umbauen | entschieden von Leandro, 22.12.2026 |
+| Eigene Schlüssel mit den Rechten der Person | Erstellen und Sperren läuft mit der Anmeldung der Person, nicht mit dem Verwaltungsschlüssel. So verhindert die Datenbank selbst fremde Schlüssel und das Entsperren | entschieden von Leandro, 22.12.2026 |
 | Anmeldung läuft nur auf dem Server | Die Cookies sind so für Skripte im Browser unsichtbar. Der Browser spricht nie direkt mit Supabase | entschieden von Leandro, 22.12.2026 |
 | Bibliotheken für die Anmeldung | `@supabase/supabase-js` und `@supabase/ssr` (beide MIT). Anmeldung selbst zu bauen wäre riskanter | entschieden von Leandro, 22.12.2026 |
 | Sicherung über die Data API | Eigenes Skript mit AES-256-GCM statt `pg_dump`. So braucht der PC weder PostgreSQL noch das Passwort der Datenbank | entschieden von Leandro, 22.12.2026 |
