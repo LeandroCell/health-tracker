@@ -4,7 +4,7 @@
 
 Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
 
-**Aktuell:** Stufe 0, 0.1, 0.2, 0.3 und 0.5 sind erledigt. Als Nächstes: 0.4 (Justin) und 0.7 (beide).
+**Aktuell:** Stufe 0, 0.1, 0.2, 0.3, 0.5 und 0.7 sind erledigt. Als Nächstes: 0.4 (Justin). Leandro zieht 1.2, 1.3 und 1.9 vor, soweit sie nicht von Stufe 0 abhängen.
 
 ## Stufe 0: Techniktest
 
@@ -27,7 +27,8 @@ Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
   - Prüfen: Automatische Tests mit den Dateien aus `contracts/fixtures`: gültig 200, ohne Schlüssel 401, falsche Form 422, unmöglicher Wert abgelehnt und gemeldet.
 - [ ] **0.6 · Justin · Kurzbefehl senden lassen.** Echte Werte kommen an, drei Tage lang mit Apple Health vergleichen. *Braucht: 0.4, 0.5*
   - Prüfen: Protokoll nach `docs/pruefprotokoll-0.6.md`, ausgefüllt außerhalb des Repos.
-- [ ] **0.7 · Beide · Zusammenarbeit testen.** Jeder ändert eine Kleinigkeit, der andere prüft sie, danach geht sie online. *Braucht: 0.2*
+- [x] **0.7 · Beide · Zusammenarbeit testen.** Jeder ändert eine Kleinigkeit, der andere prüft sie, danach geht sie online. *Braucht: 0.2*
+  - Erledigt am 22.12.2026 mit den Pull Requests 2, 4 und 7, siehe „Weg einer Änderung“ in `docs/decisions.md`.
   - Prüfen: Eine Änderung von Leandro und eine von Justin sind online. Der Weg dorthin steht in `docs/decisions.md`.
 
 **Fertig, wenn:** Schritte, Ruhepuls, HRV und Schlaf stimmen an drei Tagen mit Apple Health überein.
