@@ -84,26 +84,10 @@ function findSamples(type, dateFilter, extra = {}) {
 const detail = (sample, property) =>
   add("properties.health.quantity", { WFContentItemPropertyName: property, WFInput: attach(sample) }, property);
 
-/** Eigenschaft eines Messwerts direkt im Text, ohne eigene Aktion. */
-const property = (ref, name, dateFormat) => ({
-  ...ref,
-  Aggrandizements: [
-    { Type: "WFPropertyVariableAggrandizement", PropertyName: name },
-    ...(dateFormat ? [{ Type: "WFDateFormatVariableAggrandizement", WFDateFormatStyle: "Custom", WFDateFormat: dateFormat }] : []),
-  ],
-});
-
-const formatDay = (ref) =>
-  add("format.date", { WFDate: text(ref), WFDateFormatStyle: "Custom", WFDateFormat: "yyyy-MM-dd" }, "Formatted Date");
-
-const match = (input, ...pattern) =>
-  add("text.match", { text: text(input), WFMatchTextPattern: text(...pattern), WFMatchTextCaseSensitive: false }, "Matches");
-
-const calculate = (left, operation, right) =>
-  add("math", {
-    WFInput: attach(left), WFMathOperation: operation,
-    WFMathOperand: typeof right === "string" ? right : attach(right),
-  }, "Calculation Result");
+const secondsBetween = (from, to) =>
+  add("gettimebetweendates", {
+    WFTimeUntilUnit: "Seconds", WFTimeUntilFromDate: text(from), WFInput: text(to),
+  }, "Time Between Dates");
 
 /** Tageswert: nach Tag gruppiert, erster Eintrag ist gestern. */
 function dayValue(name, type, unit) {
@@ -120,50 +104,52 @@ export function build() {
   const now = add("date", { WFDateActionMode: "Current Date" }, "Date");
   setVariable("Heute", add("adjustdate", { WFAdjustOperation: "Get Start of Day", WFDate: text(now) }, "Adjusted Date"));
   setVariable("Gestern", shiftDate(variable("Heute"), "Subtract", "1", "days"));
+  // Schlaf zählt zum Tag des Aufwachens: vorgestern 18 Uhr bis gestern 18 Uhr.
+  setVariable("SchlafVon", shiftDate(variable("Gestern"), "Subtract", "6", "hr"));
+  setVariable("SchlafBis", shiftDate(variable("Heute"), "Subtract", "6", "hr"));
+
   dayValue("Schritte", "Steps", "count");
   dayValue("Ruhepuls", "Resting Heart Rate", "count/min");
   dayValue("HRV", "Heart Rate Variability", "ms");
 
-  // Zuerst die schnellen Werte zeigen. Hakt der Schlaf, sind sie trotzdem da.
-  add("showresult", {
-    Text: text(
-      "Gestern (1 von 2)\n\nSchritte: ", variable("Schritte"),
-      "\nRuhepuls: ", variable("Ruhepuls"),
-      "\nHRV (ms): ", variable("HRV"),
-    ),
-  });
-
-  // Schlaf zählt zum Tag des Aufwachens: Phasen, die zwischen vorgestern 18 Uhr und gestern 18 Uhr beginnen.
-  const yesterday = formatDay(variable("Gestern"));
-  const dayBefore = formatDay(shiftDate(variable("Gestern"), "Subtract", "1", "days"));
-
   // Bei Schlaf soll der Filter „liegt zwischen“ nichts finden. Deshalb drei Tage holen und selbst eingrenzen.
-  // Schleifen sind auf dem iPhone langsam: Sie schreibt nur je Phase eine Zeile, gerechnet wird danach am Stück.
   const sleep = findSamples("Sleep", lastThreeDays);
   const loop = uuid();
   add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 0, WFInput: attach(sleep) });
   const item = variable("Repeat Item");
-  add("gettext", {
-    WFTextActionText: text(
-      property(item, "Start Date", LINE.start), "|", property(item, "End Date", LINE.end), "|", property(item, "Value"),
-    ),
-  }, "Text");
-  const lines = add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 2 }, "Repeat Results");
+  const phase = detail(item, "Value");
+  const start = detail(item, "Start Date");
+  const end = detail(item, "End Date");
+  const afterStart = secondsBetween(variable("SchlafVon"), start);
+  const beforeEnd = secondsBetween(start, variable("SchlafBis"));
+  // Negativer Abstand heißt: außerhalb des Zeitfensters. Wach und Im Bett zählen nicht.
+  const skip = add("text.match", {
+    text: text(afterStart, " | ", beforeEnd, " | ", phase),
+    WFMatchTextPattern: SKIP_PATTERN,
+    WFMatchTextCaseSensitive: false,
+  }, "Matches");
+  const condition = uuid();
+  const NO_VALUE = 101;
+  add("conditional", {
+    GroupingIdentifier: condition, WFControlFlowMode: 0, WFCondition: NO_VALUE,
+    WFInput: { Type: "Variable", Variable: attach(skip) },
+  });
+  add("appendvariable", { WFVariableName: "Schlafsekunden", WFInput: attach(secondsBetween(start, end)) });
+  add("conditional", { GroupingIdentifier: condition, WFControlFlowMode: 2 });
+  add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 2 });
 
-  const all = joinLines(lines);
-  const night = joinLines(match(all, ...nightPattern(dayBefore, yesterday)));
-  // Millisekunden seit Mitternacht. Phasen über Mitternacht bekommen einen Tag dazu.
-  // Grenze: Eine Phase genau über der Zeitumstellung ist hier um eine Stunde falsch.
-  const sum = (pattern) =>
-    add("statistics", { WFStatisticsOperation: "Sum", Input: attach(match(night, pattern)) }, "Sum");
-  const starts = sum(START_PATTERN);
-  const ends = sum(END_PATTERN);
-  const midnights = add("count", { WFCountType: "Items", Input: attach(match(night, MIDNIGHT_PATTERN)) }, "Count");
-  const milliseconds = calculate(calculate(ends, "-", starts), "+", calculate(midnights, "×", "86400000"));
-  const minutes = calculate(milliseconds, "÷", "60000");
+  const sum = add("statistics", { WFStatisticsOperation: "Sum", Input: attach(variable("Schlafsekunden")) }, "Sum");
+  const minutes = add("math", { WFInput: attach(sum), WFMathOperation: "÷", WFMathOperand: "60" }, "Calculation Result");
   const rounded = add("round", { WFInput: attach(minutes), WFRoundMode: "Normal", WFRoundTo: "Ones Place" }, "Rounded Number");
 
-  add("showresult", { Text: text("Gestern (2 von 2)\n\nSchlaf (Minuten): ", rounded) });
+  add("showresult", {
+    Text: text(
+      "Gestern\n\nSchritte: ", variable("Schritte"),
+      "\nRuhepuls: ", variable("Ruhepuls"),
+      "\nHRV (ms): ", variable("HRV"),
+      "\nSchlaf (Minuten): ", rounded,
+    ),
+  });
 
   return {
     WFWorkflowClientVersion: "2607.0.5",
@@ -181,17 +167,7 @@ export function build() {
   };
 }
 
-const joinLines = (list) =>
-  add("text.combine", { text: attach(list), WFTextSeparator: "New Lines" }, "Combined Text");
-
-// Eine Zeile je Schlafphase: „2026-01-14 23|82800000|2026-01-15|3600000|Kern“ (A = Millisekunden des Tages).
-export const LINE = { start: "yyyy-MM-dd HH|A", end: "yyyy-MM-dd|A" };
-export const nightPattern = (dayBefore, yesterday) => [
-  "(?m)^(?:", dayBefore, " (?:18|19|2[0-9])|", yesterday, " (?:0[0-9]|1[0-7]))[|](?!.*(?:awake|wach|bed|bett)).*$",
-];
-export const START_PATTERN = "(?<= [0-9]{2}[|])[0-9]+";
-export const END_PATTERN = "(?<=-[0-9]{2}[|])[0-9]+";
-export const MIDNIGHT_PATTERN = "(?m)^([0-9-]{10}) [0-9]{2}[|][0-9]+[|](?!\\1)";
+export const SKIP_PATTERN = "[-−][0-9]|awake|wach|bed|bett";
 
 const escapeXml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
