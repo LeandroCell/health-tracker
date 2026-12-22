@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 640" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>Weg der Daten: Apple Watch und Garmin zur Datenbank in der EU, von dort zur Web-App</title><rect width="720" height="640" rx="40" fill="#000000"/>
+<path d="M196 176 C196 232 344 208 344 254" fill="none" stroke="#30b0c7" stroke-width="5" stroke-linecap="round"/>
+<path d="M524 176 C524 232 376 208 376 254" fill="none" stroke="#5856d6" stroke-width="5" stroke-linecap="round"/>
+<path d="M360 390 V460" fill="none" stroke="#3a3a3c" stroke-width="5" stroke-linecap="round"/>
+<rect x="40" y="48" width="312" height="128" rx="28" fill="#1c1c1e"/>
+<circle cx="76" cy="94" r="9" fill="#30b0c7"/>
+<text x="98" y="103" font-size="28" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Apple Watch</text>
+<text x="68" y="144" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Kurzbefehl sendet</text>
+<rect x="368" y="48" width="312" height="128" rx="28" fill="#1c1c1e"/>
+<circle cx="404" cy="94" r="9" fill="#5856d6"/>
+<text x="426" y="103" font-size="28" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Garmin</text>
+<text x="396" y="144" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Server holt ab</text>
+<rect x="120" y="260" width="480" height="128" rx="28" fill="#1c1c1e"/>
+
+<text x="360" y="315" font-size="28" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">Datenbank in der EU</text>
+<text x="360" y="356" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="middle" letter-spacing="0">Jeder sieht nur die eigenen Daten</text>
+<rect x="120" y="466" width="480" height="128" rx="28" fill="#1c1c1e"/>
+
+<text x="360" y="521" font-size="28" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">Web-App</text>
+<text x="360" y="562" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="middle" letter-spacing="0">iPhone und PC, hell und dunkel</text></svg>

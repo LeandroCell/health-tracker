@@ -18,6 +18,8 @@ Jede Stufe endet mit einer Prüfung. Erst wenn sie bestanden ist, beginnt die n�
 | 8 Labor, Gesundheitsakte | Zusammenhänge, Experimente | Blutwerte, PDF für den Arzt |
 | 9 Ausbau | Jahresrückblick, Widgets | Erfolge, Daten für Widgets |
 
+**Stand 22.12.2026:** Stufe 0 läuft, 0.1 und 0.2 sind erledigt. Den Fortschritt jeder Stufe zeigt das [README](../README.md).
+
 Es gibt bewusst keine Termine. Nach Stufe 1 schätzen wir den Rest anhand der gebrauchten Zeit.
 
 ### Stufe 0 und 1: was wartet worauf
@@ -113,4 +115,4 @@ Code für Anmeldung, Rechte und Gesundheitsdaten wird sofort unabhängig geprüf
 
 ## Offen
 
-Punkte E, F und H in [docs/offene-fragen.md](../docs/offene-fragen.md).
+Punkte E und F in [docs/offene-fragen.md](../docs/offene-fragen.md).

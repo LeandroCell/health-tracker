@@ -19,7 +19,6 @@ Das Repo ist öffentlich. Persönliche Antworten (Handy, Uhr, Zeit pro Woche) kl
 |---|---|---|---|
 | E | **Reisen.** Der Kurzbefehl füllt sieben Tage auf und kennt nur die aktuelle Zeitzone. Nach einer Reise könnten ältere Tage falsch zugeordnet werden. | In 0.4 ausprobieren, in 1.1 entscheiden. | 1.1 |
 | F | **Ordner fehlen** für Mitteilungen (3.3), Jahresrückblick (9.1), Erfolge (9.2). Die Daten für Widgets (9.3) baut Leandro, `widgets` gehört aber Justin. | Bei Beginn der Stufe festlegen. | 3 und 9 |
-| H | **Fehlende Dateien.** Der Vorschlag nennt `konzept-health-tracker.md` und `roadmap.md`. Beide liegen bei Justin, nicht im Repo. | Auf Persönliches prüfen, dann mit SPEC und Plan abgleichen. | 0.1 |
 
 ## Geklärt am 22.12.2026
 
@@ -30,3 +29,4 @@ Das Repo ist öffentlich. Persönliche Antworten (Handy, Uhr, Zeit pro Woche) kl
 | C | Quelle für Eingaben von Hand | `manual` als dritte Quelle. Justin bestätigt in 1.1 |
 | D | Zwei Quellen für denselben Wert | Beide bleiben gespeichert, angezeigt wird von Hand vor Uhr. Justin bestätigt in 1.1 |
 | G | Welche Technik? | Next.js mit TypeScript, Vitest und Playwright |
+| H | Abgleich mit Justins zwei Dateien | Alle 59 Aufgaben stimmen überein. Fehlende Hinweise stehen jetzt in `tasks/todo.md` unter „Beachten“, Ideen ohne Aufgabe in `SPEC.md` unter „Später“. Die Dateien bleiben bei Justin |

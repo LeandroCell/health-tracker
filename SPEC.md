@@ -104,6 +104,7 @@ Jede Stufe hat ihre eigene Prüfung in `tasks/todo.md`. V1 ist fertig, wenn alle
 ## Später oder bewusst nicht
 
 - Eigene Uhren-App und Live-Puls: bewusst nicht.
+- Aus Justins Konzept, noch ohne Aufgabe: Module ausblenden, Vorschlag für die Schlafenszeit, Vergleich von Werktagen und Wochenende, Herzfrequenzzonen, EKGs aus dem Komplettexport, Nahrungsergänzung, Vergleich beliebiger Zeiträume.
 - Eigene iPhone-App: höchstens als Experiment, Entscheidung in Aufgabe 9.5. Grund: 99 $ pro Jahr oder Ablauf nach sieben Tagen.
 
 ## Offen
