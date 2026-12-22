@@ -10,6 +10,9 @@
 | Spezifikation und Plan | Von beiden freigegeben | entschieden, 22.12.2026 |
 | Aufteilung | Wie im Vorschlag, kein Tausch von Training und Ernährung | entschieden, 22.12.2026 |
 | Coach | Leandro nutzt ihn vorerst nicht, von ihm gehen also keine Werte an Anthropic. Ob und für wen wir Stufe 7 bauen, klären wir vor ihrem Beginn | entschieden, 22.12.2026 |
+| Server in Frankfurt | `vercel.json` legt die Region `fra1` fest. Ohne Angabe rechnet Vercel in den USA, unsere Gesundheitsdaten sollen in der EU bleiben | Vorschlag Leandro, Justin prüft |
+| Echte Werte ins echte Projekt | Vercel „Production“ schreibt in `health-echt`, „Preview“ und lokal in `health-test`. Auch die Werte aus 0.6 sind echte Gesundheitsdaten | Vorschlag Leandro, Justin prüft |
+| Bibliotheken für den Empfang | `ajv` und `ajv-formats` (MIT) prüfen direkt gegen `contracts/openapi.json`. `@electric-sql/pglite` (Apache-2.0) ist Postgres im Arbeitsspeicher, nur für Tests | Vorschlag Leandro, Justin prüft |
 | Garmin-Daten | Genutzt wird, was die Schnittstelle liefert. Der Rest gilt für Garmin als nicht verfügbar | entschieden, 22.12.2026 |
 | Quelle `manual` | Weight Tracker und eigene Trainings kommen von keiner Uhr | entschieden von Leandro, Justin bestätigt in 1.1 |
 | Quelle gehört zur Eindeutigkeit von `daily_metrics` | **Erweitert den Vorschlag.** Sonst überschreibt ein Wert den anderen, je nachdem, welcher später ankommt. Angezeigt wird von Hand vor Uhr. Wird der Handwert gelöscht, gilt wieder der Uhrwert | entschieden von Leandro, Justin bestätigt in 1.1 |

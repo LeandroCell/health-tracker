@@ -54,6 +54,7 @@ npm run dev
 | [docs/decisions.md](docs/decisions.md) | Entscheidungen mit Begründung, auch Abweichungen von Justins Vorschlag |
 | [docs/offene-fragen.md](docs/offene-fragen.md) | Offene und geklärte Fragen |
 | [docs/pruefprotokoll-0.6.md](docs/pruefprotokoll-0.6.md) | Vorlage für den Drei-Tage-Vergleich |
+| [docs/supabase-einrichten.md](docs/supabase-einrichten.md) | Datenbank anlegen und verbinden |
 | [CLAUDE.md](CLAUDE.md) | Regeln für die Arbeit mit Claude |
 
 > [!IMPORTANT]

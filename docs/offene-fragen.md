@@ -17,7 +17,7 @@ Das Repo ist öffentlich. Persönliche Antworten (Handy, Uhr, Zeit pro Woche) kl
 
 | Nr. | Punkt | Empfehlung | Nötig bis |
 |---|---|---|---|
-| E | **Reisen.** Der Kurzbefehl füllt sieben Tage auf und kennt nur die aktuelle Zeitzone. Nach einer Reise könnten ältere Tage falsch zugeordnet werden. | In 0.4 ausprobieren, in 1.1 entscheiden. | 1.1 |
+| E | **Reisen.** Der Kurzbefehl füllt sieben Tage auf und kennt nur die aktuelle Zeitzone. Nach einer Reise könnten ältere Tage falsch zugeordnet werden. Beim Auffüllen überschreibt er außerdem ihre gespeicherte Zeitzone. | In 0.4 ausprobieren, in 1.1 entscheiden. | 1.1 |
 | F | **Ordner fehlen** für Mitteilungen (3.3), Jahresrückblick (9.1), Erfolge (9.2). Die Daten für Widgets (9.3) baut Leandro, `widgets` gehört aber Justin. | Bei Beginn der Stufe festlegen. | 3 und 9 |
 
 ## Geklärt am 22.12.2026
