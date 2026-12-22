@@ -4,14 +4,14 @@
 
 Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
 
-**Aktuell:** Stufe 0, nächste Aufgabe 0.1.
+**Aktuell:** Stufe 0, 0.1 und 0.2 sind erledigt. Als Nächstes: 0.3 (Leandro), 0.4 (Justin) und 0.7 (beide).
 
 ## Stufe 0: Techniktest
 
 Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
 
-- [ ] **0.1 · Beide · Offene Fragen klären.** Geräte, Wunschmodule und Datenschutz besprechen, Antworten schriftlich festhalten. *Braucht: nichts*
-  - Bereits erledigt: Fragen 1 bis 6, Freigabe von SPEC und Plan. Offen: Punkt H, Abgleich mit Justins zwei Dateien.
+- [x] **0.1 · Beide · Offene Fragen klären.** Geräte, Wunschmodule und Datenschutz besprechen, Antworten schriftlich festhalten. *Braucht: nichts*
+  - Erledigt am 22.12.2026: Fragen 1 bis 6, Freigabe von SPEC und Plan, Abgleich mit Justins zwei Dateien (Punkt H).
   - Prüfen: In `docs/offene-fragen.md` ist jede bis 0.2 nötige Frage beantwortet. SPEC und Plan sind freigegeben.
 - [x] **0.2 · Justin · GitHub und Vercel einrichten.** Repo mit leerer Web-App, beide haben Zugriff, die Testseite ist online. *Braucht: 0.1*
   - Erledigt am 22.12.2026: öffentliches Repo in der Organisation Leosen03, beide sind Admin, Schutzregel für `main`, Schlüssel-Suche, Web-App, Vercel bei Justin. Die Testseite öffnet auf beiden Handys, alle Prüfungen startet `npm run check`.
@@ -19,6 +19,7 @@ Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
 - [ ] **0.3 · Leandro · Datenbank anlegen.** Zwei Supabase-Projekte in der EU: eins zum Testen, eins für echte Daten. *Braucht: 0.1*
   - Prüfen: Beide Projekte zeigen eine EU-Region, kein Bezahltarif aktiv, keine Zugangsdaten im Repo.
 - [ ] **0.4 · Justin · Kurzbefehl nur lesen lassen.** Er zeigt Schritte, Ruhepuls, HRV und Schlaf auf dem iPhone an, ohne etwas zu senden. *Braucht: 0.1*
+  - Beachten: Bei gesperrtem iPhone sind Health-Daten nicht lesbar. Beim Test muss es entsperrt sein.
   - Prüfen: Alle vier Werte erscheinen für gestern. Schritte zählen Handy und Uhr nicht doppelt.
 - [ ] **0.5 · Leandro · Empfang bauen.** Adresse nimmt erfundene Testwerte an und lehnt Anfragen ohne Schlüssel ab. *Braucht: 0.2, 0.3*
   - Prüfen: Automatische Tests mit den Dateien aus `contracts/fixtures`: gültig 200, ohne Schlüssel 401, falsche Form 422, unmöglicher Wert abgelehnt und gemeldet.
@@ -49,14 +50,17 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 - [ ] **1.6 · Leandro · Schlüssel und Status.** Schlüssel erstellen und sperren, letzte Übertragung anzeigen. *Braucht: 1.3, 1.4*
   - Prüfen: Gesperrter Schlüssel wird sofort abgelehnt. In der Datenbank steht kein Schlüssel im Klartext.
 - [ ] **1.7 · Justin · Kurzbefehl fertigstellen.** Startet automatisch und schickt sieben Tage, beim ersten Mal 30. *Braucht: 1.5, 1.6*
+  - Beachten: Als Auslöser eignet sich das Öffnen einer App, die man morgens immer nutzt. Dann ist das iPhone entsperrt.
   - Prüfen: Läuft drei Tage ohne Zutun. Nach einem Tag ohne Internet ist die Lücke gefüllt.
 - [ ] **1.8 · Justin · Heute-Ansicht.** Schlaf, Ruhepuls, HRV, Schritte. Erholung mit Begründung, sobald 14 Tage Daten da sind. *Braucht: 1.4, 1.5*
+  - Beachten: Drei Stufen (gut, normal, niedrig) im Vergleich zum eigenen Schnitt der letzten 30 Tage. Keine Punktzahl, sie würde mehr Genauigkeit vortäuschen.
   - Prüfen: Tests mit 13 und 14 Tagen, mit fehlendem Wert und ganz ohne Daten.
 - [ ] **1.9 · Leandro · Wöchentliche Sicherung.** Verschlüsselt auf Leandros PC. *Braucht: 1.2*
   - Prüfen: Einmal wirklich ins Testprojekt zurückgespielt, Anzahl der Datensätze stimmt. Danach dort wieder gelöscht.
 - [ ] **1.10 · Beide · Sieben Tage Probebetrieb.** Justin vergleicht täglich drei Werte, Leandro prüft mit Testdaten, bis die Uhr da ist. *Braucht: 1.7, 1.8, 1.9*
   - Prüfen: Sieben Tage in Folge vollständig, keine doppelten Datensätze.
 - [ ] **1.11 · Leandro · Garmin anbinden.** Server holt täglich Schlaf, Puls, HRV und Schritte, soweit Garmin sie liefert. *Braucht: 1.6 und die Uhr*
+  - Beachten: Vor dem Erstellen des Schlüssels Garmins Zusatzbedingungen lesen. Zusätzlich zum täglichen Lauf beim Öffnen der App abrufen.
   - Prüfen: Liste, welche Werte Garmin liefert, steht in `contracts/README.md`. Drei Tage mit Garmin Connect vergleichen. Fehlende Werte zeigt die App als nicht verfügbar. Schlüssel liegt verschlüsselt und steht in keinem Protokoll.
 
 **Fertig, wenn:** Sieben Tage lang fehlt kein Tag und nichts ist doppelt. Eine Sicherung wurde erfolgreich zurückgespielt. 1.11 beginnt, sobald die Uhr da ist, und hält keine Stufe auf.
@@ -75,6 +79,7 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
 - [ ] **2.5 · Justin · Persönlicher Normalbereich.** Hinweis, wenn mehrere Werte gleichzeitig ungewöhnlich sind. Ohne Diagnose. *Braucht: 2.3, 2.4*
 - [ ] **2.6 · Leandro · Export und Löschen.** Jeder kann alle eigenen Daten herunterladen oder entfernen. *Braucht: 1.10*
 - [ ] **2.7 · Justin · Weight Tracker übernehmen.** Justins fertiger Tracker kommt mit gleichem Aussehen in die App, samt Fotos und Messungen. *Braucht: 1.10*
+  - Beachten: Umfänge aus Fotos schätzen entfällt, das würde API-Kosten verursachen. Von Hand eintragen geht weiter. Das Original bleibt in Betrieb, bis die Prüfung bestanden ist.
 - [ ] **2.8 · Leandro · Garmin-Extras.** Body Battery, Stress und ältere Werte, soweit Garmin sie liefert. Hält die Stufe nicht auf. *Braucht: 1.11, 2.2*
 
 **Fertig, wenn:** Justins Archiv ist am PC sichtbar. Fünf zufällige Tage stimmen mit Apple Health überein. Der Weight Tracker zeigt dieselben Werte wie das Original.
@@ -143,6 +148,7 @@ Fragen zu den eigenen Daten stellen, ohne Zusatzkosten.
 **Vor Beginn klären:** Leandro nutzt den Coach vorerst nicht. Bauen wir ihn trotzdem, bleibt er für jeden aus, bis er ihn selbst einschaltet.
 
 - [ ] **7.1 · Leandro · Connector für Claude.** Liest nur Tageswerte des eigenen Kontos und kann nichts ändern. *Braucht: 6.3*
+  - Beachten: Vor der ersten Nutzung prüft jeder in den Claude-Einstellungen, ob Chats zum Training verwendet werden dürfen.
 - [ ] **7.2 · Leandro · Ein- und Ausschalter.** Eigener Schlüssel pro Person, sofort sperrbar. *Braucht: 7.1*
 - [ ] **7.3 · Justin · Anweisungen für den Coach.** Wochenrückblick, Trainingsvorschlag, keine Diagnosen. *Braucht: 7.1*
 - [ ] **7.4 · Justin · Kontrollfragen.** Zehn Fragen, deren Antworten wir vorher selbst ausrechnen. *Braucht: 7.2, 7.3*
@@ -159,6 +165,7 @@ Eigene Experimente auswerten und Gesundheitsdaten ordnen.
 - [ ] **8.2 · Justin · Experimente.** Zeitraum mit und ohne Änderung vergleichen. *Braucht: 8.1*
 - [ ] **8.3 · Justin · Wetter.** Temperatur und Luftdruck als zusätzliche Werte. *Braucht: 8.1*
 - [ ] **8.4 · Leandro · Symptome und Medikamente.** Verlauf und Erinnerungen, keine Empfehlungen. *Braucht: 7.4*
+  - Beachten: Mitteilungen können ausbleiben. Die App sagt deutlich, dass Erinnerungen nur eine Hilfe sind.
 - [ ] **8.5 · Leandro · Blutwerte, Impfungen, Termine.** Mit Verlauf und Referenzbereich aus dem Laborbericht. *Braucht: 8.4*
 - [ ] **8.6 · Leandro · PDF für den Arzt.** Zeitraum und Inhalte selbst auswählen. *Braucht: 8.5*
 
@@ -174,6 +181,7 @@ Rückblicke, Erfolge und Widgets für den Home-Bildschirm.
 - [ ] **9.2 · Leandro · Erfolge.** Abzeichen für Serien, Ziele und Rekorde. *Braucht: 8.6*
 - [ ] **9.3 · Leandro · Daten für Widgets.** Adresse liefert nur wenige Tageswerte. Eigener Schlüssel, nur lesen, sperrbar. *Braucht: 9.2*
 - [ ] **9.4 · Justin · Widgets für das iPhone.** Erholung, Schlaf und Gewicht über die kostenlose App Scriptable. *Braucht: 9.1, 9.3*
+  - Beachten: Gewicht nur auf dem Home-Bildschirm, weil andere den Sperrbildschirm sehen können. Der Schlüssel liegt im Schlüsselbund von Scriptable, nicht im Skript.
 - [ ] **9.5 · Beide · Ideenliste durchgehen.** Zum Beispiel eine eigene iPhone-App als Experiment. *Braucht: 9.4*
 
 **Fertig, wenn:** Die Widgets zeigen dieselben Werte wie die App. Danach entscheiden wir jede Idee einzeln.

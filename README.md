@@ -1,20 +1,60 @@
-# Health Tracker für zwei
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/titel-dunkel.svg">
+  <img src="docs/bilder/titel-hell.svg" width="100%" alt="Health Tracker. Zwei Uhren, eine App. Darunter ein Entwurf der Heute-Ansicht mit erfundenen Werten: Erholung gut, Schlaf 7 Stunden 40, Ruhepuls 54, HRV 62 Millisekunden.">
+</picture>
 
-Privater Tracker für Schlaf, Training, Ernährung und mehr, für Justin (Apple Watch) und Leandro (Garmin). Eine Web-App für iPhone und PC, ohne laufende Zusatzkosten.
+Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und verbindet sie mit Training, Essen und Alltag. Wir bauen sie für genau zwei Personen: Justin mit Apple Watch und Leandro mit Garmin. Zusätzliche Kosten: 0&nbsp;€.
 
-**Stand:** Stufe 0. Die leere Web-App ist online, die Befehle dazu stehen in [SPEC.md](SPEC.md). Spezifikation und Plan sind seit 22.12.2026 von beiden freigegeben.
+**[Aufgaben](tasks/todo.md)** · **[Spezifikation](SPEC.md)** · **[Plan](tasks/plan.md)** · **[Entscheidungen](docs/decisions.md)**
+
+## Roadmap
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/roadmap-dunkel.svg">
+  <img src="docs/bilder/roadmap-hell.svg" width="100%" alt="Roadmap mit zehn Stufen: 0 Techniktest, 1 Fundament, 2 Schlaf, Herz und Archiv, 3 Tagebuch und Gewohnheiten, 4 Training, 5 Ernährung, 6 Zu zweit, 7 Claude als Coach, 8 Labor und Gesundheitsakte, 9 Ausbau. Der Fortschritt steht in tasks/todo.md.">
+</picture>
+
+Jede Stufe endet mit einer Prüfung. Erst wenn sie bestanden ist, beginnt die nächste. Bisher steht die leere Web-App, als Nächstes testen wir den Weg der Daten von der Uhr in die Datenbank.
+
+## Module
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/module-dunkel.svg">
+  <img src="docs/bilder/module-hell.svg" width="100%" alt="Zwölf geplante Module. Justin: Heute, Schlaf, Archiv, Gewohnheiten, Training, Labor. Leandro: Herz und Körper, Tagebuch, Ernährung, Gesundheitsakte. Beide: Zu zweit, Coach.">
+</picture>
+
+## Weg der Daten
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/daten-dunkel.svg">
+  <img src="docs/bilder/daten-hell.svg" width="100%" alt="Geplanter Weg der Daten: Bei der Apple Watch sendet ein Kurzbefehl, bei der Garmin holt der Server ab. Beides landet in einer Datenbank in der EU, die Web-App zeigt es auf iPhone und PC.">
+</picture>
+
+Freigaben sind anfangs aus und gelten einzeln pro Messwert. Die App stellt keine Diagnosen und ersetzt keinen Arzt.
+
+## Lokal starten
+
+Node.js 26 wird gebraucht.
+
+```bash
+npm ci
+npm run dev
+```
+
+`npm run check` führt alle Prüfungen aus. Vor dem ersten Mal braucht es die Testbrowser, der Befehl dazu steht in der [Spezifikation](SPEC.md). Nach dem Abhaken einer Aufgabe zeichnet `node docs/bilder/erzeugen.mjs` die Grafiken neu.
+
+## Dokumente
 
 | Datei | Inhalt |
 |---|---|
-| [SPEC.md](SPEC.md) | Was wir bauen, für wen, und woran „fertig“ zu erkennen ist |
-| [tasks/plan.md](tasks/plan.md) | Stufen, Architektur, Bedrohungsanalyse, Risiken, Tests |
+| [SPEC.md](SPEC.md) | Was wir bauen und woran „fertig“ zu erkennen ist |
+| [tasks/plan.md](tasks/plan.md) | Architektur, Bedrohungsanalyse, Risiken |
 | [tasks/todo.md](tasks/todo.md) | Alle 59 Aufgaben zum Abhaken |
-| [contracts/](contracts/README.md) | Gemeinsames Datenformat und Schnittstelle des Empfangs |
-| [docs/offene-fragen.md](docs/offene-fragen.md) | Was vor dem Start zu klären ist (Aufgabe 0.1) |
-| [docs/decisions.md](docs/decisions.md) | Getroffene Entscheidungen mit Begründung |
+| [contracts/](contracts/README.md) | Gemeinsames Datenformat |
+| [docs/decisions.md](docs/decisions.md) | Entscheidungen mit Begründung, auch Abweichungen von Justins Vorschlag |
+| [docs/offene-fragen.md](docs/offene-fragen.md) | Offene und geklärte Fragen |
 | [docs/pruefprotokoll-0.6.md](docs/pruefprotokoll-0.6.md) | Vorlage für den Drei-Tage-Vergleich |
 | [CLAUDE.md](CLAUDE.md) | Regeln für die Arbeit mit Claude |
 
-Grundlage ist Justins Vorschlag vom 22.12.2026. Wo die Dokumente davon abweichen, steht es in `docs/decisions.md`.
-
-**Dieses Repo ist öffentlich.** Nie hinein gehören echte Gesundheitsdaten, Exporte, Fotos, Schlüssel und persönliche Angaben. Die App selbst bleibt nur für uns beide.
+> [!IMPORTANT]
+> **Dieses Repo ist öffentlich.** Echte Gesundheitsdaten, Exporte, Fotos, Schlüssel und persönliche Angaben gehören nie hinein. Die App selbst bleibt nur für uns beide.
