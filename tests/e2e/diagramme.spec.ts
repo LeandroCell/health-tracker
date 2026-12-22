@@ -20,8 +20,21 @@ async function choose(target: Locator, index: number, count: number, touch: bool
 test("ohne Angabe erscheint die aktuelle Woche, und in die Zukunft geht es nicht", async ({ page }) => {
   await page.goto("/diagramme");
   await expect(page.getByRole("link", { name: "Woche", exact: true })).toHaveAttribute("aria-current", "true");
-  await expect(page.getByRole("link", { name: "Nächste Woche" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Vorige Woche" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Vorige Woche" })).not.toHaveAttribute("aria-disabled");
+  const title = page.getByTestId("zeitraum");
+  const current = (await title.textContent())!;
+  await page.getByRole("link", { name: "Vorige Woche" }).click();
+  await expect(title).not.toHaveText(current);
+  const next = page.getByRole("link", { name: "Nächste Woche" });
+  await expect(next).not.toHaveAttribute("aria-disabled");
+  await next.focus();
+  await page.keyboard.press("Enter");
+  await expect(title).toHaveText(current);
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  // Wer mit der Tastatur blättert, verliert am Ende nicht die Stelle.
+  await expect(next).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(title).toHaveText(current);
 });
 
 test("alle vier Ansichten, vor, zurück und die Zurück-Taste", async ({ page }) => {
@@ -68,12 +81,57 @@ test("noch einmal antippen oder mit der Maus weggehen zeigt wieder den Schnitt",
   await expect(readout(page, "Schritte")).toContainText("Schnitt aus");
 });
 
+test("Scrollen über das Diagramm ändert die Auswahl nicht", async ({ page }) => {
+  await page.goto(week);
+  const area = plot(page, "Schritte");
+  const { x, y, width } = (await area.boundingBox())!;
+  const at = (slot: number) => ({ pointerType: "touch", bubbles: true, buttons: 1, clientX: x + ((slot + 0.5) / 7) * width, clientY: y + 20 });
+  // So meldet der Browser einen Finger, der schräg beginnt und dann die Seite scrollt.
+  const scroll = async () => {
+    await area.dispatchEvent("pointerdown", at(0));
+    await area.dispatchEvent("pointermove", at(1));
+    await area.dispatchEvent("pointercancel", at(1));
+  };
+  await scroll();
+  await expect(readout(page, "Schritte")).toContainText("Schnitt aus");
+  await area.dispatchEvent("pointerdown", at(4));
+  await area.dispatchEvent("pointerup", at(4));
+  await expect(readout(page, "Schritte")).toContainText("Freitag, 16. Januar");
+  await scroll();
+  await expect(readout(page, "Schritte")).toContainText("Freitag, 16. Januar");
+});
+
+test("waagrecht ziehen wandert mit", async ({ page }) => {
+  await page.goto(week);
+  const area = plot(page, "Schritte");
+  const { x, y, width } = (await area.boundingBox())!;
+  const at = (slot: number) => ({ pointerType: "touch", bubbles: true, buttons: 1, clientX: x + ((slot + 0.5) / 7) * width, clientY: y + 20 });
+  await area.dispatchEvent("pointerdown", at(0));
+  for (const slot of [1, 2, 3]) await area.dispatchEvent("pointermove", at(slot));
+  await area.dispatchEvent("pointerup", at(3));
+  await expect(readout(page, "Schritte")).toContainText("Donnerstag, 15. Januar");
+});
+
+for (const key of ["ArrowLeft", "ArrowRight", "End", "PageUp", "PageDown"]) {
+  test(`die erste Taste zeigt den neuesten Wert: ${key}`, async ({ page }) => {
+    await page.goto(week);
+    await slider(page, "Schritte").focus();
+    await page.keyboard.press(key);
+    await expect(readout(page, "Schritte")).toContainText("Sonntag, 18. Januar");
+    await page.keyboard.press("ArrowLeft");
+    await expect(readout(page, "Schritte")).toContainText("Samstag, 17. Januar");
+  });
+}
+
+test("Vorlesehilfen gehen in Schritten von einem Tag", async ({ page }) => {
+  await page.goto("/diagramme?ansicht=monat&tag=2026-01-14");
+  await expect(slider(page, "Schritte")).toHaveAttribute("step", "1");
+});
+
 test("Pfeiltasten wählen jeden Tag, und Vorlesehilfen hören dasselbe", async ({ page }) => {
   await page.goto(week);
   const control = slider(page, "Schritte");
   await control.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(readout(page, "Schritte")).toContainText("Sonntag, 18. Januar");
   await page.keyboard.press("Home");
   for (const day of days) {
     const text = steps.get(day) ?? "Kein Wert";
@@ -190,5 +248,26 @@ for (const view of ["tag", "woche", "monat", "jahr"]) {
       return boxes.slice(1).filter((box, index) => box.left < boxes[index]!.right);
     }).length);
     expect(overlaps).toBe(0);
+  });
+}
+
+for (const [width, size] of [[320, 100], [375, 100], [393, 100], [393, 125], [393, 200], [320, 200]] as const) {
+  test(`beim Auswählen springt nichts: ${width} Pixel, Schrift ${size} %`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [view, name] of [["tag", "Puls"], ["woche", "Schritte"], ["woche", "Schlafdauer"], ["monat", "Ruhepuls"], ["jahr", "Schritte"], ["jahr", "Schlafdauer"]] as const) {
+      await page.goto(`/diagramme?ansicht=${view}&tag=2026-01-13`);
+      await page.addStyleTag({ content: `html { font-size: ${size}% !important; }` });
+      const top = () => plot(page, name).evaluate((area) => area.getBoundingClientRect().top - area.closest("section")!.getBoundingClientRect().top);
+      const before = await top();
+      await slider(page, name).focus();
+      await page.keyboard.press("Home");
+      const count = Number(await slider(page, name).getAttribute("max")) + 1;
+      const seen = [];
+      for (let index = 0; index < count; index++) {
+        seen.push(Math.round(Math.abs((await top()) - before)));
+        await page.keyboard.press("ArrowRight");
+      }
+      expect(Math.max(...seen), `${view} ${name}`).toBeLessThanOrEqual(1);
+    }
   });
 }

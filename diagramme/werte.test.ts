@@ -43,6 +43,7 @@ describe("Tageswerte", () => {
   test("Zwei Werte für denselben Tag sind ein Fehler, kein stiller Schnitt", () => {
     const twice = [{ day: "2026-12-21", value: 80 }, { day: "2026-12-21", value: 82 }];
     for (const view of ["woche", "monat", "jahr"] as const) expect(() => dayPoints({ view, day: "2026-12-22" }, twice, weight)).toThrow("Zwei Werte für 2026-12-21");
+    expect(() => valuesIn({ view: "tag", day: "2026-12-21" }, twice)).toThrow("Zwei Werte für 2026-12-21");
   });
 });
 
@@ -100,6 +101,14 @@ describe("Senkrechte Achse", () => {
     const [first, last] = [ticks([80, 80.1], false, weight)[0]!, ticks([80, 80.1], false, weight).at(-1)!];
     expect(last - first).toBeGreaterThanOrEqual(4);
     expect(first).toBeLessThanOrEqual(80);
+  });
+
+  test("echte Nullen und ein einzelner negativer Wert haben auch eine Achse", () => {
+    for (const fromZero of [true, false]) expect(ticks([0, 0], fromZero, steps)).toEqual([0, 1]);
+    const axis = ticks([-1], false, weight);
+    expect(axis.length).toBeGreaterThanOrEqual(2);
+    expect(axis[0]).toBeLessThanOrEqual(-1);
+    expect(axis.at(-1)).toBeGreaterThanOrEqual(-1);
   });
 
   test.each([[[80]], [[80, 80, 80]], [[1]], [[0.1]], [[99999.5, 100000]]])("bleibt sinnvoll bei %j", (values) => {

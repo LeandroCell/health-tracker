@@ -56,10 +56,8 @@
   line-height: 1.4;
 }
 
-/* Bei großer Schrift rutscht die rechte Seite unter die linke. */
 .header > div {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   column-gap: 1rem;
@@ -120,7 +118,7 @@
   height: var(--plot-height);
   cursor: crosshair;
   /* Senkrecht scrollt die Seite, waagrecht wandert die Auswahl. */
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -213,9 +211,35 @@
 }
 
 /* rem wächst mit der Schrift: Bei großer Schrift gilt das auch auf breiten Bildschirmen. */
-@container (max-width: 17rem) {
+@container (max-width: 17.5rem) {
   .timeAxis [data-minor] {
     display: none;
+  }
+
+  /* Alles untereinander, mit festem Platz: Sonst verschiebt ein langer Text das Diagramm unter dem Finger. */
+  .header > div {
+    display: block;
+  }
+
+  .context p {
+    min-height: 1.4em;
+  }
+}
+
+@container (max-width: 12rem) {
+  .value {
+    min-height: 2.6em;
+    font-size: 1.0625rem;
+  }
+
+  .context p {
+    min-height: 2.8em;
+  }
+}
+
+@container (max-width: 7rem) {
+  .value {
+    min-height: 3.9em;
   }
 }
 
@@ -310,8 +334,7 @@
   text-align: center;
 }
 
-.stepper a,
-.stepper span {
+.stepper a {
   display: grid;
   place-items: center;
   /* px: Neben dem Datum bleibt auch bei großer Schrift Platz. */
@@ -321,8 +344,9 @@
   color: var(--label);
 }
 
-.stepper span {
+.stepper a[aria-disabled] {
   opacity: 0.25;
+  cursor: default;
 }
 
 .stepper svg {

@@ -61,7 +61,8 @@ export function hourPoints(day: string, timeZone: string, hours: HourValue[], fo
 /** Die Tageswerte innerhalb des Zeitraums. */
 export function valuesIn(period: Period, days: DayValue[]): number[] {
   const { first, last } = bounds(period);
-  return days.filter(({ day }) => day >= first && day <= last).map(({ value }) => value);
+  const byDay = unique(days.map(({ day, value }) => [day, value]));
+  return [...byDay].filter(([day]) => day >= first && day <= last).map(([, value]) => value);
 }
 
 /** Was über dem Diagramm steht, solange nichts gewählt ist. */
@@ -76,7 +77,7 @@ export function axisOf(values: number[], fromZero: boolean, format: Format): Tic
   let low = fromZero ? 0 : Math.min(...values) / scale;
   let high = Math.max(...values) / scale;
   // Sonst sähen 80,0 und 80,1 kg aus wie ein Sprung.
-  const missing = fromZero ? 0 : Math.max(0, high * 0.05 - (high - low));
+  const missing = fromZero ? 0 : Math.max(0, Math.abs(high) * 0.05 - (high - low));
   low -= missing / 2;
   high += missing / 2;
 
@@ -85,7 +86,10 @@ export function axisOf(values: number[], fromZero: boolean, format: Format): Tic
   const power = 10 ** Math.floor(Math.log10(rough));
   const step = Math.max(smallest, [1, 2, 5, 10].map((factor) => factor * power).find((size) => size >= rough)!);
   const ticks: Tick[] = [];
-  for (let index = Math.floor(low / step); index <= Math.ceil(high / step); index++) {
+  const first = Math.floor(low / step);
+  // Auch bei lauter Nullen braucht die Achse eine Höhe.
+  const last = Math.max(Math.ceil(high / step), first + 1);
+  for (let index = first; index <= last; index++) {
     const label = formatNumber(index * step, step < 1 ? digits : 0);
     ticks.push({ value: index * step * scale, label: format === "duration" ? `${label} Std.` : label });
   }

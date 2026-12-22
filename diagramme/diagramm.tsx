@@ -22,7 +22,7 @@ export function Chart({ title, shape, format, period, timeZone, days, hours, una
   const content = () => {
     if (unavailable) return <Message title={title}>{unavailable}</Message>;
 
-    const byHour = period.view === "tag" && hours !== undefined;
+    const byHour = period.view === "tag" && hours !== undefined && hours.length > 0;
     if (period.view === "tag" && !byHour) {
       const [value] = valuesIn(period, days);
       if (value === undefined) return <Message title={title}>Keine Werte in diesem Zeitraum</Message>;

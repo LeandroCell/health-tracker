@@ -23,16 +23,19 @@ export function PeriodPicker({ period, today }: { period: Period; today: string 
         ))}
       </div>
       <div className={styles.stepper}>
-        <Step target={shiftPeriod(period, -1, today)} name={before} path="M15 5l-7 7 7 7" />
+        <Step period={period} target={shiftPeriod(period, -1, today)} name={before} path="M15 5l-7 7 7 7" />
         <p data-testid="zeitraum" aria-live="polite">{periodTitle(period)}</p>
-        <Step target={shiftPeriod(period, 1, today)} name={after} path="M9 5l7 7-7 7" />
+        <Step period={period} target={shiftPeriod(period, 1, today)} name={after} path="M9 5l7 7-7 7" />
       </div>
     </nav>
   );
 }
 
-function Step({ target, name, path }: { target: Period | null; name: string; path: string }) {
-  const arrow = <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>;
-  // Der leere Platz bleibt stehen, damit der Titel nicht springt.
-  return target ? <Link href={address(target)} scroll={false} aria-label={name}>{arrow}</Link> : <span>{arrow}</span>;
+function Step({ period, target, name, path }: { period: Period; target: Period | null; name: string; path: string }) {
+  // Am Ende bleibt der Link stehen und führt zum selben Zeitraum. Verschwände er, ginge der Tastatur die Stelle verloren.
+  return (
+    <Link href={address(target ?? period)} scroll={false} aria-label={name} aria-disabled={target ? undefined : true}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
+    </Link>
+  );
 }
