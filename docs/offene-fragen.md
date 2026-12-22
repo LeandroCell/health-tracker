@@ -6,12 +6,12 @@ Das Repo ist öffentlich. Persönliche Antworten (Handy, Uhr, Zeit pro Woche) kl
 
 | Nr. | Frage | Stand |
 |---|---|---|
-| 1 | Welches Handy, und welche Garmin soll es werden? Sie muss den „HRV-Status“ messen, sonst fehlt der Erholung ein Wert. | offen |
-| 2 | Welche drei Module sind am wichtigsten? | offen |
-| 3 | Passt die Aufteilung, oder wird getauscht? Am einfachsten: Training gegen Ernährung. | offen |
-| 4 | Ist die Speicherung bei Supabase in Ordnung? | offen |
-| 5 | Soll der Coach genutzt werden? | offen |
-| 6 | Wie viele Stunden pro Woche ungefähr? | offen |
+| 1 | Welches Handy, und welche Garmin soll es werden? Sie muss den „HRV-Status“ messen, sonst fehlt der Erholung ein Wert. | geklärt. Die Uhr hält keine Stufe auf |
+| 2 | Welche drei Module sind am wichtigsten? | Training, Ernährung, Herz und Körper. Die Reihenfolge der Stufen bleibt |
+| 3 | Passt die Aufteilung, oder wird getauscht? Am einfachsten: Training gegen Ernährung. | Aufteilung bleibt |
+| 4 | Ist die Speicherung bei Supabase in Ordnung? | ja |
+| 5 | Soll der Coach genutzt werden? | Leandro vorerst nicht. Vor Stufe 7 fragen wir neu |
+| 6 | Wie viele Stunden pro Woche ungefähr? | geklärt |
 
 ## Beim Ausarbeiten aufgefallen
 
