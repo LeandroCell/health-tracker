@@ -4,7 +4,7 @@
 
 Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt. Als Nächstes: 0.6 (Justin). Leandro zieht 1.2, 1.3 und 1.9 vor, soweit sie nicht von Stufe 0 abhängen.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt. Als Nächstes: 0.6 (Justin). Leandro hat 1.2, 1.3, 1.6 und 1.9 vorgezogen. Für ihn als Nächstes: das Zurückspielen aus 1.9 (Justin vorher fragen, es sind seine Werte), danach 1.11, sobald die Uhr da ist.
 
 ## Stufe 0: Techniktest
 
@@ -53,8 +53,8 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Prüfen: Alle fünf Bereiche auf iPhone und PC erreichbar, auch per Tastatur und mit großer Schrift.
 - [ ] **1.5 · Justin · Endgültiger Empfang.** Justin übernimmt den Code aus 0.5. Zweimal senden ergibt dasselbe Ergebnis. *Braucht: 1.2*
   - Prüfen: Test sendet zweimal, auch gleichzeitig, und zählt die Datensätze. Tests für beide Zeitumstellungen.
-- [ ] **1.6 · Leandro · Schlüssel und Status.** Schlüssel erstellen und sperren, letzte Übertragung anzeigen. *Braucht: 1.3, 1.4*
-  - Stand: vorgezogen, steht auf der Seite „Konto“ und zieht mit ihr in das App-Gerüst aus 1.4 um. Code und Tests fertig, unabhängig geprüft. Offen: Migration in beiden Projekten (`docs/supabase-einrichten.md`, Schritt 8) und ein Test mit echtem Konto auf dem iPhone (Kopieren, Nachfrage beim Sperren).
+- [x] **1.6 · Leandro · Schlüssel und Status.** Schlüssel erstellen und sperren, letzte Übertragung anzeigen. *Braucht: 1.3, 1.4*
+  - Erledigt am 22.12.2026, vorgezogen vor 1.4: Migration in beiden Projekten ausgeführt und dort geprüft, Erstellen, Kopieren und Sperren klappen auf dem iPhone. Steht auf der Seite „Konto“ und zieht mit ihr in das App-Gerüst aus 1.4 um.
   - Prüfen: Gesperrter Schlüssel wird sofort abgelehnt. In der Datenbank steht kein Schlüssel im Klartext.
 - [ ] **1.7 · Justin · Kurzbefehl fertigstellen.** Startet automatisch und schickt sieben Tage, beim ersten Mal 30. *Braucht: 1.5, 1.6*
   - Beachten: Als Auslöser eignet sich das Öffnen einer App, die man morgens immer nutzt. Dann ist das iPhone entsperrt.
