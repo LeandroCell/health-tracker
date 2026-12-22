@@ -1,6 +1,6 @@
 # Spezifikation: Health Tracker für zwei, V1
 
-**Status:** Entwurf vom 22.12.2026, wartet auf Freigabe durch Leandro und Justin.
+**Status:** Freigegeben von Leandro und Justin am 22.12.2026.
 **Grundlage:** Justins Vorschlag vom 22.12.2026. Ergänzungen sind mit *(Ergänzung)* markiert.
 
 ## Ziel
@@ -66,7 +66,7 @@ HRV (Herzfrequenzvariabilität) ist die Schwankung der Abstände zwischen Herzsc
 
 Festgelegt durch den Vorschlag: Web-App auf dem Home-Bildschirm, Vercel (Server und Auslieferung), Supabase (Datenbank, Anmeldung, Dateien), iPhone-Kurzbefehl, Garmin Connect Personal API, Open Food Facts, Scriptable für Widgets.
 
-*(Ergänzung, noch zu bestätigen)* Next.js mit TypeScript, Vitest für Logik, Playwright für Abläufe im Browser. Begründung in `tasks/plan.md`.
+*(Ergänzung, bestätigt am 22.12.2026)* Next.js mit TypeScript, Vitest für Logik, Playwright für Abläufe im Browser. Begründung in `tasks/plan.md`.
 
 **Befehle:** Node.js 26 wird gebraucht.
 
