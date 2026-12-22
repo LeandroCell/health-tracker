@@ -1,0 +1,122 @@
+.page {
+  --accent: #5856d6;
+  --field: #ffffff;
+  --field-border: #85858b;
+  --problem: #b3001b;
+  --link: #5856d6;
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: max(3rem, 12svh) 1.25rem 3rem;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-color-scheme: dark) {
+  .page {
+    --field: #1c1c1e;
+    --field-border: #7c7c80;
+    --problem: #ff8a80;
+    --link: #a3a1ff;
+  }
+}
+
+.page h1 {
+  margin: 0 0 0.5rem;
+  font-size: 2.125rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.page p {
+  margin: 0 0 1rem;
+}
+
+.page a {
+  color: var(--link);
+  /* Fingerbreite Fläche auf dem Handy. */
+  display: inline-block;
+  padding: 0.625rem 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  margin-top: 1.5rem;
+}
+
+.form label {
+  margin-bottom: 0.375rem;
+  font-weight: 600;
+}
+
+.form input {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-bottom: 1.25rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--field-border);
+  border-radius: 0.625rem;
+  background: var(--field);
+  color: var(--label);
+  font: inherit;
+}
+
+.form button {
+  min-height: 2.75rem;
+  padding: 0.625rem 1rem;
+  border: 0;
+  border-radius: 0.625rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.form button[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.form :focus-visible,
+.page a:focus-visible {
+  outline: 3px solid #7a78ff;
+  outline-offset: 2px;
+}
+
+.form .primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.form .secondary {
+  border: 1px solid var(--field-border);
+  background: var(--field);
+  color: var(--label);
+}
+
+.form .problem {
+  color: var(--problem);
+}
+
+.page .hint {
+  margin-top: 1.25rem;
+  color: var(--label-2);
+}
+
+.page p:focus {
+  outline: none;
+}
+
+.qr {
+  display: block;
+  width: 12rem;
+  height: 12rem;
+  margin: 1.5rem 0;
+  padding: 0.75rem;
+  border-radius: 0.625rem;
+  /* Auch im dunklen Modus hell, sonst erkennen ihn viele Kameras nicht. */
+  background: #ffffff;
+}
+
+.secret {
+  font-family: ui-monospace, Consolas, monospace;
+  user-select: all;
+}

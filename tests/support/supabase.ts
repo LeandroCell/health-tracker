@@ -12,9 +12,51 @@ export async function createDatabase() {
     create role service_role bypassrls;
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+    create schema auth;
+    grant usage on schema auth to anon, authenticated, service_role;
+    create function auth.jwt() returns jsonb language sql stable
+      return nullif(current_setting('request.jwt.claims', true), '')::jsonb;
+    create function auth.uid() returns uuid language sql stable
+      return (auth.jwt() ->> 'sub')::uuid;
   `);
   for (const file of readdirSync(migrations).sort()) await db.exec(readFileSync(new URL(file, migrations), "utf8"));
   return db;
+}
+
+/** Führt eine Abfrage so aus, wie Supabase es mit den Angaben aus einem Anmeldetoken tut. */
+export function queryAs(db: PGlite, role: "anon" | "authenticated", claims: object | null, sql: string, params: unknown[] = []) {
+  return db.transaction(async (tx) => {
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [claims ? JSON.stringify(claims) : ""]);
+    await tx.exec(`set local role ${role}`);
+    return tx.query(sql, params);
+  });
+}
+
+/** Liest und schreibt ganze Tabellen wie die Data API von Supabase, höchstens 1000 Zeilen auf einmal. Dazu die Liste der Konten. */
+export function tableFetch(db: PGlite, secretKey: string, users: object[]): typeof fetch {
+  return async (input, init) => {
+    const { pathname, searchParams } = new URL(String(input));
+    const headers = new Headers(init?.headers);
+    if (headers.get("apikey") !== secretKey || headers.has("authorization")) return new Response(null, { status: 401 });
+    if (!init?.signal) throw new Error("Aufruf ohne Zeitlimit");
+    if (pathname === "/auth/v1/admin/users") return Response.json({ users });
+    const table = pathname.match(/^\/rest\/v1\/([a-z_]+)$/)?.[1];
+    if (!table) return new Response(null, { status: 404 });
+    return db.transaction(async (tx) => {
+      await tx.exec("set local role service_role");
+      if (init.method === "POST") {
+        if (!headers.get("prefer")?.includes("resolution=ignore-duplicates")) throw new Error("Würde vorhandene Zeilen überschreiben");
+        await tx.query(`insert into public.${table} select * from jsonb_populate_recordset(null::public.${table}, $1::jsonb) on conflict do nothing`, [init.body]);
+        return new Response(null, { status: 201 });
+      }
+      const [limit, offset] = [Math.min(Number(searchParams.get("limit") ?? 1000), 1000), Number(searchParams.get("offset") ?? 0)];
+      const order = searchParams.get("order");
+      const { rows } = await tx.query<{ row: object }>(`select to_jsonb(t) as row from public.${table} t ${order ? `order by ${order}` : ""} limit $1 offset $2`, [limit, offset]);
+      const total = (await tx.query<{ n: number }>(`select count(*)::int as n from public.${table}`)).rows[0]!.n;
+      const range = rows.length ? `${offset}-${offset + rows.length - 1}` : "*";
+      return Response.json(rows.map(({ row }) => row), { headers: { "content-range": `${range}/${total}` } });
+    });
+  };
 }
 
 /** Nimmt Aufrufe wie Supabase entgegen (POST /rest/v1/rpc/<Funktion>) und führt sie in der Datenbank aus. */

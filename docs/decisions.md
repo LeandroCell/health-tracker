@@ -13,6 +13,14 @@
 | Server in Frankfurt | `vercel.json` legt die Region `fra1` fest. Ohne Angabe rechnet Vercel in den USA, unsere Gesundheitsdaten sollen in der EU bleiben | Vorschlag Leandro, Justin prüft |
 | Echte Werte ins echte Projekt | Vercel „Production“ schreibt in `health-echt`, „Preview“ und lokal in `health-test`. Auch die Werte aus 0.6 sind echte Gesundheitsdaten | Vorschlag Leandro, Justin prüft |
 | Bibliotheken für den Empfang | `ajv` und `ajv-formats` (MIT) prüfen direkt gegen `contracts/openapi.json`. `@electric-sql/pglite` (Apache-2.0) ist Postgres im Arbeitsspeicher, nur für Tests | Vorschlag Leandro, Justin prüft |
+| Zugriffsrechte vor 1.1 | 1.2 ist vorgezogen, weil „jeder sieht nur Eigenes“ nicht vom Kurzbefehl abhängt. Ändert 1.1 das Format, kommt eine weitere Migration dazu | entschieden von Leandro, 22.12.2026 |
+| Angemeldete dürfen nur lesen | Schreiben kann nur der Server. Eigene Einträge und Löschen bekommen Rechte mit der Aufgabe, die sie braucht (2.6, 2.7, 3.1) | entschieden von Leandro, 22.12.2026 |
+| Zweiter Faktor in der Datenbank | Ohne ihn liefert die Datenbank keine Zeile, auch wenn die App einen Fehler hat | entschieden von Leandro, 22.12.2026 |
+| Person ist das Konto | `person_id` ist die Kennung des Kontos bei Supabase. Noch ohne feste Verknüpfung, damit Schlüssel aus Stufe 0 weiterlaufen. Sie kommt nach Stufe 0 | entschieden von Leandro, 22.12.2026 |
+| Tabellen kommen mit ihrer Stufe | Neu ist nur `sleep_segments` für 1.5. Für `hourly_metrics`, `workouts`, `entries` und `shares` fehlen noch genaue Angaben, sie zu raten hieße später umbauen | entschieden von Leandro, 22.12.2026 |
+| Anmeldung läuft nur auf dem Server | Die Cookies sind so für Skripte im Browser unsichtbar. Der Browser spricht nie direkt mit Supabase | entschieden von Leandro, 22.12.2026 |
+| Bibliotheken für die Anmeldung | `@supabase/supabase-js` und `@supabase/ssr` (beide MIT). Anmeldung selbst zu bauen wäre riskanter | entschieden von Leandro, 22.12.2026 |
+| Sicherung über die Data API | Eigenes Skript mit AES-256-GCM statt `pg_dump`. So braucht der PC weder PostgreSQL noch das Passwort der Datenbank | entschieden von Leandro, 22.12.2026 |
 | Garmin-Daten | Genutzt wird, was die Schnittstelle liefert. Der Rest gilt für Garmin als nicht verfügbar | entschieden, 22.12.2026 |
 | Quelle `manual` | Weight Tracker und eigene Trainings kommen von keiner Uhr | entschieden von Leandro, Justin bestätigt in 1.1 |
 | Quelle gehört zur Eindeutigkeit von `daily_metrics` | **Erweitert den Vorschlag.** Sonst überschreibt ein Wert den anderen, je nachdem, welcher später ankommt. Angezeigt wird von Hand vor Uhr. Wird der Handwert gelöscht, gilt wieder der Uhrwert | entschieden von Leandro, Justin bestätigt in 1.1 |
@@ -25,5 +33,13 @@
 | Ordner `contracts/` statt `shared/` | Gleicher Zweck wie `shared` im Vorschlag, Aufbau wie in unserem Projekt `chess-coach` | Entwurf |
 | Empfang nimmt Teilmengen an | Ein unmöglicher Wert blockiert nicht die übrigen. Er wird abgelehnt und in der Antwort genannt | Entwurf |
 | Person kommt aus dem Schlüssel | Das Datenpaket nennt keine Person, so kann niemand unter fremdem Namen senden | Entwurf |
+
+## Weg einer Änderung (0.7)
+
+1. Eigener Branch, zum Beispiel `l/0.5-empfang`, dann ein Pull Request.
+2. GitHub führt `npm run check` aus, Vercel baut eine Vorschau.
+3. Zusammenführen in `main`. Vercel stellt den neuen Stand danach von selbst online.
+
+Ausprobiert am 22.12.2026 in beide Richtungen: Leandro hat Justins [Pull Request 2](https://github.com/Leosen03/health-tracker/pull/2) zusammengeführt, Justin die Pull Requests [4](https://github.com/Leosen03/health-tracker/pull/4) und [7](https://github.com/Leosen03/health-tracker/pull/7) von Leandro. Online sind Justins Web-App ([3](https://github.com/Leosen03/health-tracker/pull/3)) und Leandros Empfang (7).
 
 Zahlen zu Supabase und das Verhalten von Vercel am 22.12.2026 auf den Anbieterseiten nachgelesen: [Supabase](https://supabase.com/pricing), [Vercel](https://vercel.com/docs/git), [Garmin](https://developer.garmin.com/gc-developer-program/personal/personal-faq/).

@@ -12,6 +12,8 @@
 *.fit
 *.gpx
 *.dump
+*.sicherung
+*.sicherung.teil
 Export.xml
 export.xml
 export_cda.xml
