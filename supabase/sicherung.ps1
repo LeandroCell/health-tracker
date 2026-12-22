@@ -11,23 +11,34 @@ $ErrorActionPreference = "Stop"
 function ConvertTo-PlainText([securestring] $Secret) { [Net.NetworkCredential]::new("", $Secret).Password }
 
 if ($Befehl -eq "einrichten") {
+  # Ein Tippfehler fiele sonst erst auf, wenn die Sicherung gebraucht wird.
+  do {
+    $passwort = Read-Host "Passwort der Sicherung, aus dem Passwortmanager" -AsSecureString
+    $nochmal = Read-Host "Dasselbe Passwort noch einmal" -AsSecureString
+    $gleich = [string]::Equals((ConvertTo-PlainText $passwort), (ConvertTo-PlainText $nochmal))
+    if (-not $gleich) { Write-Host "Die beiden Eingaben sind verschieden." -ForegroundColor Red }
+  } until ($gleich)
   $neu = @{
     Url      = Read-Host "Adresse von health-echt (https://....supabase.co)"
     Key      = Read-Host "Secret Key von health-echt" -AsSecureString
-    Passwort = Read-Host "Passwort der Sicherung, aus dem Passwortmanager" -AsSecureString
+    Passwort = $passwort
     Ordner   = Read-Host "Ordner für die Sicherungen, außerhalb des Repos"
   }
-  New-Item -ItemType Directory -Force -Path $neu.Ordner, (Split-Path $Einstellungen) | Out-Null
+  $ziel = Split-Path $Einstellungen
+  New-Item -ItemType Directory -Force -Path $neu.Ordner, $ziel | Out-Null
   $neu | Export-Clixml -Path $Einstellungen
-  Write-Host "Gespeichert. Jetzt einmal sichern: .\supabase\sicherung.ps1"
+  # Der wöchentliche Lauf nutzt diese Kopie. So hängt er nicht davon ab, welcher Branch gerade offen ist.
+  if ($PSScriptRoot -ne $ziel) { Copy-Item "$PSScriptRoot\sicherung.ps1", "$PSScriptRoot\sicherung.mjs" -Destination $ziel -Force }
+  Write-Host "Eingerichtet in $ziel. Jetzt einmal von Hand sichern, siehe docs/sicherung.md."
   exit 0
 }
 
 try {
   if ($Befehl -eq "sichern") {
-    if (-not (Test-Path $Einstellungen)) { throw "Zuerst einrichten: .\supabase\sicherung.ps1 einrichten" }
+    if (-not (Test-Path $Einstellungen)) { throw "Zuerst einrichten, siehe docs/sicherung.md" }
     $werte = Import-Clixml -Path $Einstellungen
-    $argumente = @("sichern", $werte.Ordner)
+    # „.“ am Ende: Ein „\“ vor dem Anführungszeichen würde den Pfad sonst zerstören.
+    $argumente = @("sichern", (Join-Path $werte.Ordner "."))
   }
   else {
     # Fragt das Ziel jedes Mal ab, damit nichts aus Versehen in health-echt landet.

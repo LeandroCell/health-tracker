@@ -37,7 +37,7 @@ export function tableFetch(db: PGlite, secretKey: string, users: object[]): type
   return async (input, init) => {
     const { pathname, searchParams } = new URL(String(input));
     const headers = new Headers(init?.headers);
-    if (headers.get("apikey") !== secretKey) return new Response(null, { status: 401 });
+    if (headers.get("apikey") !== secretKey || headers.has("authorization")) return new Response(null, { status: 401 });
     if (!init?.signal) throw new Error("Aufruf ohne Zeitlimit");
     if (pathname === "/auth/v1/admin/users") return Response.json({ users });
     const table = pathname.match(/^\/rest\/v1\/([a-z_]+)$/)?.[1];

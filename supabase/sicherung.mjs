@@ -3,7 +3,6 @@
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 /** Reihenfolge nach dem Hauptschlüssel, damit das Lesen in Teilen nichts auslässt. */
@@ -48,7 +47,8 @@ function totalOf(response) {
 
 /**
  * Jeder Teil beginnt mit der letzten Zeile des vorigen. Steht dort eine andere, haben sich Zeilen
- * verschoben, und beim Weiterlesen würde unbemerkt etwas fehlen.
+ * verschoben, und beim Weiterlesen würde unbemerkt etwas fehlen. Nicht erkennbar ist nur, wenn davor
+ * gleichzeitig eine Zeile gelöscht und eine andere eingefügt wird: Die neue steht dann erst in der nächsten Sicherung.
  * @param {Access} access @param {{ name: string, order: string }} table
  */
 async function readTable(access, { name, order }) {
@@ -132,7 +132,7 @@ export async function backUp(access, folder) {
 export async function restore(access, file, { addMissing = false } = {}) {
   const { createdAt, source, accounts, tables } = decrypt(readFileSync(file), access.password);
   if (!addMissing) {
-    for (const { name } of TABLES) if (await countRows(access, name)) throw new Error(`Das Ziel ${access.url} enthält schon Daten (${name})`);
+    for (const { name } of TABLES) if (await countRows(access, name)) throw new Error(`Das Ziel ${access.url} enthält schon Daten (${name}). Kommen sie von einem abgebrochenen Versuch, mit -Ergaenzen fortsetzen.`);
   }
   for (const { name } of TABLES) {
     const rows = tables[name] ?? [];
@@ -146,11 +146,12 @@ export async function restore(access, file, { addMissing = false } = {}) {
   return { createdAt, source, accounts, counts: countAll(tables) };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: key, SICHERUNG_PASSWORT: password } = process.env;
   const [command, path, option] = process.argv.slice(2);
   try {
     if (!url || !key || !password || !path) throw new Error("Bitte über supabase/sicherung.ps1 starten, siehe docs/sicherung.md");
+    if (!/^https:\/\/[a-z0-9]+\.supabase\.co\/*$/.test(url)) throw new Error("Die Adresse muss die Form https://….supabase.co haben");
     const access = { url: url.replace(/\/+$/, ""), key, password };
     if (command === "sichern") {
       const { file, counts } = await backUp(access, path);

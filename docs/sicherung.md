@@ -16,19 +16,20 @@ Für Leandro. Der Gratis-Tarif von Supabase sichert nicht selbst. Deshalb holt e
    ```
 
    Windows verschlüsselt den Secret Key und das Passwort mit dem Benutzerkonto. Das schützt sie nur so gut wie die Windows-Anmeldung, also den PC sperren.
+   Das Skript kopiert sich dabei nach `.health-tracker` im Benutzerordner. Der wöchentliche Lauf nutzt diese Kopie und hängt nicht davon ab, welcher Branch offen ist.
 3. Einmal von Hand sichern:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File supabase\sicherung.ps1
+   powershell -ExecutionPolicy Bypass -File "$HOME\.health-tracker\sicherung.ps1"
    ```
 
-4. Jeden Sonntag um 18 Uhr von selbst sichern. Ist der PC dann aus, holt Windows es nach. Schlägt es fehl, erscheint ein Hinweis auf dem Bildschirm. Im Projektordner ausführen:
+4. Jeden Sonntag gegen 18 Uhr von selbst sichern, im Sommer eventuell 19 Uhr. Ist der PC dann aus, holt Windows es nach. Schlägt es fehl, erscheint ein Hinweis auf dem Bildschirm. Einmal ausführen:
 
    ```powershell
-   Register-ScheduledTask -TaskName "Health Tracker Sicherung" -Trigger (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 18:00) -Action (New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-ExecutionPolicy Bypass -File `"$PWD\supabase\sicherung.ps1`"") -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries)
+   Register-ScheduledTask -TaskName "Health Tracker Sicherung" -Trigger (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 18:00) -Action (New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-ExecutionPolicy Bypass -File `"$HOME\.health-tracker\sicherung.ps1`"") -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries)
    ```
 
-   Der Projektordner muss dafür auf einem Branch stehen, der `supabase\sicherung.ps1` enthält.
+**Neu einrichten** (Schritt 2), wenn sich der Secret Key, das Passwort oder das Skript ändert, danach `supabase\sicherung.ps1` auf dem Stand von `main` verwenden. Nach jedem neuen Einrichten eine Sicherung probeweise zurückspielen. Ältere Dateien brauchen weiter das alte Passwort, es bleibt also im Passwortmanager.
 
 ## Zurückspielen üben
 
@@ -43,13 +44,19 @@ In `health-test`, einmal vor dem Abhaken von 1.9. Das Skript überschreibt nie e
    powershell -ExecutionPolicy Bypass -File supabase\sicherung.ps1 zurueckspielen -Datei "<Pfad zur .sicherung-Datei>"
    ```
 
+   Bricht es mittendrin ab, denselben Befehl mit `-Ergaenzen` wiederholen.
 3. Das Skript vergleicht die Anzahl der Zeilen selbst und zeigt sie an. Zusätzlich ein paar Werte im Table Editor ansehen.
 4. **Danach `health-test` wieder leeren** wie in Schritt 1, dort sollen keine echten Werte bleiben.
 
 ## Im Ernstfall
 
 - **Einzelne Werte in `health-echt` fehlen:** wie oben zurückspielen, mit `-Ergaenzen` und den Angaben von `health-echt`. Vorhandene Werte bleiben unverändert. Achtung: Absichtlich gelöschte Werte kommen dabei zurück.
-- **Das ganze Projekt ist weg:** neues Projekt nach [supabase-einrichten.md](supabase-einrichten.md) anlegen und zurückspielen. Neue Konten haben neue Kennungen. Das Skript zeigt, welche alte Kennung zu welcher E-Mail gehört. In allen drei Tabellen umstellen: `update public.daily_metrics set person_id = '<neu>' where person_id = '<alt>';`, ebenso `sleep_segments` und `sync_runs`.
+- **Das ganze Projekt ist weg.** Die Reihenfolge ist wichtig, sonst mischen sich alte und neue Werte:
+  1. Neues Projekt anlegen und alle Tabellen erstellen ([supabase-einrichten.md](supabase-einrichten.md), Schritte 1, 2 und 6), aber den Server noch nicht verbinden.
+  2. Konten anlegen ([anmeldung-einrichten.md](anmeldung-einrichten.md), Schritte 1 und 2).
+  3. Zurückspielen. Das Skript zeigt, welche alte Kennung zu welcher E-Mail gehört.
+  4. Kennungen umstellen, für jede Person und in allen drei Tabellen (`daily_metrics`, `sleep_segments`, `sync_runs`): `update public.daily_metrics set person_id = '<neu>' where person_id = '<alt>';`
+  5. Erst jetzt den Server verbinden und neue Schlüssel für den Kurzbefehl erzeugen.
 
 ## Löschen
 

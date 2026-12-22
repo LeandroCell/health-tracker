@@ -47,6 +47,16 @@ test("jede Tabelle ist gesichert oder bewusst ausgenommen", async () => {
   expect([...TABLES.map(({ name }) => name), ...NOT_INCLUDED].sort()).toEqual(rows.map(({ name }) => name).sort());
 });
 
+test("jede Tabelle wird nach ihrem Hauptschlüssel gelesen, sonst wäre die Reihenfolge nicht eindeutig", async () => {
+  for (const { name, order } of TABLES) {
+    const { rows } = await source.query<{ columns: string }>(
+      "select string_agg(a.attname, ',' order by k.position) as columns from pg_index i, unnest(i.indkey) with ordinality k (number, position), pg_attribute a where i.indrelid = $1::regclass and i.indisprimary and a.attrelid = i.indrelid and a.attnum = k.number",
+      [name],
+    );
+    expect(`${name}: ${order}`).toBe(`${name}: ${rows[0]!.columns}`);
+  }
+});
+
 test("sichern und in ein leeres Projekt zurückspielen ergibt genau dieselben Daten", async () => {
   const { file, counts } = await backUp(SOURCE, folder);
   expect(counts).toEqual({ daily_metrics: 1201, sleep_segments: 1, sync_runs: 1 });
@@ -70,7 +80,9 @@ test("die Datei verrät nichts ohne Passwort", async () => {
 test("zweimal gesichert ergibt verschiedene Dateien", async () => {
   const [first, second] = [await backUp(SOURCE, folder), await backUp(SOURCE, folder)];
   expect(first.file).not.toBe(second.file);
-  expect(readFileSync(first.file).equals(readFileSync(second.file))).toBe(false);
+  // Salz (12 bis 28) und Startwert (28 bis 40) dürfen sich nie wiederholen, sonst ist die Verschlüsselung gebrochen.
+  const parts = [first, second].map(({ file }) => readFileSync(file));
+  for (const [start, end] of [[12, 28], [28, 40]] as const) expect(parts[0]!.subarray(start, end).equals(parts[1]!.subarray(start, end))).toBe(false);
 });
 
 test("jede Veränderung der Datei fällt auf, bevor etwas geschrieben wird", async () => {
@@ -84,6 +96,20 @@ test("jede Veränderung der Datei fällt auf, bevor etwas geschrieben wird", asy
     await expect(restore(TARGET, file)).rejects.toThrow(/beschädigte Datei|keine Sicherung/);
   }
   expect((await target.query("select 1 from daily_metrics")).rows).toEqual([]);
+});
+
+test("meldet, wenn beim Zurückspielen Zeilen verloren gehen", async () => {
+  const { file } = await backUp(SOURCE, folder);
+  const working = globalThis.fetch;
+  vi.stubGlobal("fetch", (async (input, init) => (init?.method === "POST" && String(input).includes("sleep_segments") ? new Response(null, { status: 201 }) : working(input, init))) as typeof fetch);
+  await expect(restore(TARGET, file)).rejects.toThrow("sleep_segments: 0 Zeilen im Ziel, 1 in der Sicherung");
+});
+
+test("das Passwort zu raten ist absichtlich langsam", async () => {
+  const { file } = await backUp(SOURCE, folder);
+  const start = performance.now();
+  await expect(restore({ ...TARGET, password: "falsch, aber lang genug" }, file)).rejects.toThrow("Falsches Passwort");
+  expect(performance.now() - start).toBeGreaterThan(50);
 });
 
 test("spielt nichts in ein Projekt mit Daten zurück", async () => {
