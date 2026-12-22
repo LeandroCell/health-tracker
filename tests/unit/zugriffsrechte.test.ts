@@ -82,6 +82,14 @@ test("keine Funktion läuft mit den Rechten ihres Besitzers", async () => {
   expect(rows).toEqual([]);
 });
 
+test("wer die angemeldete Person ist, darf nur ein angemeldetes Konto abfragen", async () => {
+  const { rows } = await db.query(`
+    select proconfig as config, has_function_privilege('authenticated', oid, 'execute') as authenticated,
+      has_function_privilege('anon', oid, 'execute') as anon, has_function_privilege('service_role', oid, 'execute') as server
+    from pg_proc where oid = 'public.current_person()'::regprocedure`);
+  expect(rows).toEqual([{ config: ['search_path=""'], authenticated: true, anon: false, server: false }]);
+});
+
 describe.each(Object.entries(TABLES))("%s", (table, { readable, row, change }) => {
   const read = `select * from public.${table}`;
 

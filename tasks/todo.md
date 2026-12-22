@@ -47,7 +47,7 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Stand: vorgezogen, Migration und Tests fertig. In beiden Projekten ausgeführt und dort geprüft. Offen: Abgleich mit 1.1.
   - Prüfen: Automatische Tests versuchen Lesen, Schreiben, Ändern und Löschen mit dem falschen Konto und ohne Anmeldung, für jede Tabelle.
 - [ ] **1.3 · Leandro · Anmeldung.** Zwei Konten mit Passwort, neue Registrierungen gesperrt. *Braucht: 1.2*
-  - Stand: vorgezogen, Code und Tests fertig. Registrierung in beiden Projekten gesperrt und geprüft, Anmeldung online und auf dem iPhone klappt. Danach auf Passwort ohne Code umgestellt. Offen: Umstellung in beiden Projekten (`docs/supabase-einrichten.md`, Schritt 7) und Justins Konto.
+  - Stand: vorgezogen, Code und Tests fertig. Registrierung in beiden Projekten gesperrt und geprüft, Anmeldung online und auf dem iPhone klappt. Danach auf Passwort ohne Code umgestellt. Offen: Umstellung in beiden Projekten (`docs/supabase-einrichten.md`, Schritt 7), Justins Konto und die Bremse gegen Raten in der Firewall von Vercel (Justin, siehe `docs/anmeldung-einrichten.md`).
   - Prüfen: Registrierung schlägt auch direkt über die Schnittstelle fehl. Ohne Anmeldung sind keine Daten lesbar.
 - [ ] **1.4 · Justin · App-Gerüst.** Navigation, hell und dunkel, gemeinsame Bausteine, Symbol auf dem Home-Bildschirm. *Braucht: 0.7*
   - Prüfen: Alle fünf Bereiche auf iPhone und PC erreichbar, auch per Tastatur und mit großer Schrift.

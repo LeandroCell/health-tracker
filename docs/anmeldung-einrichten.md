@@ -18,7 +18,7 @@ In `health-test` nur erfundene E-Mail-Adressen verwenden, etwa `a@example.com`.
 
 ## 3. Server verbinden
 
-`SUPABASE_PUBLISHABLE_KEY` ist der „Publishable key“ unter Settings > API Keys. Er ist nicht geheim.
+`SUPABASE_PUBLISHABLE_KEY` ist der „Publishable key“ unter Settings > API Keys. Er öffnet keine Daten, gehört aber nicht ins Repo: Mit ihm lassen sich Passwörter direkt bei Supabase ausprobieren, an der App vorbei.
 
 - **Lokal:** in `.env.local` ergänzen, vom Testprojekt.
 - **Vercel (Justin):** Die Verbindung zwischen Supabase und Vercel legt die Variable laut Anleitung selbst an. Nachsehen, ob sie für „Production“ und „Preview“ da ist und zum selben Projekt gehört wie `SUPABASE_URL`.
@@ -45,7 +45,12 @@ Auf dem Handy ist das Konto angemeldet, und oft liegt dort auch das Passwort. De
 
    ```powershell
    $url = Read-Host "Adresse"; $key = Read-Host "Secret Key"; $id = Read-Host "Kennung des Kontos"; $neu = Read-Host "Neues Passwort"
-   Invoke-RestMethod -Method Put -Uri "$url/auth/v1/admin/users/$id" -Headers @{ apikey = $key } -ContentType "application/json" -Body (@{ password = $neu } | ConvertTo-Json) | Select-Object id, updated_at
+   Invoke-RestMethod -Method Put -Uri "$url/auth/v1/admin/users/$id" -Headers @{ apikey = $key } -ContentType "application/json" -Body ([Text.Encoding]::UTF8.GetBytes((@{ password = $neu } | ConvertTo-Json))) | Select-Object id, updated_at
+   ```
+
+   **Nur weiter, wenn `id` und `updated_at` erscheinen.** Bei einer Fehlermeldung gilt noch das alte Passwort. Danach aufräumen:
+
+   ```powershell
    Clear-Host; Remove-Variable key, neu
    ```
 2. **Geräte abmelden und Kurzbefehl sperren.** Im SQL Editor, alles zusammen:
@@ -56,12 +61,14 @@ Auf dem Handy ist das Konto angemeldet, und oft liegt dort auch das Passwort. De
    update public.ingest_keys set revoked_at = now() where person_id = '<Kennung des Kontos>' and revoked_at is null;
    commit;
    ```
-3. Auf dem neuen Handy anmelden und einen neuen Schlüssel für den Kurzbefehl erzeugen.
+3. **Passwort des E-Mail-Kontos ändern.** Wer das Postfach öffnen kann, kommt darüber womöglich auch in dieses Konto.
+4. Auf dem neuen Handy anmelden und einen neuen Schlüssel für den Kurzbefehl erzeugen.
 
 Ein Gerät, das gerade angemeldet war, kann noch bis zu einer Stunde lesen. So lange gilt sein Zugriffstoken. Das Handy zusätzlich über „Wo ist?“ sperren.
 
 ## Gut zu wissen
 
 - Ohne Nutzung bleibt ein Gerät 30 Tage angemeldet. „Abmelden“ gilt nur für das Gerät, auf dem man klickt.
-- Supabase begrenzt Versuche: 150 Anmeldungen in 5 Minuten. Weil alle Anfragen vom Server kommen, zählt es für beide zusammen. Den Schutz vor Raten leisten deshalb vor allem lange Passwörter. Probiert ein Fremder massenhaft Anmeldungen, könnte das auch euch abmelden. Kommt das vor, begrenzt Justin `/anmelden` in der Firewall von Vercel.
+- Supabase begrenzt Versuche: 150 Anmeldungen in 5 Minuten. Weil alle Anfragen vom Server kommen, zählt es für beide zusammen. Das reicht für über 40.000 Versuche am Tag, den Schutz vor Raten leisten deshalb vor allem lange Passwörter. Probiert ein Fremder massenhaft Anmeldungen, könnte das auch euch abmelden.
+- **Bremse gegen Raten (Justin):** in der Firewall von Vercel eine Begrenzung anlegen, für Methode `POST` und alle Pfade, die **nicht** mit `/api/` beginnen, 10 Anfragen in 10 Minuten je IP-Adresse. Nur `/anmelden` zu begrenzen reicht nicht, die Anmeldung lässt sich über jeden Pfad abschicken. Vorher nachsehen, ob der Gratis-Tarif das enthält.
 - Neue Seiten mit persönlichen Daten rufen als Erstes `requirePerson()` aus `konto/sitzung.ts` auf.

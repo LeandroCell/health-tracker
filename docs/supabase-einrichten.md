@@ -77,6 +77,14 @@ Ab hier schützt nur noch das Passwort.
 
 Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261224000000_anmeldung_ohne_code.sql` im SQL Editor ausführen.
 
+Kontrolle, erwartet werden `select auth.uid();` und nur bei `authenticated` ein `true`:
+
+```sql
+select prosrc, has_function_privilege('authenticated', oid, 'execute') as authenticated, has_function_privilege('anon', oid, 'execute') as anon from pg_proc where proname = 'current_person';
+```
+
+Außerdem unter Authentication > Multi-Factor nachsehen: „Limit duration of AAL1 sessions“ muss **aus** sein. Sonst meldet Supabase Konten, die noch eine Code-App haben, nach kurzer Zeit ab.
+
 ## Nach Stufe 0
 
 Erst wenn Stufe 0 bestanden ist **und** beide Konten bestehen (1.3). Die Reihenfolge ist wichtig: Wer zuerst löscht, bekommt danach noch Werte unter der alten Person, die in keinem Konto erscheinen.
