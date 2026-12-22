@@ -27,7 +27,7 @@ Der SQL Editor vermerkt das nicht in der Liste der Migrationen. Bevor wir in 1.2
 
 `SUPABASE_URL` ist die Adresse des Projekts in der Form `https://….supabase.co`, **ohne** `/rest/v1` am Ende.
 
-Unter Settings > API Keys einen **Secret Key** anlegen. Er umgeht alle Zugriffsregeln und darf nur auf den Server.
+Unter Settings > API Keys einen **Secret Key** anlegen. Er umgeht alle Zugriffsregeln und darf nur auf den Server. Supabase zeigt zuerst nur den Anfang: vor dem Kopieren auf das Augen-Symbol klicken. Vollständig sind es rund 41 Zeichen.
 
 - **Lokal:** `.env.example` nach `.env.local` kopieren, Werte des Testprojekts eintragen.
 - **Vercel (Justin):** `SUPABASE_URL` und `SUPABASE_SECRET_KEY` als geheime Variablen anlegen. „Preview“ bekommt das Testprojekt, „Production“ das Projekt mit echten Daten. Am besten zusammen an einem Rechner eintragen, statt Schlüssel zu verschicken. Danach neu veröffentlichen.
