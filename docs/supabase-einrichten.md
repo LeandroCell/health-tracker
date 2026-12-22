@@ -103,13 +103,15 @@ Schlüssel aus Stufe 0 gehören noch zu keinem Konto. Bis Schritt 1 unter „Nac
 
 ## 9. Herunterladen und Löschen (2.6)
 
-**Vor dem Zusammenführen der App**, sonst melden „Daten herunterladen“ und „Endgültig löschen“ nur einen Fehler. Die übrige Seite läuft weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261226000000_export_und_loeschen.sql` im SQL Editor ausführen. Es löscht nichts, es erlaubt nur das Löschen eigener Zeilen.
+**Vor dem Zusammenführen der App**, sonst melden „Daten herunterladen“ und „Endgültig löschen“ nur einen Fehler. Die übrige Seite läuft weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261226000000_export_und_loeschen.sql` im SQL Editor ausführen. Es löscht nichts, es erlaubt nur das Löschen eigener Zeilen. Außerdem ersetzt es `save_ingest`, damit Löschen und Senden sich nicht überschneiden.
 
 Kontrolle, erwartet werden vier Zeilen mit `{authenticated}`:
 
 ```sql
 select tablename, roles from pg_policies where schemaname = 'public' and cmd = 'DELETE' order by tablename;
 ```
+
+**Werte aus Stufe 0** gehören noch zu keinem Konto und fehlen deshalb in der Datei. Auch das Löschen erreicht sie nicht. Für Justin gilt „Daten herunterladen“ und „löschen“ also erst richtig, wenn die Schritte unter „Nach Stufe 0“ erledigt sind.
 
 **Jede neue Tabelle mit persönlichen Daten** gehört in `export_my_data()` und `delete_my_data()`. Fehlt sie dort, scheitert `tests/unit/zugriffsrechte.test.ts`.
 

@@ -38,10 +38,19 @@ test("der Download wird nirgends zwischengespeichert und braucht eine Anmeldung"
 
 test("Störung beim Herunterladen wird erklärt", async ({ page, request }) => {
   const email = await signIn(page);
+  await setBroken(request, email, "daten");
+  await page.getByRole("link", { name: "Daten herunterladen" }).click();
+  await expect(problem(page)).toHaveText("Das Herunterladen hat nicht geklappt. Versuch es später noch einmal.");
+  await expect(problem(page)).toBeInViewport();
+  await setBroken(request, email, false);
+  expect((await download(page)).content.konto).toBe(email);
+});
+
+test("bei einer Störung der Anmeldung lässt sich Herunterladen später wiederholen", async ({ page, request }) => {
+  const email = await signIn(page);
   await setBroken(request, email, true);
-  const answer = await page.request.get("/konto/export");
-  expect(answer.status()).toBe(503);
-  expect(await answer.text()).toBe("Das hat nicht geklappt. Versuch es später noch einmal.");
+  await page.getByRole("link", { name: "Daten herunterladen" }).click();
+  await expect(page.getByRole("heading", { name: "Gerade nicht erreichbar" })).toBeVisible({ timeout: 12_000 });
 });
 
 test("Löschen: erst mit dem richtigen Wort, dann ist alles Eigene weg und nichts vom anderen", async ({ page, browser, baseURL, request }) => {
@@ -74,15 +83,35 @@ test("Löschen: erst mit dem richtigen Wort, dann ist alles Eigene weg und nicht
   await other.context().close();
 });
 
-test("Störung beim Löschen wird erklärt, und es ist noch alles da", async ({ page, request }) => {
+for (const broken of [true, "daten"] as const) test(`Störung beim Löschen wird erklärt, und es ist noch alles da: ${broken}`, async ({ page, request }) => {
   const email = await signIn(page);
   const key = await createKey(page);
   await page.goto("/konto/loeschen");
-  await setBroken(request, email, true);
+  await setBroken(request, email, broken);
   await word(page).fill("löschen");
   await confirm(page).click();
   await expect(problem(page)).toHaveText("Das hat nicht geklappt. Versuch es später noch einmal.");
   expect((await send(request, key)).status()).toBe(200);
+});
+
+test("ohne Internet bleibt die Löschseite stehen und erklärt es", async ({ page, context }) => {
+  await signIn(page);
+  await page.goto("/konto/loeschen");
+  await context.setOffline(true);
+  await word(page).fill("löschen");
+  await confirm(page).click();
+  await expect(problem(page)).toHaveText("Keine Verbindung. Sieh unter „Konto“ nach, ob es trotzdem geklappt hat.");
+});
+
+test("nach dem Löschen zeigt auch die Zurück-Taste nichts Altes", async ({ page }) => {
+  await signIn(page);
+  await createKey(page);
+  await page.getByRole("link", { name: "Alle Daten löschen" }).click();
+  await word(page).fill("löschen");
+  await confirm(page).click();
+  await expect(page.getByRole("status")).toHaveText("Alle deine Daten sind gelöscht.");
+  await page.goBack();
+  await expect(page.getByText("Noch kein Schlüssel.")).toBeVisible();
 });
 
 test("ohne Anmeldung führen Seite und Löschen zur Anmeldung", async ({ page, context }) => {

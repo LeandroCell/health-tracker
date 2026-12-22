@@ -17,6 +17,8 @@ export async function GET() {
       headers: { ...HEADERS, "content-type": "application/json; charset=utf-8", "content-disposition": `attachment; filename="health-tracker-${day}.json"` },
     });
   } catch (error) {
-    return new Response(explain("Herunterladen", error).error, { status: 503, headers: { ...HEADERS, "content-type": "text/plain; charset=utf-8" } });
+    explain("Herunterladen", error);
+    // Zurück zur Seite, denn als App auf dem Home-Bildschirm gibt es keinen Zurück-Knopf.
+    return new Response(null, { status: 303, headers: { ...HEADERS, location: "/konto?download=fehler#daten" } });
   }
 }

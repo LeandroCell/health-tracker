@@ -8,9 +8,10 @@ import { getOverview } from "../../konto/uebersicht";
 
 export const metadata: Metadata = { title: "Konto – Health Tracker" };
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: PageProps<"/konto">) {
   const { email } = await requirePerson();
   const { keys, transfers } = await getOverview();
+  const downloadFailed = (await searchParams).download === "fehler";
   return (
     <main className={styles.page}>
       <h1>Konto</h1>
@@ -34,7 +35,8 @@ export default async function AccountPage() {
       <p>Mit einem Schlüssel sendet der Kurzbefehl Werte in dein Konto. Gib ihn niemandem.</p>
       <Keys keys={keys} />
 
-      <h2>Deine Daten</h2>
+      <h2 id="daten">Deine Daten</h2>
+      {downloadFailed && <p className={styles.problem} role="alert">Das Herunterladen hat nicht geklappt. Versuch es später noch einmal.</p>}
       <p>Alles, was hier über dich gespeichert ist, als Datei. Oder du löschst es.</p>
       <div className={styles.links}>
         <a className={styles.secondary} href="/konto/export">Daten herunterladen</a>

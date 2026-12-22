@@ -40,7 +40,7 @@ const server = createServer(async (request, response) => {
   const fail = (status, code) => send(status, { code, error_code: code, msg: code });
 
   if (route === "GET /bereit") return send(200, {});
-  // Nur für Tests: Störung für ein einzelnes Konto ein- und ausschalten.
+  // Nur für Tests: Störung für ein einzelnes Konto ein- und ausschalten. „daten“ stört nur Herunterladen und Löschen, die Anmeldung geht weiter.
   if (route === "POST /stoerung") {
     users.get(body.email).broken = body.broken;
     return send(200, {});
@@ -55,7 +55,7 @@ const server = createServer(async (request, response) => {
   if (route === "POST /token") {
     if (url.searchParams.get("grant_type") === "refresh_token") {
       const known = refreshTokens.get(body.refresh_token);
-      if (known?.user.broken) return fail(503, "unexpected_failure");
+      if (known?.user.broken === true) return fail(503, "unexpected_failure");
       return known ? send(200, createSession(known.user, known.id)) : fail(400, "refresh_token_not_found");
     }
     if (body.email.startsWith("gesperrt")) return fail(429, "over_request_rate_limit");
@@ -68,7 +68,7 @@ const server = createServer(async (request, response) => {
   const session = tokens.get(request.headers.authorization?.replace("Bearer ", ""));
   if (!session) return fail(403, "bad_jwt");
   const { user, id: sessionId } = session;
-  if (user.broken) return fail(503, "unexpected_failure");
+  if (user.broken === true || (user.broken === "daten" && url.pathname.startsWith("/rest/v1/rpc/"))) return fail(503, "unexpected_failure");
 
   if (url.pathname.startsWith("/rest/v1/")) {
     const { status, data } = await restAs(database, { sub: user.id, role: "authenticated", aal: "aal1" }, request.method, url, body);

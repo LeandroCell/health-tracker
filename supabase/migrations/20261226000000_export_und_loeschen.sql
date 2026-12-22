@@ -24,12 +24,47 @@ $$;
 create function public.delete_my_data() returns void
 language plpgsql set search_path = '' as $$
 begin
-  -- Wartet auf eine laufende Übertragung, sonst blieben deren Werte stehen.
+  -- Löschen und Übertragung warten aufeinander, sonst blieben Werte stehen. save_ingest unten gehört dazu.
+  -- Kein automatischer Test: PGlite kennt nur eine Verbindung. Von Hand mit Postgres 15 und 17 geprüft.
   lock table public.ingest_keys in access exclusive mode;
   delete from public.ingest_keys where person_id = public.current_person();
   delete from public.daily_metrics where person_id = public.current_person();
   delete from public.sleep_segments where person_id = public.current_person();
   delete from public.sync_runs where person_id = public.current_person();
+end;
+$$;
+
+-- Wie in 20261222000000, nur wartet die Übertragung jetzt zuerst auf ein laufendes Löschen und sucht die Person
+-- erst danach. Vorher hätte sie einen gerade gelöschten Schlüssel noch für gültig gehalten.
+create or replace function public.save_ingest(p_key_hash text, p_time_zone text, p_metrics jsonb, p_rejected_count integer) returns uuid
+language plpgsql set search_path = '' as $$
+declare
+  v_person uuid;
+  v_run uuid;
+begin
+  lock table public.ingest_keys in access share mode;
+  v_person := public.ingest_person(p_key_hash);
+  if v_person is null then
+    return null;
+  end if;
+
+  insert into public.sync_runs (person_id, accepted_count, rejected_count)
+  values (v_person, jsonb_array_length(p_metrics), p_rejected_count)
+  returning id into v_run;
+
+  -- Kommt ein Tag doppelt vor, gilt der letzte Eintrag. Die feste Reihenfolge
+  -- verhindert, dass sich zwei gleichzeitige Übertragungen gegenseitig blockieren.
+  insert into public.daily_metrics (person_id, day, metric, source, value, time_zone)
+  select distinct on (day, metric) v_person, day, metric, 'apple', value, p_time_zone
+  from (
+    select (item ->> 'day')::date as day, item ->> 'metric' as metric, (item ->> 'value')::double precision as value, position
+    from jsonb_array_elements(p_metrics) with ordinality as list (item, position)
+  ) as incoming
+  order by day, metric, position desc
+  on conflict (person_id, day, metric, source)
+  do update set value = excluded.value, time_zone = excluded.time_zone, updated_at = now();
+
+  return v_run;
 end;
 $$;
 

@@ -39,7 +39,7 @@ Beide Male muss „In Ordnung“ erscheinen. Danach `npm run dev` starten und `h
 
 ## Handy verloren
 
-Auf dem Handy ist das Konto angemeldet, und oft liegt dort auch das Passwort. Deshalb in dieser Reihenfolge, am besten beide zusammen:
+Auf dem Handy ist das Konto angemeldet, und oft liegt dort auch das Passwort. Deshalb in dieser Reihenfolge, am besten beide zusammen. Leandro sichert zuerst (`docs/sicherung.md`, Schritt 3 unter „Einrichten“), denn wer das Handy hat, kann auch alles löschen.
 
 1. **Neues Passwort setzen.** In PowerShell, mit den Angaben von `health-echt` und der Kennung des Kontos (Authentication > Users):
 
@@ -65,7 +65,7 @@ Auf dem Handy ist das Konto angemeldet, und oft liegt dort auch das Passwort. De
 4. Auf dem neuen Handy anmelden und unter „Konto“ einen neuen Schlüssel für den Kurzbefehl erstellen.
 5. **Eine Stunde nach Schritt 2 noch einmal unter „Konto“ nachsehen** und jeden Schlüssel sperren, den du nicht selbst erstellt hast.
 
-Der Grund für Schritt 5: Ein Gerät, das gerade angemeldet war, kann noch bis zu einer Stunde lesen und Schlüssel erstellen oder sperren. So lange gilt sein Zugriffstoken. Ein so erstellter Schlüssel gälte unbegrenzt. Das Handy zusätzlich über „Wo ist?“ sperren.
+Der Grund für Schritt 5: Ein Gerät, das gerade angemeldet war, kann noch bis zu einer Stunde alles herunterladen oder löschen und Schlüssel erstellen oder sperren. So lange gilt sein Zugriffstoken. Ein so erstellter Schlüssel gälte unbegrenzt. Das Handy zusätzlich über „Wo ist?“ sperren.
 
 ## Gut zu wissen
 

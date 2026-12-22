@@ -1,12 +1,22 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useActionState, useEffect, useRef } from "react";
 import { deleteData } from "./daten-aktionen";
 import { fieldState, Problem, SubmitButton } from "./formulare";
 import styles from "./konto.module.css";
 
+async function run(_: unknown, form: FormData): ReturnType<typeof deleteData> {
+  try {
+    return await deleteData(form);
+  } catch (error) {
+    unstable_rethrow(error); // Weiterleitungen zur Anmeldung sind für Next.js auch Fehler.
+    return { error: "Keine Verbindung. Sieh unter „Konto“ nach, ob es trotzdem geklappt hat." };
+  }
+}
+
 export function DeleteForm() {
-  const [state, action, pending] = useActionState(deleteData, null);
+  const [state, action, pending] = useActionState(run, null);
   const note = useRef<HTMLParagraphElement>(null);
   const done = state && "done" in state;
   const error = !pending && state && "error" in state ? state.error : undefined;

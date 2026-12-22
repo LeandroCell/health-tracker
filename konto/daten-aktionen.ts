@@ -5,7 +5,7 @@ import { explain } from "./fehler";
 import { getAuthClient, requirePerson } from "./sitzung";
 
 /** Löscht alle Daten der angemeldeten Person. Das Wort prüft der Server, so wirkt kein versehentlicher Tipp. */
-export async function deleteData(_: unknown, form: FormData): Promise<{ error: string } | { done: true }> {
+export async function deleteData(form: FormData): Promise<{ error: string } | { done: true }> {
   try {
     await requirePerson();
     const word = form.get("word");
