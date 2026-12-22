@@ -38,6 +38,12 @@ export async function restAs(db: PGlite, claims: object, method: string, url: UR
     if (!/^[a-z_]+$/.test(text)) throw new Error(`Im Nachbau nicht vorgesehen: ${text}`);
     return text;
   };
+  const failed = (error: { code?: string; message: string }) => ({ status: 403, data: { code: error.code, message: error.message } });
+  const call = url.pathname.match(/^\/rest\/v1\/rpc\/(.+)$/)?.[1];
+  if (call) {
+    const run = queryAs(db, "authenticated", claims, `select public.${name(call)}() as result`);
+    return run.then(({ rows }) => ({ status: 200, data: (rows[0] as { result: unknown }).result }), failed);
+  }
   const table = `public.${name(url.pathname.replace("/rest/v1/", ""))}`;
   const params: unknown[] = [];
   const place = (value: unknown) => `$${params.push(value)}`;
@@ -56,7 +62,7 @@ export async function restAs(db: PGlite, claims: object, method: string, url: UR
     const { rows } = await queryAs(db, "authenticated", claims, sql[method]!(), params);
     return { status: method === "POST" ? 201 : 200, data: rows };
   } catch (error) {
-    return { status: 403, data: { code: (error as { code?: string }).code, message: (error as Error).message } };
+    return failed(error as Error);
   }
 }
 
