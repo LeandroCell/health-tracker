@@ -23,10 +23,12 @@ Für Leandro. Der Gratis-Tarif von Supabase sichert nicht selbst. Deshalb holt e
    powershell -ExecutionPolicy Bypass -File "$HOME\.health-tracker\sicherung.ps1"
    ```
 
-4. Jeden Sonntag gegen 18 Uhr von selbst sichern, im Sommer eventuell 19 Uhr. Ist der PC dann aus, holt Windows es nach. Schlägt es fehl, erscheint ein Hinweis auf dem Bildschirm. Einmal ausführen:
+4. Jeden Sonntag um 18 Uhr von selbst sichern. Ist der PC dann aus, holt Windows es nach. Schlägt es fehl, erscheint ein Hinweis auf dem Bildschirm. Einmal ausführen. Die mittlere Zeile entfernt die Zeitzone, sonst verschiebt sich die Uhrzeit im Sommer:
 
    ```powershell
-   Register-ScheduledTask -TaskName "Health Tracker Sicherung" -Trigger (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 18:00) -Action (New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-ExecutionPolicy Bypass -File `"$HOME\.health-tracker\sicherung.ps1`"") -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries)
+   $t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 18:00
+   $t.StartBoundary = ([datetime] $t.StartBoundary).ToString("s")
+   Register-ScheduledTask -TaskName "Health Tracker Sicherung" -Trigger $t -Action (New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-ExecutionPolicy Bypass -File `"$HOME\.health-tracker\sicherung.ps1`"") -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries)
    ```
 
 **Neu einrichten** (Schritt 2), wenn sich der Secret Key, das Passwort oder das Skript ändert, danach `supabase\sicherung.ps1` auf dem Stand von `main` verwenden. Nach jedem neuen Einrichten eine Sicherung probeweise zurückspielen. Ältere Dateien brauchen weiter das alte Passwort, es bleibt also im Passwortmanager.
