@@ -1,0 +1,116 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Health Tracker: Empfang",
+    "version": "0.1.0",
+    "description": "Entwurf. Wird in Aufgabe 1.1 beschlossen. Regeln stehen in contracts/README.md."
+  },
+  "servers": [{ "url": "/", "description": "Dieselbe Adresse wie die Web-App." }],
+  "paths": {
+    "/api/ingest": {
+      "post": {
+        "operationId": "ingest",
+        "summary": "Messwerte vom iPhone-Kurzbefehl annehmen",
+        "description": "Gefahrlos wiederholbar: Derselbe Datensatz wird überschrieben.",
+        "security": [{ "ingestKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IngestRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Verarbeitet. Einzelne Einträge können abgelehnt sein.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IngestResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ingestKey": { "type": "http", "scheme": "bearer", "description": "Eigener Schlüssel pro Person, sperrbar." }
+    },
+    "responses": {
+      "Error": {
+        "description": "Nichts gespeichert. 400 kein gültiges JSON, 401 Schlüssel fehlt, falsch oder gesperrt, 413 zu groß, 422 falsche Form, 429 zu viele Anfragen, 500 Serverfehler.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    },
+    "schemas": {
+      "IngestRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schemaVersion", "source", "timeZone", "dailyMetrics"],
+        "properties": {
+          "schemaVersion": { "const": 1 },
+          "source": { "const": "apple" },
+          "timeZone": { "type": "string", "minLength": 1, "maxLength": 64, "description": "IANA-Name, etwa Europe/Berlin." },
+          "dailyMetrics": { "type": "array", "maxItems": 500, "items": { "$ref": "#/components/schemas/DailyMetric" } },
+          "sleepSegments": { "type": "array", "maxItems": 5000, "items": { "$ref": "#/components/schemas/SleepSegment" } }
+        }
+      },
+      "DailyMetric": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["day", "metric", "value"],
+        "properties": {
+          "day": { "type": "string", "format": "date", "description": "Kalendertag am Aufenthaltsort." },
+          "metric": { "enum": ["steps", "resting_hr", "hrv_sdnn", "sleep_minutes", "weight"] },
+          "value": { "type": "number", "description": "Einheit und erlaubter Bereich stehen in contracts/README.md." }
+        }
+      },
+      "SleepSegment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start", "end", "phase"],
+        "properties": {
+          "start": { "type": "string", "format": "date-time", "pattern": "Z$", "description": "UTC." },
+          "end": { "type": "string", "format": "date-time", "pattern": "Z$", "description": "UTC, nach start." },
+          "phase": { "enum": ["awake", "core", "deep", "rem", "unspecified"] }
+        }
+      },
+      "IngestResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["syncRunId", "acceptedCount", "rejected"],
+        "properties": {
+          "syncRunId": { "type": "string", "format": "uuid" },
+          "acceptedCount": { "type": "integer", "minimum": 0 },
+          "rejected": { "type": "array", "items": { "$ref": "#/components/schemas/Rejection" } }
+        }
+      },
+      "Rejection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["list", "index", "code"],
+        "properties": {
+          "list": { "enum": ["dailyMetrics", "sleepSegments"] },
+          "index": { "type": "integer", "minimum": 0, "description": "Position in der gesendeten Liste, ab 0." },
+          "code": { "enum": ["OUT_OF_RANGE", "FUTURE_DATE", "END_BEFORE_START"] }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "message"],
+            "properties": {
+              "code": { "enum": ["INVALID_JSON", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "VALIDATION_ERROR", "RATE_LIMITED", "INTERNAL_ERROR"] },
+              "message": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

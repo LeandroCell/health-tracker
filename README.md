@@ -1,0 +1,20 @@
+# Health Tracker für zwei
+
+Privater Tracker für Schlaf, Training, Ernährung und mehr, für Justin (Apple Watch) und Leandro (Garmin). Eine Web-App für iPhone und PC, ohne laufende Zusatzkosten.
+
+**Stand:** Planung. Es gibt noch keinen Code. Spezifikation und Plan sind Entwürfe und warten auf Freigabe.
+
+| Datei | Inhalt |
+|---|---|
+| [SPEC.md](SPEC.md) | Was wir bauen, für wen, und woran „fertig“ zu erkennen ist |
+| [tasks/plan.md](tasks/plan.md) | Stufen, Architektur, Bedrohungsanalyse, Risiken, Tests |
+| [tasks/todo.md](tasks/todo.md) | Alle 59 Aufgaben zum Abhaken |
+| [contracts/](contracts/README.md) | Gemeinsames Datenformat und Schnittstelle des Empfangs |
+| [docs/offene-fragen.md](docs/offene-fragen.md) | Was vor dem Start zu klären ist (Aufgabe 0.1) |
+| [docs/decisions.md](docs/decisions.md) | Getroffene Entscheidungen mit Begründung |
+| [docs/pruefprotokoll-0.6.md](docs/pruefprotokoll-0.6.md) | Vorlage für den Drei-Tage-Vergleich |
+| [CLAUDE.md](CLAUDE.md) | Regeln für die Arbeit mit Claude |
+
+Grundlage ist Justins Vorschlag vom 22.12.2026. Wo die Dokumente davon abweichen, steht es in `docs/decisions.md`.
+
+**Nie ins Repo:** echte Gesundheitsdaten, Exporte, Fotos, Schlüssel.

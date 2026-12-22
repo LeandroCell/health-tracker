@@ -1,0 +1,178 @@
+# Aufgaben
+
+59 Aufgaben: 27 Justin, 27 Leandro, 5 gemeinsam. „Braucht“ nennt Aufgaben, die vorher fertig sein müssen. Zusätzlich muss die vorige Stufe bestanden sein; nur 4 und 5 starten gemeinsam nach Stufe 3.
+
+Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
+
+**Aktuell:** Stufe 0, nächste Aufgabe 0.1.
+
+## Stufe 0: Techniktest
+
+Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
+
+- [ ] **0.1 · Beide · Offene Fragen klären.** Geräte, Wunschmodule und Datenschutz besprechen, Antworten schriftlich festhalten. *Braucht: nichts*
+  - Prüfen: In `docs/offene-fragen.md` ist jede bis 0.2 nötige Frage beantwortet. SPEC und Plan sind freigegeben.
+- [ ] **0.2 · Justin · GitHub und Vercel einrichten.** Privates Repo mit leerer Web-App, beide haben Zugriff, die Testseite ist online. *Braucht: 0.1*
+  - Bereits erledigt: privates Repo bei Leandro. Offen: Zugriff für Justin, Web-App, Vercel.
+  - Prüfen: Testseite öffnet auf beiden Handys. Ein Befehl führt alle Prüfungen aus und steht in `SPEC.md`.
+- [ ] **0.3 · Leandro · Datenbank anlegen.** Zwei Supabase-Projekte in der EU: eins zum Testen, eins für echte Daten. *Braucht: 0.1*
+  - Prüfen: Beide Projekte zeigen eine EU-Region, kein Bezahltarif aktiv, keine Zugangsdaten im Repo.
+- [ ] **0.4 · Justin · Kurzbefehl nur lesen lassen.** Er zeigt Schritte, Ruhepuls, HRV und Schlaf auf dem iPhone an, ohne etwas zu senden. *Braucht: 0.1*
+  - Prüfen: Alle vier Werte erscheinen für gestern. Schritte zählen Handy und Uhr nicht doppelt.
+- [ ] **0.5 · Leandro · Empfang bauen.** Adresse nimmt erfundene Testwerte an und lehnt Anfragen ohne Schlüssel ab. *Braucht: 0.2, 0.3*
+  - Prüfen: Automatische Tests mit den Dateien aus `contracts/fixtures`: gültig 200, ohne Schlüssel 401, falsche Form 422, unmöglicher Wert abgelehnt und gemeldet.
+- [ ] **0.6 · Justin · Kurzbefehl senden lassen.** Echte Werte kommen an, drei Tage lang mit Apple Health vergleichen. *Braucht: 0.4, 0.5*
+  - Prüfen: Protokoll nach `docs/pruefprotokoll-0.6.md`, ausgefüllt außerhalb des Repos.
+- [ ] **0.7 · Beide · Zusammenarbeit testen.** Jeder ändert eine Kleinigkeit, der andere prüft sie, danach geht sie online. *Braucht: 0.2*
+  - Prüfen: Eine Änderung von Leandro und eine von Justin sind online. Der Weg dorthin steht in `docs/decisions.md`.
+
+**Fertig, wenn:** Schritte, Ruhepuls, HRV und Schlaf stimmen an drei Tagen mit Apple Health überein.
+**Stopp-Regel:** Fehlt ein Wert, planen wir ihn über den Komplettexport ein, bevor es weitergeht.
+
+- [ ] **Stufe 0 bestanden**, Testdaten gelöscht
+
+## Stufe 1: Fundament
+
+Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
+
+- [ ] **1.1 · Beide · Datenformat festlegen.** Namen, Einheiten und Tabellen gemeinsam durchgehen und beschließen. *Braucht: 0.6*
+  - Prüfen: `contracts/` steht auf „beschlossen“, die Punkte C, D und E sind entschieden.
+- [ ] **1.2 · Leandro · Tabellen und Zugriffsrechte.** Jeder kommt nur an eigene Daten. *Braucht: 1.1*
+  - Prüfen: Automatische Tests versuchen Lesen, Schreiben, Ändern und Löschen mit dem falschen Konto und ohne Anmeldung, für jede Tabelle.
+- [ ] **1.3 · Leandro · Anmeldung.** Zwei Konten mit Zwei-Faktor-Anmeldung, neue Registrierungen gesperrt. *Braucht: 1.2*
+  - Prüfen: Registrierung schlägt auch direkt über die Schnittstelle fehl. Ohne zweiten Faktor sind keine Daten lesbar.
+- [ ] **1.4 · Justin · App-Gerüst.** Navigation, hell und dunkel, gemeinsame Bausteine, Symbol auf dem Home-Bildschirm. *Braucht: 0.7*
+  - Prüfen: Alle fünf Bereiche auf iPhone und PC erreichbar, auch per Tastatur und mit großer Schrift.
+- [ ] **1.5 · Justin · Endgültiger Empfang.** Justin übernimmt den Code aus 0.5. Zweimal senden ergibt dasselbe Ergebnis. *Braucht: 1.2*
+  - Prüfen: Test sendet zweimal, auch gleichzeitig, und zählt die Datensätze. Tests für beide Zeitumstellungen.
+- [ ] **1.6 · Leandro · Schlüssel und Status.** Schlüssel erstellen und sperren, letzte Übertragung anzeigen. *Braucht: 1.3, 1.4*
+  - Prüfen: Gesperrter Schlüssel wird sofort abgelehnt. In der Datenbank steht kein Schlüssel im Klartext.
+- [ ] **1.7 · Justin · Kurzbefehl fertigstellen.** Startet automatisch und schickt sieben Tage, beim ersten Mal 30. *Braucht: 1.5, 1.6*
+  - Prüfen: Läuft drei Tage ohne Zutun. Nach einem Tag ohne Internet ist die Lücke gefüllt.
+- [ ] **1.8 · Justin · Heute-Ansicht.** Schlaf, Ruhepuls, HRV, Schritte. Erholung mit Begründung, sobald 14 Tage Daten da sind. *Braucht: 1.4, 1.5*
+  - Prüfen: Tests mit 13 und 14 Tagen, mit fehlendem Wert und ganz ohne Daten.
+- [ ] **1.9 · Leandro · Wöchentliche Sicherung.** Verschlüsselt auf Leandros PC. *Braucht: 1.2*
+  - Prüfen: Einmal wirklich ins Testprojekt zurückgespielt, Anzahl der Datensätze stimmt. Danach dort wieder gelöscht.
+- [ ] **1.10 · Beide · Sieben Tage Probebetrieb.** Justin vergleicht täglich drei Werte, Leandro prüft mit Testdaten, bis die Uhr da ist. *Braucht: 1.7, 1.8, 1.9*
+  - Prüfen: Sieben Tage in Folge vollständig, keine doppelten Datensätze.
+- [ ] **1.11 · Leandro · Garmin anbinden.** Server holt täglich Schlaf, Puls, HRV und Schritte. *Braucht: 1.6 und die Uhr*
+  - Prüfen: Drei Tage mit Garmin Connect vergleichen. Schlüssel liegt verschlüsselt und steht in keinem Protokoll.
+
+**Fertig, wenn:** Sieben Tage lang fehlt kein Tag und nichts ist doppelt. Eine Sicherung wurde erfolgreich zurückgespielt. 1.11 beginnt, sobald die Uhr da ist, und hält keine Stufe auf.
+**Stopp-Regel:** Sieht einer Daten des anderen, wird nichts Neues gebaut, bis das behoben ist.
+
+- [ ] **Stufe 1 bestanden**, Rest geschätzt
+
+## Stufe 2: Schlaf, Herz und Archiv
+
+Die komplette Vergangenheit importieren und Trends sichtbar machen.
+
+- [ ] **2.1 · Justin · Import des Health-Exports.** Der PC liest die ZIP-Datei und lädt nur Tages- und Stundenwerte hoch. *Braucht: 1.10*
+- [ ] **2.2 · Leandro · Diagramm-Bausteine.** Tag, Woche, Monat und Jahr. Gut lesbar auf iPhone und PC. *Braucht: 1.10*
+- [ ] **2.3 · Justin · Modul Schlaf.** Dauer, Phasen, Regelmäßigkeit, Schlafdefizit. *Braucht: 2.1, 2.2*
+- [ ] **2.4 · Leandro · Modul Herz und Körper.** Puls, HRV, VO₂max, Blutsauerstoff, Temperatur, Blutdruck. *Braucht: 2.1, 2.2*
+- [ ] **2.5 · Justin · Persönlicher Normalbereich.** Hinweis, wenn mehrere Werte gleichzeitig ungewöhnlich sind. Ohne Diagnose. *Braucht: 2.3, 2.4*
+- [ ] **2.6 · Leandro · Export und Löschen.** Jeder kann alle eigenen Daten herunterladen oder entfernen. *Braucht: 1.10*
+- [ ] **2.7 · Justin · Weight Tracker übernehmen.** Justins fertiger Tracker kommt mit gleichem Aussehen in die App, samt Fotos und Messungen. *Braucht: 1.10*
+- [ ] **2.8 · Leandro · Garmin-Extras.** Body Battery, Stress und ältere Werte. Hält die Stufe nicht auf. *Braucht: 1.11, 2.2*
+
+**Fertig, wenn:** Justins Archiv ist am PC sichtbar. Fünf zufällige Tage stimmen mit Apple Health überein. Der Weight Tracker zeigt dieselben Werte wie das Original.
+
+- [ ] **Stufe 2 bestanden**
+
+## Stufe 3: Tagebuch und Gewohnheiten
+
+Alles erfassen, was die Watch nicht messen kann.
+
+- [ ] **3.1 · Leandro · Schnelle Eingabe.** Stimmung, Energie, Stress, Koffein, Alkohol, Notiz und eigene Felder. *Braucht: 2.2*
+- [ ] **3.2 · Justin · Gewohnheiten und Ziele.** Serien, Wochenziele und Meilensteine. *Braucht: 2.5*
+- [ ] **3.3 · Leandro · Mitteilungen.** Erinnerungen, die jeder einzeln an- und abschaltet. *Braucht: 3.1*
+- [ ] **3.4 · Justin · Morgen und Abend.** Morgenbericht und kurzer Rückblick am Abend. *Braucht: 3.1, 3.2*
+- [ ] **3.5 · Leandro · Atemübung und Meditation.** Timer, dessen Ergebnis im Tagebuch landet. *Braucht: 3.1*
+
+**Fertig, wenn:** Beide haben 14 Tage lang Einträge gemacht. Ein Eintrag dauert unter 15 Sekunden.
+
+- [ ] **Stufe 3 bestanden**
+
+## Stufe 4: Training
+
+Trainings planen, erfassen und mit der Erholung verbinden. Läuft gleichzeitig mit Stufe 5.
+
+- [ ] **4.1 · Justin · Übungen und Pläne.** Übungsliste mit Muskelgruppen, eigene Trainingspläne. *Braucht: 3.4*
+- [ ] **4.2 · Justin · Training live.** Sätze, Gewichte und Pausentimer. Funktioniert auch ohne Internet. *Braucht: 4.1*
+- [ ] **4.3 · Justin · Fortschritt.** Bestleistungen, geschätztes Maximum, Volumen pro Muskelgruppe. *Braucht: 4.2*
+- [ ] **4.4 · Justin · Belastung und Strecken.** Wochenbelastung neben der Erholung, Laufstrecken aus dem Import. *Braucht: 4.3, 2.1*
+
+**Fertig, wenn:** Justin hat zwei Wochen damit trainiert, ohne einen Satz zu verlieren. Leandro hat alles geprüft.
+
+- [ ] **Stufe 4 bestanden**
+
+## Stufe 5: Ernährung
+
+Essen und Trinken schnell erfassen. Läuft gleichzeitig mit Stufe 4.
+
+- [ ] **5.1 · Leandro · Lebensmittel und Barcode.** Scan über Open Food Facts, fehlende Produkte selbst anlegen. *Braucht: 3.5*
+- [ ] **5.2 · Leandro · Tagesprotokoll.** Kalorien, Makros und Wasser mit eigenen Zielen. *Braucht: 5.1*
+- [ ] **5.3 · Leandro · Rezepte.** Eigene Rezepte, Vorlagen und Einkaufsliste. *Braucht: 5.2*
+- [ ] **5.4 · Leandro · Koffein-Verlauf.** Geschätzte Restmenge bis zur Schlafenszeit. *Braucht: 5.2, 3.1*
+
+**Fertig, wenn:** Leandro hat eine Woche vollständig erfasst. Justin hat alles geprüft.
+
+- [ ] **Stufe 5 bestanden**
+
+## Stufe 6: Zu zweit
+
+Teilen, vergleichen und gegeneinander antreten.
+
+- [ ] **6.1 · Leandro · Freigaben.** Pro Messwert, anfangs aus, jederzeit zurücknehmbar. *Braucht: 4.4, 5.4*
+- [ ] **6.2 · Justin · Angriffstest.** Justin versucht, an nicht freigegebene Testdaten zu kommen. *Braucht: 6.1*
+- [ ] **6.3 · Leandro · Vergleich.** Freigegebene Werte nebeneinander. *Braucht: 6.2*
+- [ ] **6.4 · Justin · Challenges.** Bestenliste und gemeinsame Ziele. *Braucht: 6.2*
+- [ ] **6.5 · Justin · Pläne und Rezepte teilen.** Kopie für den anderen, das Original bleibt unverändert. *Braucht: 6.2*
+
+**Fertig, wenn:** Alle Freigabe-Tests bestehen. Eine Rücknahme wirkt sofort.
+**Stopp-Regel:** Ohne bestandenen Angriffstest geht keine Freigabe online.
+
+- [ ] **Stufe 6 bestanden**
+
+## Stufe 7: Claude als Coach
+
+Fragen zu den eigenen Daten stellen, ohne Zusatzkosten.
+
+- [ ] **7.1 · Leandro · Connector für Claude.** Liest nur Tageswerte des eigenen Kontos und kann nichts ändern. *Braucht: 6.3*
+- [ ] **7.2 · Leandro · Ein- und Ausschalter.** Eigener Schlüssel pro Person, sofort sperrbar. *Braucht: 7.1*
+- [ ] **7.3 · Justin · Anweisungen für den Coach.** Wochenrückblick, Trainingsvorschlag, keine Diagnosen. *Braucht: 7.1*
+- [ ] **7.4 · Justin · Kontrollfragen.** Zehn Fragen, deren Antworten wir vorher selbst ausrechnen. *Braucht: 7.2, 7.3*
+
+**Fertig, wenn:** Zehn Kontrollfragen sind richtig beantwortet, jeweils mit den Werten dahinter.
+
+- [ ] **Stufe 7 bestanden**
+
+## Stufe 8: Labor und Gesundheitsakte
+
+Eigene Experimente auswerten und Gesundheitsdaten ordnen.
+
+- [ ] **8.1 · Justin · Zusammenhänge.** Zwei Werte vergleichen, immer mit Zahl der Tage. Hinweis statt Beweis. *Braucht: 7.4*
+- [ ] **8.2 · Justin · Experimente.** Zeitraum mit und ohne Änderung vergleichen. *Braucht: 8.1*
+- [ ] **8.3 · Justin · Wetter.** Temperatur und Luftdruck als zusätzliche Werte. *Braucht: 8.1*
+- [ ] **8.4 · Leandro · Symptome und Medikamente.** Verlauf und Erinnerungen, keine Empfehlungen. *Braucht: 7.4*
+- [ ] **8.5 · Leandro · Blutwerte, Impfungen, Termine.** Mit Verlauf und Referenzbereich aus dem Laborbericht. *Braucht: 8.4*
+- [ ] **8.6 · Leandro · PDF für den Arzt.** Zeitraum und Inhalte selbst auswählen. *Braucht: 8.5*
+
+**Fertig, wenn:** Ein Experiment ist ausgewertet und ein PDF-Bericht erstellt.
+
+- [ ] **Stufe 8 bestanden**
+
+## Stufe 9: Ausbau
+
+Rückblicke, Erfolge und Widgets für den Home-Bildschirm.
+
+- [ ] **9.1 · Justin · Jahresrückblick.** Rekorde, Entwicklung und schönste Trainings. *Braucht: 8.2*
+- [ ] **9.2 · Leandro · Erfolge.** Abzeichen für Serien, Ziele und Rekorde. *Braucht: 8.6*
+- [ ] **9.3 · Leandro · Daten für Widgets.** Adresse liefert nur wenige Tageswerte. Eigener Schlüssel, nur lesen, sperrbar. *Braucht: 9.2*
+- [ ] **9.4 · Justin · Widgets für das iPhone.** Erholung, Schlaf und Gewicht über die kostenlose App Scriptable. *Braucht: 9.1, 9.3*
+- [ ] **9.5 · Beide · Ideenliste durchgehen.** Zum Beispiel eine eigene iPhone-App als Experiment. *Braucht: 9.4*
+
+**Fertig, wenn:** Die Widgets zeigen dieselben Werte wie die App. Danach entscheiden wir jede Idee einzeln.
+
+- [ ] **Stufe 9 bestanden**

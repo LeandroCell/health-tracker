@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "source": "apple",
+  "timeZone": "Europe/Berlin",
+  "dailyMetrics": [
+    { "day": "2026-01-15", "metric": "steps", "value": 8240 },
+    { "day": "2026-01-15", "metric": "resting_hr", "value": 54 },
+    { "day": "2026-01-15", "metric": "hrv_sdnn", "value": 62 },
+    { "day": "2026-01-15", "metric": "sleep_minutes", "value": 460 }
+  ]
+}

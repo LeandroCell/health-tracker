@@ -1,0 +1,65 @@
+# contracts/: gemeinsames Datenformat
+
+**Status:** Entwurf 0.1. Wird in Aufgabe 1.1 gemeinsam beschlossen. Änderungen nur per Pull Request, dem beide zustimmen.
+
+Entspricht dem Ordner `shared` aus dem Vorschlag.
+
+- [`openapi.json`](openapi.json): Schnittstelle des Empfangs, `POST /api/ingest`
+- [`fixtures/`](fixtures): erfundene Beispieldaten für Kurzbefehl und Tests
+
+Tabellen, Messwerte, Einheiten und Regeln stammen aus dem Vorschlag. Die Schnittstelle, die Grenzwerte und die Schlafphasen sind Ergänzungen.
+
+## Tabellen
+
+| Tabelle | Inhalt | Eindeutig durch |
+|---|---|---|
+| `daily_metrics` | Ein Wert pro Tag, etwa Schritte oder Ruhepuls | Person, Tag, Messwert |
+| `hourly_metrics` | Puls pro Stunde: Minimum, Schnitt, Maximum | Person, Stunde, Messwert |
+| `sleep_segments` | Schlafphasen mit Beginn und Ende | Person, Beginn, Phase |
+| `workouts` | Trainings von der Uhr und eigene | Person, Beginn, Art |
+| `entries` | Tagebuch, Ernährung, Gewohnheiten | Eigene Kennung |
+| `sync_runs` | Jede Übertragung mit Zeit und Ergebnis | Eigene Kennung |
+| `shares` | Wer wem welchen Wert zeigt | Person, Empfänger, Messwert |
+
+Weitere Tabellen, etwa für Trainingssätze oder Blutwerte, kommen mit ihrer Stufe dazu.
+
+## Messwerte
+
+| Messwert | Einheit | Regel | Erlaubt (Entwurf) |
+|---|---|---|---|
+| `steps` | Anzahl | Tagessumme. Handy und Uhr dürfen nicht doppelt zählen | 1 bis 200.000 |
+| `resting_hr` | Schläge pro Minute | Tageswert der Uhr | 20 bis 200 |
+| `hrv_sdnn` | Millisekunden | Nur Apple: Schnitt aller Messungen des Tages | 1 bis 500 |
+| `hrv_garmin` | Millisekunden | Nur Garmin: Schnitt der Nacht. Nicht mit `hrv_sdnn` vergleichbar | 1 bis 500 |
+| `sleep_minutes` | Minuten | Nur Schlafphasen, ohne Wachzeit. Zählt zum Tag des Aufwachens | 1 bis 1.440 |
+| `weight` | Kilogramm | Letzte Messung des Tages | 20 bis 400 |
+
+## Regeln
+
+- **Zeit:** Zeitpunkte in UTC, dazu die Zeitzone als Name (`Europe/Berlin`). Ein Tag richtet sich nach dem Ort, an dem man war.
+- **Fehlende Werte** werden weggelassen, nie als 0 gesendet. Deshalb beginnen die erlaubten Bereiche über 0.
+- **Quelle:** Jeder Wert merkt sich, ob er von Apple oder Garmin kommt. Offen ist eine dritte Quelle für Eingaben von Hand (Punkt C).
+
+## Empfang
+
+- **Schlüssel** im Kopf der Anfrage: `Authorization: Bearer <Schlüssel>`. Die Person ergibt sich nur daraus. Ein Feld für die Person gibt es nicht, unbekannte Felder werden abgelehnt.
+- **Nur Apple.** Garmin-Daten holt der Server selbst, sie laufen nicht über diese Adresse.
+- **Stufe 0** sendet nur `dailyMetrics`. `sleepSegments` kommt ab 1.5 dazu.
+- **Schlafdauer:** Enthält eine Übertragung Schlafphasen für einen Tag, berechnet der Server `sleep_minutes` daraus. Der mitgeschickte Tageswert gilt nur ohne Phasen.
+- **Doppelt senden** ist ausdrücklich erlaubt. Derselbe Datensatz wird überschrieben. Weglassen löscht nichts.
+- **Unmöglicher Wert:** Nur dieser Eintrag wird abgelehnt und in `rejected` genannt, die übrigen werden gespeichert (Antwort 200).
+- **Falsche Form:** Die ganze Übertragung wird abgelehnt (422), nichts wird gespeichert.
+- **Fehler** haben immer die Form `{ "error": { "code", "message" } }` und enthalten nie gesendete Werte.
+
+## Beispieldaten
+
+Alle Zahlen sind erfunden.
+
+| Datei | Schema |
+|---|---|
+| `ingest-request.json` | `IngestRequest`, Stufe 0 |
+| `ingest-request-sleep.json` | `IngestRequest` mit Schlafphasen, ab 1.5 |
+| `ingest-request-impossible.json` | `IngestRequest`, richtige Form, unmöglicher Ruhepuls |
+| `ingest-response.json` | `IngestResponse`, Antwort auf `ingest-request.json` |
+| `ingest-response-partial.json` | `IngestResponse`, Antwort auf `ingest-request-impossible.json` |
+| `error-unauthorized.json` | `Error` bei 401 |

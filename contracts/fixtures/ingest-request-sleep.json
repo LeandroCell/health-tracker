@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "source": "apple",
+  "timeZone": "Europe/Berlin",
+  "dailyMetrics": [{ "day": "2026-01-15", "metric": "steps", "value": 8240 }],
+  "sleepSegments": [
+    { "start": "2026-01-14T22:10:00Z", "end": "2026-01-15T00:40:00Z", "phase": "core" },
+    { "start": "2026-01-15T00:40:00Z", "end": "2026-01-15T00:50:00Z", "phase": "awake" },
+    { "start": "2026-01-15T00:50:00Z", "end": "2026-01-15T02:20:00Z", "phase": "deep" },
+    { "start": "2026-01-15T02:20:00Z", "end": "2026-01-15T06:00:00Z", "phase": "rem" }
+  ]
+}

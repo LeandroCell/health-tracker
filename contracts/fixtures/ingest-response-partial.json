@@ -1,0 +1,5 @@
+{
+  "syncRunId": "9a4e7d20-7c3b-4f7a-8e55-0b6c4d9f2a22",
+  "acceptedCount": 1,
+  "rejected": [{ "list": "dailyMetrics", "index": 1, "code": "OUT_OF_RANGE" }]
+}

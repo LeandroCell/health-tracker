@@ -1,0 +1,27 @@
+# Schlüssel
+.env*
+!.env.example
+*.pem
+*.key
+
+# Echte Gesundheitsdaten, Exporte und Sicherungen
+/data/
+/backups/
+/private/
+*.zip
+*.fit
+*.gpx
+*.dump
+Export.xml
+export.xml
+export_cda.xml
+
+# Werkzeuge
+node_modules/
+.next/
+.vercel/
+coverage/
+playwright-report/
+test-results/
+*.log
+.DS_Store
