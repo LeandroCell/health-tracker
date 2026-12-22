@@ -55,6 +55,7 @@ npm run dev
 | [docs/offene-fragen.md](docs/offene-fragen.md) | Offene und geklärte Fragen |
 | [docs/pruefprotokoll-0.6.md](docs/pruefprotokoll-0.6.md) | Vorlage für den Drei-Tage-Vergleich |
 | [docs/supabase-einrichten.md](docs/supabase-einrichten.md) | Datenbank anlegen und verbinden |
+| [docs/sicherung.md](docs/sicherung.md) | Daten sichern und zurückspielen |
 | [CLAUDE.md](CLAUDE.md) | Regeln für die Arbeit mit Claude |
 
 > [!IMPORTANT]
