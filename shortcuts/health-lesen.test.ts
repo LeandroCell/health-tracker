@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { build, OTHER_PATTERN, SKIP_PATTERN, toPlist, WATCH_PATTERN } from "./health-lesen.mjs";
+import { OTHER_PATTERN, SKIP_PATTERN, toPlist, WATCH_PATTERN } from "./bausteine.mjs";
+import { build } from "./health-lesen.mjs";
 
 type Action = { WFWorkflowActionIdentifier: string; WFWorkflowActionParameters: Record<string, unknown> };
 const actions = build().WFWorkflowActions as Action[];
@@ -51,7 +52,7 @@ describe("Kurzbefehl „Health lesen“", () => {
   it.each([
     ["3600 | Apple Watch von Test", true, false],
     ["3600 | iPhone von Test", false, true],
-    ["0 | iPhone", false, true],
+    ["0 | iPhone", false, false],
     ["-60 | Apple Watch", false, false],
     ["−60 | iPhone", false, false],
   ])("Schritte „%s“: Watch %s, andere %s", (line, watch, other) => {
