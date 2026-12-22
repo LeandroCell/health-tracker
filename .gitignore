@@ -25,3 +25,7 @@ playwright-report/
 test-results/
 *.log
 .DS_Store
+
+# Von Next.js und TypeScript erzeugt
+next-env.d.ts
+*.tsbuildinfo
