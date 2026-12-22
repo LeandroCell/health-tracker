@@ -1,0 +1,135 @@
+// Spielt einen Kurzbefehl mit erfundenen Messwerten durch. Nur für Tests: Er zeigt, ob die Logik stimmt,
+// nicht, ob iOS jede Aktion genauso ausführt.
+type Ref = { Type: string; OutputUUID?: string; VariableName?: string };
+type Params = Record<string, unknown> & { UUID?: string };
+type Action = { WFWorkflowActionIdentifier: string; WFWorkflowActionParameters: Params };
+export type Sample = { type: string; start: Date; end: Date; value: string | number; source: string };
+export type Sent = { url: string; headers: Record<string, string>; body: string };
+type World = {
+  now: Date;
+  samples: Sample[];
+  key?: string;
+  respond?: (sent: Sent) => unknown;
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const dayOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const midnight = (d: Date, offset = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + offset);
+
+export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
+  const actions = workflow.WFWorkflowActions as Action[];
+  const results = new Map<string, unknown>();
+  const variables = new Map<string, unknown>();
+  const sent: Sent[] = [];
+  const notes: string[] = [];
+  let shown = "";
+
+  const list = (v: unknown) => (Array.isArray(v) ? v : v === undefined || v === "" ? [] : [v]);
+  const read = (ref: Ref) => (ref.Type === "Variable" ? variables.get(ref.VariableName!) : results.get(ref.OutputUUID!));
+  const attached = (p: unknown) => read((p as { Value: Ref }).Value);
+  const asText = (v: unknown): string =>
+    v === undefined ? "" : Array.isArray(v) ? v.map(asText).join("\n") : v instanceof Date ? v.toISOString()
+      : typeof v === "object" ? JSON.stringify(v) : String(v);
+  const refsIn = (p: unknown) => Object.values((p as { Value: { attachmentsByRange: Record<string, Ref> } }).Value.attachmentsByRange);
+  const asDate = (p: unknown) => read(refsIn(p)[0]!) as Date;
+  const render = (p: unknown): string => {
+    if (typeof p === "string") return p;
+    const { string, attachmentsByRange } = (p as { Value: { string: string; attachmentsByRange: Record<string, Ref> } }).Value;
+    return [...string].map((c, i) => (c === "\uFFFC" ? asText(read(attachmentsByRange[`{${i}, 1}`]!)) : c)).join("");
+  };
+
+  function find(p: Params) {
+    const [type, date] = (p.WFContentItemFilter as {
+      Value: { WFActionParameterFilterTemplates: { Operator: number; Values: Record<string, unknown> }[] };
+    }).Value.WFActionParameterFilterTemplates;
+    const name = (type!.Values.Enumeration as { Value: string }).Value;
+    const from = date!.Operator === 1003 ? (attached(date!.Values.Date) as Date) : new Date(+world.now - Number(date!.Values.Number) * 864e5);
+    const to = date!.Operator === 1003 ? (attached(date!.Values.AnotherDate) as Date) : world.now;
+    const found = world.samples.filter((s) => s.type === name && s.start >= from && s.start <= to);
+    if (!found.length && !p.WFHKSampleFilteringFillMissing) throw new Error(`Keine Daten: ${name}`);
+    if (p.WFHKSampleFilteringGroupBy !== "Day") return found;
+    const days = new Map<string, number[]>([[dayOf(from), []]]);
+    for (const s of found) days.set(dayOf(s.start), [...(days.get(dayOf(s.start)) ?? []), Number(s.value)]);
+    return [...days.values()].map((v) => ({ value: v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0 }));
+  }
+
+  function step(name: string, p: Params): unknown {
+    switch (name) {
+      case "date": return world.now;
+      case "adjustdate": {
+        const date = asDate(p.WFDate);
+        if (p.WFAdjustOperation === "Get Start of Day") return midnight(date);
+        const { Unit, Magnitude } = (p.WFDuration as { Value: { Unit: string; Magnitude: string } }).Value;
+        return Unit === "days" ? midnight(date, -Number(Magnitude)) : new Date(+date - Number(Magnitude) * 36e5);
+      }
+      case "format.date": return p.WFDateFormat === "VV" ? "Europe/Berlin" : dayOf(asDate(p.WFDate));
+      case "gettimebetweendates": return (+asDate(p.WFInput) - +asDate(p.WFTimeUntilFromDate)) / 1000;
+      case "filter.health.quantity": return find(p);
+      case "properties.health.quantity": {
+        const sample = list(attached(p.WFInput))[0] as Sample;
+        return { Value: sample.value, "Start Date": sample.start, "End Date": sample.end, Source: sample.source }[p.WFContentItemPropertyName as string];
+      }
+      case "getitemfromlist": return list(attached(p.WFInput))[0];
+      case "gettext": return render(p.WFTextActionText);
+      case "text.match":
+        return render(p.text).match(new RegExp(p.WFMatchTextPattern as string, p.WFMatchTextCaseSensitive ? "g" : "gi")) ?? undefined;
+      case "text.replace": return render(p.WFInput).replaceAll(p.WFReplaceTextFind as string, p.WFReplaceTextReplace as string);
+      case "text.combine": return list(attached(p.text)).map(asText).join((p.WFTextCustomSeparator as string) ?? "\n");
+      case "statistics": {
+        const numbers = list(attached(p.Input)).map(Number);
+        return p.WFStatisticsOperation === "Maximum" ? Math.max(...numbers) : numbers.reduce((a, b) => a + b, 0);
+      }
+      case "math": return Number(attached(p.WFInput)) / Number(p.WFMathOperand);
+      case "round": return Math.round(Number(attached(p.WFInput)));
+      case "setvariable": return void variables.set(p.WFVariableName as string, attached(p.WFInput));
+      case "appendvariable":
+        return void variables.set(p.WFVariableName as string, [...list(variables.get(p.WFVariableName as string)), ...list(attached(p.WFInput))]);
+      case "downloadurl": {
+        const items = (p.WFHTTPHeaders as { Value: { WFDictionaryFieldValueItems: { WFKey: unknown; WFValue: unknown }[] } }).Value.WFDictionaryFieldValueItems;
+        const request = {
+          url: render(p.WFURL),
+          headers: Object.fromEntries(items.map((i) => [render(i.WFKey), render(i.WFValue)])),
+          body: asText(attached(p.WFRequestVariable)),
+        };
+        sent.push(request);
+        return world.respond?.(request) ?? { syncRunId: "1", rejected: [] };
+      }
+      case "getvalueforkey": return (attached(p.WFInput) as Record<string, unknown> | undefined)?.[p.WFDictionaryKey as string];
+      case "notification": return void notes.push(render(p.WFNotificationActionBody));
+      case "showresult": return void (shown = render(p.Text));
+      default: throw new Error(`Aktion fehlt im Nachbau: ${name}`);
+    }
+  }
+
+  /** Führt die Aktionen von `from` bis vor `to` aus. */
+  function block(from: number, to: number) {
+    for (let i = from; i < to; i++) {
+      const p = actions[i]!.WFWorkflowActionParameters;
+      const name = actions[i]!.WFWorkflowActionIdentifier.replace("is.workflow.actions.", "");
+      if (p.WFControlFlowMode === 0) {
+        const end = actions.findIndex((a, j) => j > i && a.WFWorkflowActionParameters.GroupingIdentifier === p.GroupingIdentifier);
+        if (name === "repeat.each") {
+          for (const item of list(attached(p.WFInput))) {
+            variables.set("Repeat Item", item);
+            block(i + 1, end);
+          }
+        } else {
+          const has = list(attached((p.WFInput as { Variable: unknown }).Variable)).length > 0;
+          if (has === (p.WFCondition === 100)) block(i + 1, end);
+        }
+        i = end;
+      } else {
+        const input = i === 0 && world.key !== undefined ? { ...p, WFTextActionText: world.key } : p;
+        results.set(p.UUID!, step(name, input));
+      }
+    }
+  }
+
+  let stopped = "";
+  try {
+    block(0, actions.length);
+  } catch (error) {
+    stopped = (error as Error).message;
+  }
+  return { sent, notes, shown, stopped };
+}
