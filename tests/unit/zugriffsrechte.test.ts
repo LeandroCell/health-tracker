@@ -65,6 +65,18 @@ test("es gibt keine Sichten, die Zugriffsregeln umgehen könnten", async () => {
   expect(rows).toEqual([]);
 });
 
+test("der Server hat nur die Rechte, die er braucht", async () => {
+  const { rows } = await db.query<{ table: string; rights: string }>(`
+    select table_name as table, string_agg(privilege_type, ' ' order by privilege_type) as rights
+    from information_schema.role_table_grants where table_schema = 'public' and grantee = 'service_role' group by table_name`);
+  expect(Object.fromEntries(rows.map(({ table, rights }) => [table, rights]))).toEqual({
+    daily_metrics: "INSERT SELECT UPDATE",
+    ingest_keys: "SELECT",
+    sleep_segments: "INSERT SELECT UPDATE",
+    sync_runs: "INSERT SELECT",
+  });
+});
+
 test("keine Funktion läuft mit den Rechten ihres Besitzers", async () => {
   const { rows } = await db.query("select proname from pg_proc where pronamespace = 'public'::regnamespace and prosecdef");
   expect(rows).toEqual([]);

@@ -1,3 +1,5 @@
+// Bricht den Build ab, falls diese Datei je in den Browser gelangen würde.
+import "server-only";
 import type { DailyMetric } from "./pruefen";
 
 /** Fehler mit selbst geschriebenem Text. Nur solche Texte dürfen ins Protokoll. */

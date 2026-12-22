@@ -20,8 +20,8 @@ Nicht die allgemeine Region „Europe“ nehmen: Dazu gehören auch London und Z
 
 In **beiden** Projekten: SQL Editor öffnen, den ganzen Inhalt von `supabase/migrations/20261222000000_empfang_stufe_0.sql` einfügen, „Run“.
 
-Der SQL Editor vermerkt das nicht in der Liste der Migrationen. Bevor wir in 1.2 auf `supabase db push` umsteigen, tragen wir es nach:
-`supabase migration repair --status applied 20261222000000`
+Der SQL Editor vermerkt das nicht in der Liste der Migrationen. Falls wir später auf `supabase db push` umsteigen, tragen wir vorher jede so ausgeführte Datei nach:
+`supabase migration repair --status applied 20261222000000 20261223000000`
 
 ## 3. Server verbinden
 
@@ -34,9 +34,11 @@ Unter Settings > API Keys einen **Secret Key** anlegen. Er umgeht alle Zugriffsr
 
 ## 4. Schlüssel für den Kurzbefehl
 
-Wer sendet, erzeugt seinen Schlüssel selbst:
+Wer sendet, erzeugt seinen Schlüssel selbst. Sobald es Konten gibt (1.3), immer mit der Kennung des eigenen Kontos aus Authentication > Users, sonst erscheinen die Werte in keinem Konto:
 
-`node supabase/neuer-schluessel.mjs`
+`node supabase/neuer-schluessel.mjs <Kennung des Kontos>`
+
+In Stufe 0 gibt es noch keine Konten, dort entfällt die Kennung.
 
 Der Schlüssel bleibt bei dieser Person. An Leandro geht nur die `insert`-Zeile, sie enthält die Prüfsumme und ist nicht geheim. Er führt sie im SQL Editor aus.
 
@@ -59,6 +61,8 @@ Erwartet: `200` und `"acceptedCount":4`. Beim zweiten Mal bleiben es vier Zeilen
 
 ## 6. Zugriffsrechte (1.2)
 
+**Vorher sichern**, falls in `health-echt` schon echte Werte liegen: im Table Editor `daily_metrics`, `sync_runs` und `ingest_keys` als CSV exportieren und außerhalb des Repos ablegen.
+
 Zuerst in `health-test`, danach in `health-echt`: SQL Editor öffnen, den ganzen Inhalt von `supabase/migrations/20261223000000_zugriffsrechte_stufe_1.sql` einfügen, „Run“. Bestehende Werte und Schlüssel bleiben unverändert, der Empfang läuft weiter.
 
 Kontrolle, erwartet werden drei Zeilen mit `SELECT` und `{authenticated}`:
@@ -69,10 +73,16 @@ select tablename, cmd, roles from pg_policies where schemaname = 'public' order 
 
 ## Nach Stufe 0
 
-**Nur einmal, sobald Stufe 0 bestanden ist.** Der Befehl löscht alle Werte ohne Rückfrage. Danach in `health-echt` nie wieder ausführen.
+Erst wenn Stufe 0 bestanden ist **und** beide Konten bestehen (1.3). Die Reihenfolge ist wichtig: Wer zuerst löscht, bekommt danach noch Werte unter der alten Person, die in keinem Konto erscheinen.
 
-Testdaten in beiden Projekten löschen: `truncate public.daily_metrics, public.sync_runs, public.sleep_segments;`
+1. Schlüssel aus Stufe 0 gehören zu einer frei erzeugten Person. Jeder bekommt die Kennung des richtigen Kontos (Authentication > Users), der Kurzbefehl bleibt gleich:
 
-Schlüssel aus Stufe 0 gehören zu einer frei erzeugten Person. Damit die Werte im richtigen Konto landen, bekommt der Schlüssel dessen Kennung (Authentication > Users). Der Kurzbefehl bleibt dabei gleich:
+   `update public.ingest_keys set person_id = '<Kennung des Kontos>' where key_hash = '…';`
 
-`update public.ingest_keys set person_id = '<Kennung des Kontos>' where key_hash = '…';`
+2. Kontrollieren. Jede Zeile muss die richtige E-Mail zeigen. Ist sie leer oder die des anderen, zuerst korrigieren:
+
+   `select left(k.key_hash, 8) as schluessel, k.revoked_at, u.email from public.ingest_keys k left join auth.users u on u.id = k.person_id;`
+
+3. Testdaten löschen. **Nur dieses eine Mal**, der Befehl löscht alle Werte ohne Rückfrage. Danach in `health-echt` nie wieder ausführen:
+
+   `truncate public.daily_metrics, public.sync_runs, public.sleep_segments;`
