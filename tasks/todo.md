@@ -4,7 +4,7 @@
 
 Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
 
-**Aktuell:** Stufe 0, 0.1 und 0.2 sind erledigt. Als Nächstes: 0.3 (Leandro), 0.4 (Justin) und 0.7 (beide).
+**Aktuell:** Stufe 0, 0.1, 0.2, 0.3 und 0.5 sind erledigt. Als Nächstes: 0.4 (Justin) und 0.7 (beide).
 
 ## Stufe 0: Techniktest
 
@@ -22,8 +22,8 @@ Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
 - [ ] **0.4 · Justin · Kurzbefehl nur lesen lassen.** Er zeigt Schritte, Ruhepuls, HRV und Schlaf auf dem iPhone an, ohne etwas zu senden. *Braucht: 0.1*
   - Beachten: Bei gesperrtem iPhone sind Health-Daten nicht lesbar. Beim Test muss es entsperrt sein.
   - Prüfen: Alle vier Werte erscheinen für gestern. Schritte zählen Handy und Uhr nicht doppelt.
-- [ ] **0.5 · Leandro · Empfang bauen.** Adresse nimmt erfundene Testwerte an und lehnt Anfragen ohne Schlüssel ab. *Braucht: 0.2, 0.3*
-  - Stand: Code, Tests und Tabellen fertig. Am 22.12.2026 lokal gegen `health-test` geprüft. Offen: Variablen in Vercel und ein Versuch online (`docs/supabase-einrichten.md`, Schritt 3).
+- [x] **0.5 · Leandro · Empfang bauen.** Adresse nimmt erfundene Testwerte an und lehnt Anfragen ohne Schlüssel ab. *Braucht: 0.2, 0.3*
+  - Erledigt am 22.12.2026: automatische Tests grün, lokal gegen `health-test` geprüft. Online mit erfundenen Werten: gültiger Schlüssel 200 mit vier Werten, ohne und mit falschem Schlüssel 401.
   - Prüfen: Automatische Tests mit den Dateien aus `contracts/fixtures`: gültig 200, ohne Schlüssel 401, falsche Form 422, unmöglicher Wert abgelehnt und gemeldet.
 - [ ] **0.6 · Justin · Kurzbefehl senden lassen.** Echte Werte kommen an, drei Tage lang mit Apple Health vergleichen. *Braucht: 0.4, 0.5*
   - Prüfen: Protokoll nach `docs/pruefprotokoll-0.6.md`, ausgefüllt außerhalb des Repos.
