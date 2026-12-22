@@ -17,10 +17,12 @@ Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
   - Bereits erledigt: öffentliches Repo in der Organisation Leosen03, beide sind Admin, Schutzregel für `main`, Schlüssel-Suche. Offen: Web-App, Vercel bei Justin.
   - Prüfen: Testseite öffnet auf beiden Handys. Ein Befehl führt alle Prüfungen aus und steht in `SPEC.md`.
 - [ ] **0.3 · Leandro · Datenbank anlegen.** Zwei Supabase-Projekte in der EU: eins zum Testen, eins für echte Daten. *Braucht: 0.1*
+  - Anleitung: `docs/supabase-einrichten.md`, Schritt 1.
   - Prüfen: Beide Projekte zeigen eine EU-Region, kein Bezahltarif aktiv, keine Zugangsdaten im Repo.
 - [ ] **0.4 · Justin · Kurzbefehl nur lesen lassen.** Er zeigt Schritte, Ruhepuls, HRV und Schlaf auf dem iPhone an, ohne etwas zu senden. *Braucht: 0.1*
   - Prüfen: Alle vier Werte erscheinen für gestern. Schritte zählen Handy und Uhr nicht doppelt.
 - [ ] **0.5 · Leandro · Empfang bauen.** Adresse nimmt erfundene Testwerte an und lehnt Anfragen ohne Schlüssel ab. *Braucht: 0.2, 0.3*
+  - Stand: Code und Tests fertig. Offen: Tabellen in Supabase, Variablen in Vercel, ein echter Versuch (`docs/supabase-einrichten.md`, Schritte 2 bis 5).
   - Prüfen: Automatische Tests mit den Dateien aus `contracts/fixtures`: gültig 200, ohne Schlüssel 401, falsche Form 422, unmöglicher Wert abgelehnt und gemeldet.
 - [ ] **0.6 · Justin · Kurzbefehl senden lassen.** Echte Werte kommen an, drei Tage lang mit Apple Health vergleichen. *Braucht: 0.4, 0.5*
   - Prüfen: Protokoll nach `docs/pruefprotokoll-0.6.md`, ausgefüllt außerhalb des Repos.

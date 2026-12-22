@@ -1,0 +1,55 @@
+# Supabase einrichten (Aufgaben 0.3 und 0.5)
+
+Für Leandro. Passwörter und Schlüssel gehören in den Passwortmanager, nie in dieses Repo, in einen Chat oder in ein Gespräch mit Claude.
+
+## 1. Zwei Projekte anlegen (0.3)
+
+Auf [supabase.com/dashboard](https://supabase.com/dashboard) anmelden und zweimal „New project“ wählen:
+
+| Einstellung | Testprojekt | Echte Daten |
+|---|---|---|
+| Name | `health-test` | `health-echt` |
+| Tarif | Free | Free |
+| Region | **Central EU (Frankfurt)** | **Central EU (Frankfurt)** |
+| Passwort der Datenbank | erzeugen lassen und speichern | ein anderes erzeugen und speichern |
+
+Nicht die allgemeine Region „Europe“ nehmen: Dazu gehören auch London und Zürich, also Orte außerhalb der EU. Die Region lässt sich später nicht ändern.
+
+## 2. Tabellen anlegen (0.5)
+
+In **beiden** Projekten: SQL Editor öffnen, den ganzen Inhalt von `supabase/migrations/20261222000000_empfang_stufe_0.sql` einfügen, „Run“.
+
+Der SQL Editor vermerkt das nicht in der Liste der Migrationen. Bevor wir in 1.2 auf `supabase db push` umsteigen, tragen wir es nach:
+`supabase migration repair --status applied 20261222000000`
+
+## 3. Server verbinden
+
+Unter Settings > API Keys einen **Secret Key** anlegen. Er umgeht alle Zugriffsregeln und darf nur auf den Server.
+
+- **Lokal:** `.env.example` nach `.env.local` kopieren, Werte des Testprojekts eintragen.
+- **Vercel (Justin):** `SUPABASE_URL` und `SUPABASE_SECRET_KEY` als geheime Variablen anlegen. „Preview“ bekommt das Testprojekt, „Production“ das Projekt mit echten Daten. Am besten zusammen an einem Rechner eintragen, statt Schlüssel zu verschicken. Danach neu veröffentlichen.
+
+## 4. Schlüssel für den Kurzbefehl
+
+Wer sendet, erzeugt seinen Schlüssel selbst:
+
+`node supabase/neuer-schluessel.mjs`
+
+Der Schlüssel bleibt bei dieser Person. An Leandro geht nur die `insert`-Zeile, sie enthält die Prüfsumme und ist nicht geheim. Er führt sie im SQL Editor aus.
+
+Sperren: `update public.ingest_keys set revoked_at = now() where key_hash = '…';`
+
+## 5. Ausprobieren
+
+Mit einem Schlüssel aus dem Testprojekt. In einem Fenster `npm run dev`, in einem zweiten (PowerShell):
+
+```powershell
+$key = Read-Host "Schlüssel"
+curl.exe -i -H "Authorization: Bearer $key" -H "Content-Type: application/json" --data-binary "@contracts/fixtures/ingest-request.json" http://localhost:3000/api/ingest
+```
+
+Erwartet: `200` und `"acceptedCount":4`. Beim zweiten Mal bleiben es vier Zeilen in `daily_metrics`. Mit falschem Schlüssel: `401`.
+
+## Nach Stufe 0
+
+Testdaten in beiden Projekten löschen: `truncate public.daily_metrics, public.sync_runs;`
