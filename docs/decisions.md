@@ -20,6 +20,7 @@
 | Tabellen kommen mit ihrer Stufe | Neu ist nur `sleep_segments` für 1.5. Für `hourly_metrics`, `workouts`, `entries` und `shares` fehlen noch genaue Angaben, sie zu raten hieße später umbauen | entschieden von Leandro, 22.12.2026 |
 | Anmeldung läuft nur auf dem Server | Die Cookies sind so für Skripte im Browser unsichtbar. Der Browser spricht nie direkt mit Supabase | entschieden von Leandro, 22.12.2026 |
 | Bibliotheken für die Anmeldung | `@supabase/supabase-js` und `@supabase/ssr` (beide MIT). Anmeldung selbst zu bauen wäre riskanter | entschieden von Leandro, 22.12.2026 |
+| Sicherung über die Data API | Eigenes Skript mit AES-256-GCM statt `pg_dump`. So braucht der PC weder PostgreSQL noch das Passwort der Datenbank | entschieden von Leandro, 22.12.2026 |
 | Garmin-Daten | Genutzt wird, was die Schnittstelle liefert. Der Rest gilt für Garmin als nicht verfügbar | entschieden, 22.12.2026 |
 | Quelle `manual` | Weight Tracker und eigene Trainings kommen von keiner Uhr | entschieden von Leandro, Justin bestätigt in 1.1 |
 | Quelle gehört zur Eindeutigkeit von `daily_metrics` | **Erweitert den Vorschlag.** Sonst überschreibt ein Wert den anderen, je nachdem, welcher später ankommt. Angezeigt wird von Hand vor Uhr. Wird der Handwert gelöscht, gilt wieder der Uhrwert | entschieden von Leandro, Justin bestätigt in 1.1 |

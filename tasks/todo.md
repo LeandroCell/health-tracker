@@ -61,6 +61,7 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Beachten: Drei Stufen (gut, normal, niedrig) im Vergleich zum eigenen Schnitt der letzten 30 Tage. Keine Punktzahl, sie würde mehr Genauigkeit vortäuschen.
   - Prüfen: Tests mit 13 und 14 Tagen, mit fehlendem Wert und ganz ohne Daten.
 - [ ] **1.9 · Leandro · Wöchentliche Sicherung.** Verschlüsselt auf Leandros PC. *Braucht: 1.2*
+  - Stand: Skript und Tests fertig. Offen: einrichten und einmal zurückspielen (`docs/sicherung.md`).
   - Prüfen: Einmal wirklich ins Testprojekt zurückgespielt, Anzahl der Datensätze stimmt. Danach dort wieder gelöscht.
 - [ ] **1.10 · Beide · Sieben Tage Probebetrieb.** Justin vergleicht täglich drei Werte, Leandro prüft mit Testdaten, bis die Uhr da ist. *Braucht: 1.7, 1.8, 1.9*
   - Prüfen: Sieben Tage in Folge vollständig, keine doppelten Datensätze.
