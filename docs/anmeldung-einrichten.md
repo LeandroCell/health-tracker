@@ -8,7 +8,7 @@ Im Dashboard unter Authentication > Sign In / Providers:
 
 - „Allow new users to sign up“: **aus**
 - „Allow anonymous sign-ins“: **aus**
-- Beim Anbieter „Email“ die Mindestlänge des Passworts auf **16** setzen
+- Beim Anbieter „Email“ die Mindestlänge des Passworts festlegen, empfohlen sind **16** Zeichen
 
 Die Code-App (TOTP) ist bei Supabase kostenlos und von Anfang an eingeschaltet.
 

@@ -16,8 +16,10 @@ if ($Befehl -eq "einrichten") {
     $passwort = Read-Host "Passwort der Sicherung, aus dem Passwortmanager" -AsSecureString
     $nochmal = Read-Host "Dasselbe Passwort noch einmal" -AsSecureString
     $gleich = [string]::Equals((ConvertTo-PlainText $passwort), (ConvertTo-PlainText $nochmal))
+    $lang = $passwort.Length -ge 16
     if (-not $gleich) { Write-Host "Die beiden Eingaben sind verschieden." -ForegroundColor Red }
-  } until ($gleich)
+    elseif (-not $lang) { Write-Host "Das Passwort braucht mindestens 16 Zeichen, ohne zweiten Faktor schützt nur seine Länge." -ForegroundColor Red }
+  } until ($gleich -and $lang)
   $neu = @{
     Url      = Read-Host "Adresse von health-echt (https://....supabase.co)"
     Key      = Read-Host "Secret Key von health-echt" -AsSecureString

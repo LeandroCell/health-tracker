@@ -44,10 +44,10 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 - [ ] **1.1 · Beide · Datenformat festlegen.** Namen, Einheiten und Tabellen gemeinsam durchgehen und beschließen. *Braucht: 0.6*
   - Prüfen: `contracts/` steht auf „beschlossen“, Justin hat C und D bestätigt, E ist entschieden.
 - [ ] **1.2 · Leandro · Tabellen und Zugriffsrechte.** Jeder kommt nur an eigene Daten. *Braucht: 1.1*
-  - Stand: vorgezogen, Migration und Tests fertig. Offen: in beiden Projekten ausführen (`docs/supabase-einrichten.md`, Schritt 6) und Abgleich mit 1.1.
+  - Stand: vorgezogen, Migration und Tests fertig. In beiden Projekten ausgeführt und dort geprüft. Offen: Abgleich mit 1.1.
   - Prüfen: Automatische Tests versuchen Lesen, Schreiben, Ändern und Löschen mit dem falschen Konto und ohne Anmeldung, für jede Tabelle.
 - [ ] **1.3 · Leandro · Anmeldung.** Zwei Konten mit Zwei-Faktor-Anmeldung, neue Registrierungen gesperrt. *Braucht: 1.2*
-  - Stand: vorgezogen, Code und Tests fertig. Offen: Einstellungen, Konten und Prüfung am echten Projekt (`docs/anmeldung-einrichten.md`).
+  - Stand: vorgezogen, Code und Tests fertig. Registrierung in beiden Projekten gesperrt und geprüft, Leandros Konto läuft online mit Code-App. Offen: Justins Konto und Anmeldung auf dem iPhone.
   - Prüfen: Registrierung schlägt auch direkt über die Schnittstelle fehl. Ohne zweiten Faktor sind keine Daten lesbar.
 - [ ] **1.4 · Justin · App-Gerüst.** Navigation, hell und dunkel, gemeinsame Bausteine, Symbol auf dem Home-Bildschirm. *Braucht: 0.7*
   - Prüfen: Alle fünf Bereiche auf iPhone und PC erreichbar, auch per Tastatur und mit großer Schrift.
@@ -62,7 +62,7 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Beachten: Drei Stufen (gut, normal, niedrig) im Vergleich zum eigenen Schnitt der letzten 30 Tage. Keine Punktzahl, sie würde mehr Genauigkeit vortäuschen.
   - Prüfen: Tests mit 13 und 14 Tagen, mit fehlendem Wert und ganz ohne Daten.
 - [ ] **1.9 · Leandro · Wöchentliche Sicherung.** Verschlüsselt auf Leandros PC. *Braucht: 1.2*
-  - Stand: Skript und Tests fertig. Offen: einrichten und einmal zurückspielen (`docs/sicherung.md`).
+  - Stand: Skript und Tests fertig. Läuft auf Leandros PC jeden Sonntag. Offen: einmal zurückspielen, sobald es Werte gibt (`docs/sicherung.md`).
   - Prüfen: Einmal wirklich ins Testprojekt zurückgespielt, Anzahl der Datensätze stimmt. Danach dort wieder gelöscht.
 - [ ] **1.10 · Beide · Sieben Tage Probebetrieb.** Justin vergleicht täglich drei Werte, Leandro prüft mit Testdaten, bis die Uhr da ist. *Braucht: 1.7, 1.8, 1.9*
   - Prüfen: Sieben Tage in Folge vollständig, keine doppelten Datensätze.
