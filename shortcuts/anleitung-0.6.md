@@ -2,7 +2,7 @@
 
 Der Kurzbefehl schickt Schritte, Ruhepuls, HRV und Schlaf von gestern an unsere Datenbank. Einmal eingerichtet, läuft er von selbst.
 
-**Status:** Mit erfundenen Werten getestet, noch nicht auf dem iPhone.
+**Status:** Läuft auf dem iPhone ohne Fehlermeldung und startet automatisch. Der Vergleich mit der Datenbank steht noch aus.
 
 **Der Schlüssel ist geheim.** Er gehört in den Passwortmanager und in den Kurzbefehl, nie ins Repo, in einen Chat oder in ein Gespräch mit Claude. Den Kurzbefehl danach nicht mehr teilen, denn der Schlüssel steht darin.
 
@@ -37,10 +37,16 @@ Die `insert`-Zeile im Projekt `health-echt` im SQL Editor ausführen.
 
 ## 4. Automatisch starten (Justin, am iPhone)
 
-1. Kurzbefehle > Automation > **+** > **App**.
-2. Eine oder mehrere Apps wählen, die man täglich öffnet, dazu **Wird geöffnet**.
-3. **Sofort ausführen** wählen, den Hinweis beim Ausführen ausschalten.
-4. **Health senden** auswählen und sichern.
+**Ab iOS 27** steckt der Auslöser im Kurzbefehl selbst:
+
+1. Den Kurzbefehl gedrückt halten und **Bearbeiten** wählen. Erscheint ein Feld zum Beschreiben, oben rechts noch einmal auf **Bearbeiten** tippen.
+2. Den Auslöser **App** hinzufügen, eine täglich genutzte App wählen, dazu **Wird geöffnet**.
+3. Über den kleinen Pfeil neben dem Auslöser prüfen, dass die Automation an ist.
+4. Zum Testen dort die Benachrichtigung einschalten und die App öffnen. Danach wieder ausschalten.
+
+In dieser Ansicht steht der Schlüssel im Klartext, also keinen Screenshot davon machen.
+
+**Bis iOS 26:** Kurzbefehle > Automation > **+** > **App**, dann **Wird geöffnet**, **Sofort ausführen** und den Kurzbefehl wählen.
 
 Die App muss man selbst öffnen, dann ist das iPhone entsperrt. Bei gesperrtem iPhone sind Health-Daten nicht lesbar. Mehrmals senden schadet nicht: Der neue Wert ersetzt den alten.
 
