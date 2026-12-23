@@ -238,6 +238,15 @@
 }
 
 @container (max-width: 7rem) {
+  /* Neben den Werten passen keine drei Beschriftungen mehr: Nur die erste und die letzte bleiben. */
+  .timeAxis span:not(:first-child) {
+    display: none;
+  }
+
+  .timeAxis span:last-child {
+    display: inline;
+  }
+
   .value {
     min-height: 3.9em;
   }

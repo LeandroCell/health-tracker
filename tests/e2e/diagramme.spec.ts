@@ -235,19 +235,20 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-for (const view of ["tag", "woche", "monat", "jahr"]) {
-  test(`schmales Handy mit doppelter Schrift: ${view}`, async ({ page }) => {
+for (const [view, day] of [["tag", "2026-01-13"], ["woche", "2026-01-13"], ["monat", "2026-01-13"], ["monat", "2026-02-10"], ["jahr", "2026-01-13"]]) {
+  test(`schmales Handy mit doppelter Schrift: ${view} ${day}`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.goto(`/diagramme?ansicht=${view}&tag=2026-01-13`);
-    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    await page.goto(`/diagramme?ansicht=${view}&tag=${day}`);
+    // Eine breite Schrift: Welche ein Gerät mitbringt, wissen wir nicht.
+    await page.addStyleTag({ content: "html { font-size: 200% !important; } body { font-family: Verdana, 'DejaVu Sans', sans-serif !important; }" });
     for (const summary of await page.getByText("Als Tabelle").all()) await summary.click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-    // Beschriftungen einer Achse dürfen sich nicht überlagern.
-    const overlaps = await page.getByRole("main").evaluate((main) => [...main.querySelectorAll("[data-testid=zeitachse]")].flatMap((axis) => {
+    // Zwischen den Beschriftungen einer Achse bleibt sichtbar Abstand, und es sind immer mindestens zwei.
+    const crowded = await page.getByRole("main").evaluate((main) => [...main.querySelectorAll("[data-testid=zeitachse]")].flatMap((axis) => {
       const boxes = [...axis.children].map((child) => child.getBoundingClientRect()).filter(({ width }) => width > 0);
-      return boxes.slice(1).filter((box, index) => box.left < boxes[index]!.right);
+      return boxes.length < 2 ? ["zu wenige"] : boxes.slice(1).filter((box, index) => box.left < boxes[index]!.right + 4).map(() => "zu eng");
     }).length);
-    expect(overlaps).toBe(0);
+    expect(crowded).toBe(0);
   });
 }
 
