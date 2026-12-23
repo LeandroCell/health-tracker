@@ -81,7 +81,8 @@ for (const path of ["/", "/gibt-es-nicht"]) {
 test("beim Zurückkehren in die App erscheint der neue Stand", async ({ page, request }) => {
   await signIn(page);
   const key = await createKey(page);
-  await page.goto("/");
+  // Erst wenn alles geladen ist, hört die Seite auf das Zurückkehren.
+  await page.goto("/", { waitUntil: "networkidle" });
   await expect(page.getByText("Noch nichts angekommen")).toBeVisible();
   await send(request, key);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
@@ -91,7 +92,8 @@ test("beim Zurückkehren in die App erscheint der neue Stand", async ({ page, re
 test("beim Zurückkehren ohne Verbindung bleibt der letzte Stand stehen", async ({ page, request }) => {
   await signIn(page);
   const key = await createKey(page);
-  await page.goto("/");
+  // Erst wenn alles geladen ist, hört die Seite auf das Zurückkehren.
+  await page.goto("/", { waitUntil: "networkidle" });
   await expect(page.getByText("Noch nichts angekommen")).toBeVisible();
   // Direkt nach dem Aufwecken meldet das iPhone schon „online“, obwohl noch nichts durchkommt.
   await page.route("**/*", (route) => route.abort());

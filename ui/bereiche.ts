@@ -68,7 +68,7 @@ export const areas: Area[] = [
         points: ["Serien, die zeigen, wie lange du dranbleibst", "Ziele für die Woche", "Meilensteine"],
       },
       {
-        slug: "atemuebung", name: "Atemübung", short: "Timer für ruhige Minuten", icon: "wind", color: "#1b7d92", stage: 3, source: "Timer in der App",
+        slug: "atemuebung", name: "Atemübung", short: "Timer für ruhige Minuten", icon: "wind", color: "#1b7d92", stage: 3, source: "Timer in der App", href: "/eintragen/atemuebung",
         points: ["Timer für Atemübung und Meditation", "Das Ergebnis landet im Tagebuch"],
       },
       {

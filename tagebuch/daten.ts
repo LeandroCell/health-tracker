@@ -3,7 +3,7 @@ import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
 import type { Entry, Field } from "./eintrag";
 
-const COLUMNS = "id, occurred_at, time_zone, mood, energy, stress, caffeine_mg, alcohol_drinks, note, custom";
+const COLUMNS = "id, occurred_at, time_zone, mood, energy, stress, caffeine_mg, alcohol_drinks, breathing_minutes, meditation_minutes, note, custom";
 
 /** Eigene Felder, auch entfernte. Welche Zeilen das sind, entscheidet überall hier die Datenbank anhand der Anmeldung. */
 export async function getFields(): Promise<Field[]> {
