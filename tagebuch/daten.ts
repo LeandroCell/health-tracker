@@ -13,10 +13,15 @@ export async function getFields(): Promise<Field[]> {
   return data.map(({ id, name, type, archived_at }) => ({ id, name, type, archived: archived_at !== null }));
 }
 
-/** Die neuesten Einträge zuerst. */
-export async function getEntries(limit: number): Promise<Entry[]> {
+export const PAGE = 20;
+
+/** Die neuesten Einträge zuerst, dazu einer mehr als auf eine Seite passt. Daran ist zu sehen, ob es noch ältere gibt. */
+export async function getEntries(page: number): Promise<Entry[]> {
   const supabase = await getAuthClient();
-  const { data, error } = await answerInTime(Promise.resolve(supabase.from("entries").select(COLUMNS).order("occurred_at", { ascending: false }).limit(limit)));
+  const start = (page - 1) * PAGE;
+  // Die Kennung entscheidet bei gleicher Uhrzeit, sonst könnte ein Eintrag zwischen zwei Seiten verschwinden.
+  const query = supabase.from("entries").select(COLUMNS).order("occurred_at", { ascending: false }).order("id", { ascending: false }).range(start, start + PAGE);
+  const { data, error } = await answerInTime(Promise.resolve(query));
   if (error) throw new Error(`Einträge nicht lesbar: ${error.code}`);
   return data;
 }

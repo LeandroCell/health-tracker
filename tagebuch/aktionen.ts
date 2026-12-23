@@ -74,9 +74,12 @@ export async function addField(input: Pick<Field, "id" | "name" | "type">): Prom
     const parsed = parseField(input);
     if ("error" in parsed) return parsed;
     const active = (await getFields()).filter(({ archived }) => !archived);
-    if (active.some(({ id }) => id === parsed.field.id)) {
+    const known = active.find(({ id }) => id === parsed.field.id);
+    if (known) {
+      // Die Antwort auf den ersten Versuch ging verloren. Seitdem kann sich die Eingabe geändert haben.
       refresh();
-      return { done: true };
+      const same = known.name === parsed.field.name && known.type === parsed.field.type;
+      return same ? { done: true } : { error: `„${known.name}“ wurde schon angelegt. Soll das neue Feld dazukommen, tippe noch einmal auf „Feld anlegen“.` };
     }
     if (active.length >= MAX_FIELDS) return { error: `Mehr als ${MAX_FIELDS} eigene Felder gehen nicht. Entferne zuerst eines.` };
     if (active.some(({ name }) => name.toLowerCase() === parsed.field.name.toLowerCase())) return { error: "Ein Feld mit diesem Namen gibt es schon." };

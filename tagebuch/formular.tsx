@@ -1,16 +1,16 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Problem, SubmitButton } from "../konto/formulare";
 import konto from "../konto/konto.module.css";
 import { changeEntry, createEntry, deleteEntry } from "./aktionen";
-import { type Draft, type Entry, type Field, MAX_NOTE, scales } from "./eintrag";
+import { type Draft, type Entry, type Field, scales } from "./eintrag";
 import styles from "./tagebuch.module.css";
 import { WhenReady } from "./bereit";
 import { localTime } from "./zeit";
 
-const OFFLINE = "Keine Verbindung. Deine Eingaben stehen noch hier, versuch es gleich noch einmal.";
+const OFFLINE = "Keine Verbindung. Deine Eingaben stehen noch hier, versuch es gleich noch einmal. Hilft das nicht, lade die Seite neu.";
 
 /** Richtwerte der EU-Behörde für Lebensmittelsicherheit (EFSA, 2015) für übliche Portionen. */
 const drinks = [["Kaffee", 90], ["Espresso", 80], ["Schwarztee", 50], ["Cola", 40], ["Energydrink", 80]] as const;
@@ -37,11 +37,12 @@ function filled(entry: Entry): Form {
   };
 }
 
+/** Angefangener Eintrag, solange die App offen ist. Er steht nur im Arbeitsspeicher des Browsers und gilt nur für dieses Konto. */
+let unfinished: { owner: string; form: Form } | undefined;
+
 /** Neuer Eintrag, oder mit `entry` ein vorhandener zum Ändern. */
-export function EntryForm({ fields, entry }: { fields: Field[]; entry?: Entry }) {
-  const [form, setForm] = useState(() => (entry ? filled(entry) : empty()));
-  const change = (values: Partial<Form>) => setForm((current) => ({ ...current, ...values }));
-  const setCustom = (id: string, value: string | boolean) => setForm((current) => ({ ...current, custom: { ...current.custom, [id]: value } }));
+export function EntryForm({ fields, owner, entry }: { fields: Field[]; owner: string; entry?: Entry }) {
+  const [form, setForm] = useState(() => (entry ? filled(entry) : unfinished?.owner === owner ? unfinished.form : empty()));
   const shown = fields.filter(({ id, archived }) => !archived || (entry && id in entry.custom));
 
   const [state, save, pending] = useActionState(async (): Promise<State> => {
@@ -50,8 +51,7 @@ export function EntryForm({ fields, entry }: { fields: Field[]; entry?: Entry })
       const draft = { ...form, before: entry?.occurred_at ?? null, timeZone };
       const result = await (entry ? changeEntry(draft) : createEntry(draft));
       if ("error" in result) return result;
-      // Wer beim Speichern weitertippt, behält seine Eingaben. Das nächste Speichern ergänzt dann denselben Eintrag.
-      setForm((current) => (current === form ? empty() : current));
+      setForm(empty());
       return { saved: true };
     } catch (error) {
       unstable_rethrow(error); // Weiterleitungen sind für Next.js auch Fehler.
@@ -59,8 +59,19 @@ export function EntryForm({ fields, entry }: { fields: Field[]; entry?: Entry })
     }
   }, {});
 
+  // Effekte laufen nur im Browser. Auf dem Server gehörte diese Variable allen gemeinsam.
+  useEffect(() => {
+    if (!entry) unfinished = { owner, form };
+  }, [entry, owner, form]);
+
+  // Während des Speicherns ändert sich nichts, sonst ginge das später Getippte verloren. „disabled“ nähme der Tastatur die Stelle.
+  const edit = (update: (current: Form) => Form) => {
+    if (!pending) setForm(update);
+  };
+  const change = (values: Partial<Form>) => edit((current) => ({ ...current, ...values }));
+  const setCustom = (id: string, value: string | boolean) => edit((current) => ({ ...current, custom: { ...current.custom, [id]: value } }));
   const addCaffeine = (amount: number) =>
-    setForm((current) => {
+    edit((current) => {
       const before = current.caffeine.trim();
       return /^\d*$/.test(before) ? { ...current, caffeine: String(Number(before) + amount) } : current;
     });
@@ -83,7 +94,7 @@ export function EntryForm({ fields, entry }: { fields: Field[]; entry?: Entry })
 
         <div>
           <label htmlFor="caffeine">Koffein in mg</label>
-          <input id="caffeine" inputMode="numeric" autoComplete="off" value={form.caffeine} onChange={(event) => change({ caffeine: event.target.value })} />
+          <input id="caffeine" inputMode="numeric" autoComplete="off" readOnly={pending} value={form.caffeine} onChange={(event) => change({ caffeine: event.target.value })} />
           <div className={styles.quick} role="group" aria-label="Koffein dazurechnen, ungefähre Werte">
             {drinks.map(([name, amount]) => (
               <button key={name} type="button" className={konto.secondary} onClick={() => addCaffeine(amount)}>{name} +{amount}</button>
@@ -93,14 +104,14 @@ export function EntryForm({ fields, entry }: { fields: Field[]; entry?: Entry })
 
         <div>
           <label htmlFor="alcohol">Alkohol in Gläsern</label>
-          <input id="alcohol" inputMode="decimal" autoComplete="off" value={form.alcohol} onChange={(event) => change({ alcohol: event.target.value })} />
+          <input id="alcohol" inputMode="decimal" autoComplete="off" readOnly={pending} value={form.alcohol} onChange={(event) => change({ alcohol: event.target.value })} />
         </div>
 
         {shown.map(({ id, name, type }) =>
           type === "number" ? (
             <div key={id}>
               <label htmlFor={id}>{name}</label>
-              <input id={id} inputMode="decimal" autoComplete="off" value={String(form.custom[id] ?? "")} onChange={(event) => setCustom(id, event.target.value)} />
+              <input id={id} inputMode="decimal" autoComplete="off" readOnly={pending} value={String(form.custom[id] ?? "")} onChange={(event) => setCustom(id, event.target.value)} />
             </div>
           ) : (
             <div key={id} role="group" aria-labelledby={id}>
@@ -116,14 +127,14 @@ export function EntryForm({ fields, entry }: { fields: Field[]; entry?: Entry })
 
         <div>
           <label htmlFor="note">Notiz</label>
-          <textarea id="note" rows={3} maxLength={MAX_NOTE} value={form.note} onChange={(event) => change({ note: event.target.value })} />
+          <textarea id="note" rows={3} readOnly={pending} value={form.note} onChange={(event) => change({ note: event.target.value })} />
         </div>
 
         <div>
           {form.local === null ? <p className={styles.name}>Zeitpunkt <span className={styles.word}>jetzt</span></p> : (
             <>
               <label htmlFor="time">Zeitpunkt</label>
-              <input id="time" type="datetime-local" value={form.local} onChange={(event) => change({ local: event.target.value })} />
+              <input id="time" type="datetime-local" readOnly={pending} value={form.local} onChange={(event) => change({ local: event.target.value })} />
             </>
           )}
           {!entry && (

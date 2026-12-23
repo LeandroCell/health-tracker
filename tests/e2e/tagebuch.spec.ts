@@ -179,7 +179,7 @@ test("eigene Felder anlegen, benutzen und entfernen: alte Einträge behalten den
   await page.getByRole("link", { name: "Eigene Felder" }).click();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Sauna entfernen" }).click();
-  await expect(page.getByText("„Sauna“ ist entfernt.")).toBeVisible();
+  await expect(page.getByText("„Sauna“ ist entfernt.")).toBeFocused();
   await page.getByRole("link", { name: "Zurück zum Tagebuch" }).click();
   await expect(page.getByRole("group", { name: "Sauna" })).toBeHidden();
   await expect(entries(page)).toContainText("Sauna nein");
@@ -217,16 +217,113 @@ test.describe("auf Reisen", () => {
   });
 });
 
-test("ältere Einträge lassen sich nachladen", async ({ page }) => {
+test("während des Speicherns ändert sich nichts, danach entsteht ein neuer Eintrag", async ({ page }) => {
+  await openDiary(page);
+  let answer = () => {};
+  const waiting = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/tagebuch", async (route) => {
+    if (route.request().method() === "POST") await waiting;
+    await route.continue();
+  });
+  await page.getByLabel("Notiz").fill("Erster Eintrag");
+  await save(page).click();
+  await expect(save(page)).toHaveAttribute("aria-disabled", "true");
+  await page.getByLabel("Notiz").focus();
+  await page.keyboard.type(" und mehr");
+  await choice(page, "Stimmung", "4, gut").click();
+  await page.getByRole("button", { name: "Kaffee +90" }).click();
+  await expect(page.getByLabel("Notiz")).toHaveValue("Erster Eintrag");
+  answer();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await expect(page.getByLabel("Notiz")).toHaveValue("");
+  await expect(page.getByLabel("Koffein in mg")).toHaveValue("");
+  await writeNote(page, "Zweiter Eintrag");
+  await expect(entries(page)).toHaveCount(2);
+});
+
+test("wer während des Speicherns die Seite verlässt, findet danach keinen alten Entwurf", async ({ page }) => {
+  await openDiary(page);
+  let answer = () => {};
+  const waiting = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/tagebuch", async (route) => {
+    if (route.request().method() === "POST") await waiting;
+    await route.continue();
+  });
+  await page.getByLabel("Notiz").fill("Erster Eintrag");
+  await save(page).click();
+  await page.getByRole("link", { name: "Eigene Felder" }).click();
+  answer();
+  await expect(page.getByRole("heading", { level: 1, name: "Eigene Felder" })).toBeVisible();
+  await page.getByRole("link", { name: "Zurück zum Tagebuch" }).click();
+  await expect(entries(page)).toHaveCount(1);
+  await expect(page.getByLabel("Notiz")).toHaveValue("");
+});
+
+test("eine zu lange Notiz wird erklärt und nicht abgeschnitten", async ({ page }) => {
+  await openDiary(page);
+  await page.getByLabel("Notiz").fill("x".repeat(2001));
+  await save(page).click();
+  await expect(problem(page)).toContainText("Die Notiz ist zu lang");
+  await expect(page.getByLabel("Notiz")).toHaveValue("x".repeat(2001));
+});
+
+test("ein Entwurf übersteht den Weg zu den eigenen Feldern, aber nicht den Wechsel des Kontos", async ({ page }) => {
+  await openDiary(page);
+  await page.getByLabel("Notiz").fill("Entwurf");
+  await page.getByRole("link", { name: "Eigene Felder" }).click();
+  await addField(page, "Sauna", "Ja oder Nein");
+  await page.getByRole("link", { name: "Zurück zum Tagebuch" }).click();
+  await expect(page.getByLabel("Notiz")).toHaveValue("Entwurf");
+  await expect(page.getByRole("group", { name: "Sauna" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Zum Konto" }).click();
+  await page.getByRole("button", { name: "Abmelden" }).click();
+  await expect(page).toHaveURL("/anmelden");
+  // Ohne die Seite neu zu laden, denn das würde den Arbeitsspeicher ohnehin leeren.
+  await page.getByLabel("E-Mail").fill(`anderes-${crypto.randomUUID()}@example.test`);
+  await page.getByLabel("Passwort").fill("richtiges-passwort");
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+  await page.getByRole("link", { name: "Zum Tagebuch" }).click();
+  await expect(page.getByLabel("Notiz")).toBeEnabled();
+  await expect(page.getByLabel("Notiz")).toHaveValue("");
+});
+
+test("geht beim Anlegen eines Feldes die Antwort verloren, stimmt die Meldung trotzdem", async ({ page }) => {
+  await openDiary(page);
+  await page.getByRole("link", { name: "Eigene Felder" }).click();
+  await page.route("**/tagebuch/felder", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
+  await page.getByLabel("Name").fill("Sauna");
+  await page.getByRole("button", { name: "Feld anlegen" }).click();
+  await expect(problem(page)).toContainText("Keine Verbindung");
+  await page.unroute("**/tagebuch/felder");
+  await page.getByLabel("Name").fill("Kalte Dusche");
+  await page.getByRole("button", { name: "Feld anlegen" }).click();
+  await expect(problem(page)).toContainText("„Sauna“ wurde schon angelegt");
+  await page.getByRole("button", { name: "Feld anlegen" }).click();
+  await expect(page.getByText("„Kalte Dusche“ ist angelegt.")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Eigene Felder" }).getByRole("listitem")).toHaveCount(2);
+});
+
+test("ältere Einträge stehen auf der nächsten Seite", async ({ page }) => {
   test.slow();
   await openDiary(page);
   for (let count = 1; count <= 21; count++) await writeNote(page, `Eintrag Nummer ${count}.`);
   await page.reload();
   await expect(entries(page)).toHaveCount(20);
   await expect(entries(page).first()).toContainText("Nummer 21.");
-  await page.getByRole("link", { name: "Ältere anzeigen" }).click();
-  await expect(entries(page)).toHaveCount(21);
-  await expect(page.getByRole("link", { name: "Ältere anzeigen" })).toBeHidden();
+  const older = page.getByRole("link", { name: "Ältere" });
+  await older.focus();
+  await page.keyboard.press("Enter");
+  await expect(entries(page)).toHaveCount(1);
+  await expect(entries(page)).toContainText("Nummer 1.");
+  await expect(older).toHaveAttribute("aria-disabled", "true");
+  await expect(older).toBeFocused();
+  await page.getByRole("link", { name: "Neuere" }).click();
+  await expect(entries(page)).toHaveCount(20);
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

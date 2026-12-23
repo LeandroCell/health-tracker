@@ -21,7 +21,7 @@ Nicht die allgemeine Region „Europe“ nehmen: Dazu gehören auch London und Z
 In **beiden** Projekten: SQL Editor öffnen, den ganzen Inhalt von `supabase/migrations/20261222000000_empfang_stufe_0.sql` einfügen, „Run“.
 
 Der SQL Editor vermerkt das nicht in der Liste der Migrationen. Falls wir später auf `supabase db push` umsteigen, tragen wir vorher jede so ausgeführte Datei nach:
-`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000`
+`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000 20261227000000`
 
 ## 3. Server verbinden
 

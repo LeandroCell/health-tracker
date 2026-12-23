@@ -76,6 +76,8 @@ function instantOf({ local, before, timeZone }: Partial<Draft>, now: Date) {
   if (local === null) return now;
   const old = typeof before === "string" ? new Date(before) : null;
   if (old && !Number.isNaN(old.getTime()) && localTime(old, timeZone) === local) return old;
+  // Wer „26“ als Jahr tippt, schickt das Jahr 0026. Damit kann die Umrechnung nichts anfangen.
+  if (typeof local === "string" && /^[01]\d{3}-/.test(local)) throw new Invalid("Der Zeitpunkt liegt zu weit zurück.");
   const instant = typeof local === "string" ? toInstant(local, timeZone) : null;
   if (!instant) throw new Invalid("Gib Datum und Uhrzeit vollständig ein.");
   // Fünf Minuten Spielraum, falls die Uhr des Geräts etwas vorgeht.

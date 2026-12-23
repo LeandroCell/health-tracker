@@ -23,3 +23,17 @@ export function EntryList({ entries, fields }: { entries: Entry[]; fields: Field
     </ul>
   );
 }
+
+/** Am Ende bleibt der Link stehen und führt zur selben Seite. Verschwände er, ginge der Tastatur die Stelle verloren. */
+export function EntryPages({ page, more }: { page: number; more: boolean }) {
+  if (page === 1 && !more) return null;
+  const link = (name: string, target: number, possible: boolean) => (
+    <Link className={styles.edit} href={`/tagebuch?seite=${possible ? target : page}#eintraege`} aria-disabled={possible ? undefined : true}>{name}</Link>
+  );
+  return (
+    <nav className={styles.pages} aria-label="Weitere Einträge">
+      {link("Neuere", page - 1, page > 1)}
+      {link("Ältere", page + 1, more)}
+    </nav>
+  );
+}

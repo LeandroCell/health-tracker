@@ -47,6 +47,7 @@ test.each([
   ["Zukunft", { mood: 3, local: "2026-01-15T08:20" }, "Zukunft"],
   ["leeres Datum", { mood: 3, local: "" }, "vollständig"],
   ["Datum, das es nicht gibt", { mood: 3, local: "2025-02-30T08:00" }, "vollständig"],
+  ["zweistelliges Jahr", { mood: 3, local: "0026-01-15T08:00" }, "zu weit zurück"],
   ["zu lange her", { mood: 3, local: "1999-01-01T08:00" }, "zu weit zurück"],
 ])("abgelehnt: %s", (_, change, message) => {
   expect(parse(change)).toEqual({ error: expect.stringContaining(message) });
@@ -58,6 +59,11 @@ test.each([[null], ["x"], [[]], [{ id: ID, custom: [1], mood: 3, local: null, ti
 
 test("zweitausend Zeichen zählen wie in der Datenbank, auch bei Emojis", () => {
   expect(parse({ note: "😀".repeat(2000) })).toHaveProperty("entry");
+});
+
+test("eine Uhr, die wenige Minuten vorgeht, stört nicht", () => {
+  expect(parse({ mood: 3, local: "2026-01-15T08:09" })).toHaveProperty("entry");
+  expect(parse({ mood: 3, local: "2026-01-15T08:11" })).toHaveProperty("error");
 });
 
 test("eine geänderte Uhrzeit gilt in der Zeitzone des Eintrags", () => {

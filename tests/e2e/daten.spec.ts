@@ -28,6 +28,12 @@ test("Herunterladen liefert alle eigenen Werte und nichts vom anderen", async ({
   await other.context().close();
 });
 
+test("die Seite zum Löschen nennt auch das Tagebuch", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("link", { name: "Alle Daten löschen" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Tagebuch" })).toBeVisible();
+});
+
 test("der Download wird nirgends zwischengespeichert und braucht eine Anmeldung", async ({ page, request }) => {
   await signIn(page);
   expect((await page.request.get("/konto/export")).headers()["cache-control"]).toContain("no-store");
