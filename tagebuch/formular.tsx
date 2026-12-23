@@ -1,0 +1,167 @@
+"use client";
+
+import { unstable_rethrow } from "next/navigation";
+import { useActionState, useState } from "react";
+import { Problem, SubmitButton } from "../konto/formulare";
+import konto from "../konto/konto.module.css";
+import { changeEntry, createEntry, deleteEntry } from "./aktionen";
+import { type Draft, type Entry, type Field, MAX_NOTE, scales } from "./eintrag";
+import styles from "./tagebuch.module.css";
+import { WhenReady } from "./bereit";
+import { localTime } from "./zeit";
+
+const OFFLINE = "Keine Verbindung. Deine Eingaben stehen noch hier, versuch es gleich noch einmal.";
+
+/** Richtwerte der EU-Behörde für Lebensmittelsicherheit (EFSA, 2015) für übliche Portionen. */
+const drinks = [["Kaffee", 90], ["Espresso", 80], ["Schwarztee", 50], ["Cola", 40], ["Energydrink", 80]] as const;
+
+type State = { error?: string; saved?: boolean };
+type Form = Omit<Draft, "before" | "timeZone">;
+
+/** Die Kennung entsteht hier und bleibt bis zum Erfolg gleich. So legt ein zweiter Versuch nichts doppelt an. */
+const empty = (): Form => ({ id: crypto.randomUUID(), local: null, mood: null, energy: null, stress: null, caffeine: "", alcohol: "", note: "", custom: {} });
+
+const typed = (value: number | null) => (value === null ? "" : String(value).replace(".", ","));
+
+function filled(entry: Entry): Form {
+  return {
+    id: entry.id,
+    local: localTime(new Date(entry.occurred_at), entry.time_zone),
+    mood: entry.mood,
+    energy: entry.energy,
+    stress: entry.stress,
+    caffeine: typed(entry.caffeine_mg),
+    alcohol: typed(entry.alcohol_drinks),
+    note: entry.note ?? "",
+    custom: Object.fromEntries(Object.entries(entry.custom).map(([id, value]) => [id, typeof value === "number" ? typed(value) : value])),
+  };
+}
+
+/** Neuer Eintrag, oder mit `entry` ein vorhandener zum Ändern. */
+export function EntryForm({ fields, entry }: { fields: Field[]; entry?: Entry }) {
+  const [form, setForm] = useState(() => (entry ? filled(entry) : empty()));
+  const change = (values: Partial<Form>) => setForm((current) => ({ ...current, ...values }));
+  const setCustom = (id: string, value: string | boolean) => setForm((current) => ({ ...current, custom: { ...current.custom, [id]: value } }));
+  const shown = fields.filter(({ id, archived }) => !archived || (entry && id in entry.custom));
+
+  const [state, save, pending] = useActionState(async (): Promise<State> => {
+    const timeZone = entry?.time_zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    try {
+      const draft = { ...form, before: entry?.occurred_at ?? null, timeZone };
+      const result = await (entry ? changeEntry(draft) : createEntry(draft));
+      if ("error" in result) return result;
+      // Wer beim Speichern weitertippt, behält seine Eingaben. Das nächste Speichern ergänzt dann denselben Eintrag.
+      setForm((current) => (current === form ? empty() : current));
+      return { saved: true };
+    } catch (error) {
+      unstable_rethrow(error); // Weiterleitungen sind für Next.js auch Fehler.
+      return { error: OFFLINE };
+    }
+  }, {});
+
+  const addCaffeine = (amount: number) =>
+    setForm((current) => {
+      const before = current.caffeine.trim();
+      return /^\d*$/.test(before) ? { ...current, caffeine: String(Number(before) + amount) } : current;
+    });
+
+  return (
+    <form className={`${konto.form} ${styles.form}`} action={save} noValidate>
+      <WhenReady>
+        {scales.map(({ key, name, words }) => (
+          <div key={key} role="group" aria-labelledby={`${key}-name`}>
+            <p className={styles.name} id={`${key}-name`}>
+              {name} <span className={styles.word}>{form[key] ? words[form[key] - 1] : `1 ${words[0]}, 5 ${words[4]}`}</span>
+            </p>
+            <div className={styles.scale}>
+              {words.map((word, index) => (
+                <Choice key={word} chosen={form[key] === index + 1} label={`${index + 1}, ${word}`} onChoose={(chosen) => change({ [key]: chosen ? index + 1 : null })}>{index + 1}</Choice>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        <div>
+          <label htmlFor="caffeine">Koffein in mg</label>
+          <input id="caffeine" inputMode="numeric" autoComplete="off" value={form.caffeine} onChange={(event) => change({ caffeine: event.target.value })} />
+          <div className={styles.quick} role="group" aria-label="Koffein dazurechnen, ungefähre Werte">
+            {drinks.map(([name, amount]) => (
+              <button key={name} type="button" className={konto.secondary} onClick={() => addCaffeine(amount)}>{name} +{amount}</button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="alcohol">Alkohol in Gläsern</label>
+          <input id="alcohol" inputMode="decimal" autoComplete="off" value={form.alcohol} onChange={(event) => change({ alcohol: event.target.value })} />
+        </div>
+
+        {shown.map(({ id, name, type }) =>
+          type === "number" ? (
+            <div key={id}>
+              <label htmlFor={id}>{name}</label>
+              <input id={id} inputMode="decimal" autoComplete="off" value={String(form.custom[id] ?? "")} onChange={(event) => setCustom(id, event.target.value)} />
+            </div>
+          ) : (
+            <div key={id} role="group" aria-labelledby={id}>
+              <p className={styles.name} id={id}>{name}</p>
+              <div className={styles.scale}>
+                {([[true, "Ja"], [false, "Nein"]] as const).map(([value, word]) => (
+                  <Choice key={word} chosen={form.custom[id] === value} onChoose={(chosen) => setCustom(id, chosen ? value : "")}>{word}</Choice>
+                ))}
+              </div>
+            </div>
+          ),
+        )}
+
+        <div>
+          <label htmlFor="note">Notiz</label>
+          <textarea id="note" rows={3} maxLength={MAX_NOTE} value={form.note} onChange={(event) => change({ note: event.target.value })} />
+        </div>
+
+        <div>
+          {form.local === null ? <p className={styles.name}>Zeitpunkt <span className={styles.word}>jetzt</span></p> : (
+            <>
+              <label htmlFor="time">Zeitpunkt</label>
+              <input id="time" type="datetime-local" value={form.local} onChange={(event) => change({ local: event.target.value })} />
+            </>
+          )}
+          {!entry && (
+            <button type="button" className={konto.secondary} onClick={() => change({ local: form.local === null ? localTime(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone) : null })}>
+              {form.local === null ? "Andere Zeit wählen" : "Doch jetzt"}
+            </button>
+          )}
+        </div>
+
+      </WhenReady>
+
+      <Problem>{pending ? undefined : state.error}</Problem>
+      <SubmitButton pending={pending}>{entry ? "Änderungen speichern" : "Speichern"}</SubmitButton>
+      <p role="status" className={konto.note}>{state.saved && !pending ? "Gespeichert." : ""}</p>
+    </form>
+  );
+}
+
+/** Ein zweiter Druck nimmt die Auswahl zurück, denn nichts ist Pflicht. */
+function Choice({ chosen, label, onChoose, children }: { chosen: boolean; label?: string; onChoose: (chosen: boolean) => void; children: React.ReactNode }) {
+  return <button type="button" className={chosen ? konto.primary : konto.secondary} aria-pressed={chosen} aria-label={label} onClick={() => onChoose(!chosen)}>{children}</button>;
+}
+
+export function DeleteEntry({ id }: { id: string }) {
+  const [state, remove, pending] = useActionState(async (before: State): Promise<State> => {
+    if (!window.confirm("Eintrag löschen? Das lässt sich nicht rückgängig machen.")) return before;
+    try {
+      const result = await deleteEntry(id);
+      return "error" in result ? result : {};
+    } catch (error) {
+      unstable_rethrow(error); // Weiterleitungen sind für Next.js auch Fehler.
+      return { error: "Keine Verbindung. Sieh im Tagebuch nach, ob es trotzdem geklappt hat." };
+    }
+  }, {});
+  return (
+    <form className={konto.form} action={remove}>
+      <Problem>{pending ? undefined : state.error}</Problem>
+      <SubmitButton pending={pending} look="secondary">Eintrag löschen</SubmitButton>
+    </form>
+  );
+}

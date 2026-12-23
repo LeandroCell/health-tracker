@@ -1,0 +1,256 @@
+import { type Page, expect, test } from "@playwright/test";
+import { expectReadable, problem, setBroken, signIn } from "../support/konto";
+
+const entries = (page: Page) => page.getByRole("list", { name: "Letzte Einträge" }).getByRole("listitem");
+const choice = (page: Page, group: string, name: string | RegExp) => page.getByRole("group", { name: group }).getByRole("button", { name });
+const save = (page: Page) => page.getByRole("button", { name: "Speichern", exact: true });
+
+async function openDiary(page: Page) {
+  const email = await signIn(page);
+  await page.getByRole("link", { name: "Zum Tagebuch" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Tagebuch" })).toBeVisible();
+  return email;
+}
+
+async function writeNote(page: Page, text: string) {
+  await page.getByLabel("Notiz").fill(text);
+  await save(page).click();
+  await expect(entries(page).filter({ hasText: text })).toHaveCount(1);
+}
+
+async function addField(page: Page, name: string, type: string) {
+  await page.getByLabel("Name").fill(name);
+  await page.getByRole("button", { name: type }).click();
+  await page.getByRole("button", { name: "Feld anlegen" }).click();
+  await expect(page.getByText(`„${name}“ ist angelegt.`)).toBeVisible();
+}
+
+test("Eintrag anlegen, ändern und löschen", async ({ page }) => {
+  await openDiary(page);
+  await expect(page.getByText("Noch kein Eintrag.")).toBeVisible();
+  await choice(page, "Stimmung", "4, gut").click();
+  await choice(page, "Stress", "2, wenig").click();
+  await page.getByRole("button", { name: "Kaffee +90" }).click();
+  await page.getByRole("button", { name: "Espresso +80" }).click();
+  await page.getByLabel("Alkohol in Gläsern").fill("0,5");
+  await page.getByLabel("Notiz").fill("Zeile 1\nZeile 2");
+  await save(page).click();
+
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await expect(entries(page)).toHaveCount(1);
+  for (const text of ["Stimmung gut", "Stress wenig", "Koffein 170 mg", "Alkohol 0,5 Gläser", "Zeile 1"]) await expect(entries(page)).toContainText(text);
+  await expect(entries(page)).not.toContainText("Energie");
+  await expect(page.getByLabel("Notiz")).toHaveValue("");
+  await expect(choice(page, "Stimmung", "4, gut")).toHaveAttribute("aria-pressed", "false");
+
+  await entries(page).getByRole("link", { name: /ändern/ }).click();
+  await expect(page.getByLabel("Koffein in mg")).toHaveValue("170");
+  await expect(page.getByLabel("Alkohol in Gläsern")).toHaveValue("0,5");
+  await choice(page, "Stimmung", "4, gut").click(); // Zweiter Druck nimmt die Auswahl zurück.
+  await choice(page, "Energie", "5, sehr hoch").click();
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await expect(page).toHaveURL("/tagebuch");
+  await expect(entries(page)).toHaveCount(1);
+  await expect(entries(page)).toContainText("Energie sehr hoch");
+  await expect(entries(page)).not.toContainText("Stimmung");
+
+  await entries(page).getByRole("link", { name: /ändern/ }).click();
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("button", { name: "Eintrag löschen" }).click();
+  await expect(page).toHaveURL(/tagebuch\/.+/);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Eintrag löschen" }).click();
+  await expect(page.getByText("Noch kein Eintrag.")).toBeVisible();
+});
+
+test("leere und unmögliche Eingaben werden erklärt, nichts geht verloren", async ({ page }) => {
+  await openDiary(page);
+  await save(page).click();
+  await expect(problem(page)).toHaveText("Trag mindestens einen Wert ein.");
+  await page.getByLabel("Notiz").fill("bleibt stehen");
+  await page.getByLabel("Koffein in mg").fill("9000");
+  await save(page).click();
+  await expect(problem(page)).toContainText("von 0 bis 2.000");
+  await expect(page.getByLabel("Notiz")).toHaveValue("bleibt stehen");
+  await expect(page.getByText("Noch kein Eintrag.")).toBeVisible();
+});
+
+test("geht die Antwort verloren, legt der zweite Versuch nichts doppelt an und übernimmt Änderungen", async ({ page }) => {
+  await openDiary(page);
+  await page.getByLabel("Notiz").fill("einmal");
+  await page.route("**/tagebuch", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
+  await save(page).click();
+  await expect(problem(page)).toContainText("Keine Verbindung");
+  await page.unroute("**/tagebuch");
+  await page.getByLabel("Notiz").fill("einmal, ergänzt");
+  await save(page).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await expect(entries(page)).toHaveCount(1);
+  await expect(entries(page)).toContainText("einmal, ergänzt");
+  // Danach entsteht wieder ein neuer Eintrag.
+  await writeNote(page, "zweiter");
+  await expect(entries(page)).toHaveCount(2);
+});
+
+test("solange die Seite lädt, lässt sich nichts eintippen, das danach verloren ginge", async ({ page }) => {
+  await openDiary(page);
+  let load = () => {};
+  const loaded = new Promise<void>((resolve) => (load = resolve));
+  await page.route(/\.js(\?|$)/, async (route) => {
+    await loaded;
+    await route.continue();
+  });
+  await page.reload({ waitUntil: "commit" });
+  await expect(page.getByLabel("Notiz")).toBeDisabled();
+  load();
+  await expect(page.getByLabel("Notiz")).toBeEnabled();
+});
+
+test("ohne Internet und bei einer Störung bleiben die Eingaben stehen", async ({ page, context, request }) => {
+  const email = await openDiary(page);
+  await page.getByLabel("Notiz").fill("Entwurf");
+  await context.setOffline(true);
+  await save(page).click();
+  await expect(problem(page)).toContainText("Keine Verbindung");
+  await context.setOffline(false);
+  await setBroken(request, email, true);
+  await save(page).click();
+  await expect(problem(page)).toContainText("Das hat nicht geklappt");
+  await expect(page.getByLabel("Notiz")).toHaveValue("Entwurf");
+  await setBroken(request, email, false);
+  await save(page).click();
+  await expect(entries(page)).toHaveCount(1);
+});
+
+test("der andere sieht keine Einträge und Felder und kann keine öffnen", async ({ page, browser, baseURL }) => {
+  await openDiary(page);
+  await page.getByRole("link", { name: "Eigene Felder" }).click();
+  await addField(page, "Sauna", "Ja oder Nein");
+  await page.getByRole("link", { name: "Zurück zum Tagebuch" }).click();
+  await writeNote(page, "nur für mich");
+  const address = (await entries(page).getByRole("link").getAttribute("href"))!;
+
+  const other = await (await browser.newContext({ baseURL })).newPage();
+  await openDiary(other);
+  await expect(other.getByText("Noch kein Eintrag.")).toBeVisible();
+  await expect(other.getByRole("group", { name: "Sauna" })).toBeHidden();
+  expect((await other.goto(address))!.status()).toBe(404);
+  await expect(other.getByText("nur für mich")).toBeHidden();
+  await other.context().close();
+});
+
+test("ohne Anmeldung führt jede Seite und das Speichern zur Anmeldung", async ({ page, context }) => {
+  await openDiary(page);
+  await page.getByLabel("Notiz").fill("x");
+  await context.clearCookies();
+  await save(page).click();
+  await expect(page).toHaveURL("/anmelden");
+  for (const path of ["/tagebuch", "/tagebuch/felder", "/tagebuch/00000000-0000-4000-8000-000000000000"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL("/anmelden");
+  }
+});
+
+test("unbekannte Einträge ergeben 404", async ({ page }) => {
+  await openDiary(page);
+  for (const id of ["quatsch", "00000000-0000-4000-8000-000000000000"]) expect((await page.goto(`/tagebuch/${id}`))!.status()).toBe(404);
+});
+
+test("eigene Felder anlegen, benutzen und entfernen: alte Einträge behalten den Wert", async ({ page }) => {
+  await openDiary(page);
+  await page.getByRole("link", { name: "Eigene Felder" }).click();
+  await addField(page, "Sauna", "Ja oder Nein");
+  await addField(page, "Bildschirmzeit", "Zahl");
+  await page.getByLabel("Name").fill("sauna");
+  await page.getByRole("button", { name: "Feld anlegen" }).click();
+  await expect(problem(page)).toContainText("gibt es schon");
+
+  await page.getByRole("link", { name: "Zurück zum Tagebuch" }).click();
+  await choice(page, "Sauna", "Nein").click();
+  await page.getByLabel("Bildschirmzeit").fill("2,5");
+  await save(page).click();
+  await expect(entries(page)).toContainText("Sauna nein");
+  await expect(entries(page)).toContainText("Bildschirmzeit 2,5");
+
+  await page.getByRole("link", { name: "Eigene Felder" }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Sauna entfernen" }).click();
+  await expect(page.getByText("„Sauna“ ist entfernt.")).toBeVisible();
+  await page.getByRole("link", { name: "Zurück zum Tagebuch" }).click();
+  await expect(page.getByRole("group", { name: "Sauna" })).toBeHidden();
+  await expect(entries(page)).toContainText("Sauna nein");
+  await entries(page).getByRole("link", { name: /ändern/ }).click();
+  await expect(choice(page, "Sauna", "Nein")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("mehr als zehn eigene Felder gehen nicht", async ({ page }) => {
+  await openDiary(page);
+  await page.getByRole("link", { name: "Eigene Felder" }).click();
+  for (let count = 1; count <= 10; count++) await addField(page, `Feld ${count}.`, "Zahl");
+  await page.getByLabel("Name").fill("Feld 11");
+  await page.getByRole("button", { name: "Feld anlegen" }).click();
+  await expect(problem(page)).toContainText("Mehr als 10");
+});
+
+test.describe("auf Reisen", () => {
+  test.use({ timezoneId: "America/New_York" });
+  test("die Uhrzeit gilt am Ort des Eintrags und bleibt beim Ändern so", async ({ page, browser, baseURL }) => {
+    const email = await openDiary(page);
+    await page.getByRole("button", { name: "Andere Zeit wählen" }).click();
+    await page.getByLabel("Zeitpunkt").fill("2026-01-14T23:30");
+    await writeNote(page, "New York");
+    await expect(entries(page)).toContainText("14.01.2026, 23:30");
+
+    const home = await (await browser.newContext({ baseURL, timezoneId: "Europe/Berlin" })).newPage();
+    await signIn(home, email);
+    await home.goto("/tagebuch");
+    await entries(home).getByRole("link", { name: /ändern/ }).click();
+    await expect(home.getByLabel("Zeitpunkt")).toHaveValue("2026-01-14T23:30");
+    await home.getByLabel("Notiz").fill("New York, ergänzt");
+    await home.getByRole("button", { name: "Änderungen speichern" }).click();
+    await expect(entries(home)).toContainText("14.01.2026, 23:30");
+    await home.context().close();
+  });
+});
+
+test("ältere Einträge lassen sich nachladen", async ({ page }) => {
+  test.slow();
+  await openDiary(page);
+  for (let count = 1; count <= 21; count++) await writeNote(page, `Eintrag Nummer ${count}.`);
+  await page.reload();
+  await expect(entries(page)).toHaveCount(20);
+  await expect(entries(page).first()).toContainText("Nummer 21.");
+  await page.getByRole("link", { name: "Ältere anzeigen" }).click();
+  await expect(entries(page)).toHaveCount(21);
+  await expect(page.getByRole("link", { name: "Ältere anzeigen" })).toBeHidden();
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`Tagebuch ist gut lesbar, passt auf schmale Handys und geht mit der Tastatur: ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openDiary(page);
+    await choice(page, "Stimmung", "1, sehr schlecht").focus();
+    await page.keyboard.press("Enter");
+    await expect(choice(page, "Stimmung", "1, sehr schlecht")).toBeFocused();
+    await page.getByRole("button", { name: "Andere Zeit wählen" }).click();
+    await expect(page.getByLabel("Zeitpunkt")).toBeVisible();
+    await save(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(entries(page)).toHaveCount(1);
+    await expect(save(page)).toBeFocused();
+    await choice(page, "Energie", "3, mittel").click();
+    await page.getByRole("button", { name: "Andere Zeit wählen" }).click();
+    await expectReadable(page, 30);
+    await entries(page).getByRole("link").click();
+    await expect(page.getByRole("heading", { level: 1, name: "Eintrag ändern" })).toBeVisible();
+    await expectReadable(page, 25);
+    await page.goto("/tagebuch/felder");
+    await addField(page, "Bildschirmzeit-in-Stunden-pro-Tag-gesamt", "Zahl");
+    await expectReadable(page, 10);
+  });
+}
