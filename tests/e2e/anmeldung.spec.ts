@@ -85,7 +85,11 @@ test("Störung bei Supabase: kurze Wartezeit, klare Meldung, danach weiter angem
   await expect(heading(page, "Gerade nicht erreichbar")).toBeVisible({ timeout: 12_000 });
   await expect(page).toHaveURL("/konto");
   await page.goto("/");
-  await expect(heading(page, "Health Tracker")).toBeVisible();
+  await expect(heading(page, "Gerade nicht erreichbar")).toBeVisible({ timeout: 12_000 });
+  await expect(page).toHaveURL("/");
+  // Eine Seite ohne persönliche Daten erscheint trotz der Störung.
+  await page.goto("/diagramme");
+  await expect(heading(page, "Diagramme")).toBeVisible();
   await setBroken(false);
   await page.goto("/konto");
   await expect(heading(page, "Konto")).toBeVisible();

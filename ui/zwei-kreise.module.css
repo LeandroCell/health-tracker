@@ -1,0 +1,100 @@
+.card {
+  margin-top: 24px;
+  padding: 24px var(--space) var(--space);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.card svg {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+/* Weiß auf Weiß sähe aus wie ein Loch, deshalb bekommt das Gemeinsame im hellen Modus einen Ton. */
+.shared {
+  fill: #d9d7fb;
+}
+
+.card ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin: 18px 0 12px;
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.card li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.card li i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.card li .sharedKey {
+  border: 2px solid var(--control-border);
+  background: #d9d7fb;
+}
+
+.card p {
+  max-width: 30rem;
+  margin: 0 auto;
+  color: var(--label-2);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Die Kreise finden zusammen, dann erscheint das Gemeinsame. */
+@media (prefers-reduced-motion: no-preference) {
+  .left {
+    animation: left 0.9s var(--ease);
+  }
+
+  .right {
+    animation: right 0.9s var(--ease);
+  }
+
+  .shared {
+    animation: shared 1.1s ease-out;
+  }
+}
+
+@keyframes left {
+  from {
+    transform: translateX(-46px);
+  }
+}
+
+@keyframes right {
+  from {
+    transform: translateX(46px);
+  }
+}
+
+@keyframes shared {
+  0%,
+  65% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .shared {
+    fill: #ffffff;
+  }
+
+  .card li .sharedKey {
+    background: #ffffff;
+  }
+}

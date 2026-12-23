@@ -34,7 +34,7 @@ export async function expectReadable(page: Page, atLeast: number) {
       while (getComputedStyle(holder).backgroundColor === "rgba(0, 0, 0, 0)" && holder.parentElement) holder = holder.parentElement;
       return [getComputedStyle(element).color, getComputedStyle(holder).backgroundColor] as const;
     });
-    expect(contrast(color, background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(color, background), `${await text.textContent()}: ${color} auf ${background}`).toBeGreaterThanOrEqual(4.5);
   }
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
