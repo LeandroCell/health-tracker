@@ -52,10 +52,11 @@ export async function restAs(db: PGlite, claims: object, method: string, url: UR
   const assignments = method === "PATCH" ? Object.entries(body).map(([key, value]) => `${name(key)} = ${place(value)}`).join(", ") : "";
   const conditions = Object.entries(filters).map(([key, value]) => (value === "is.null" ? `${name(key)} is null` : `${name(key)} = ${place(value.replace(/^eq\./, ""))}`));
   const where = conditions.length ? `where ${conditions.join(" and ")}` : "";
-  const sorted = order ? `order by ${name(order.replace(".desc", ""))} desc` : "";
+  const sorted = order ? `order by ${name(order.replace(/\.(asc|desc)$/, ""))} ${order.endsWith(".desc") ? "desc" : "asc"}` : "";
   const sql: Record<string, () => string> = {
     GET: () => `select ${columns()} from ${table} ${where} ${sorted} ${limit ? `limit ${place(limit)}` : ""}`,
     PATCH: () => `update ${table} set ${assignments} ${where} returning ${columns()}`,
+    DELETE: () => `delete from ${table} ${where} returning ${columns()}`,
     POST: () => `insert into ${table} (${Object.keys(body).map(name).join(", ")}) values (${Object.values(body).map(place).join(", ")})`,
   };
   try {
