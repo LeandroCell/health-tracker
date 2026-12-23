@@ -17,6 +17,10 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
       <h1>Konto</h1>
       <p>Angemeldet als {email}</p>
 
+      <div className={styles.links}>
+        <Link className={styles.secondary} href="/tagebuch">Zum Tagebuch</Link>
+      </div>
+
       <h2>Letzte Übertragungen</h2>
       {transfers.length === 0 ? <p>Noch keine Übertragung.</p> : (
         <ul role="list" className={styles.list} aria-label="Letzte Übertragungen">

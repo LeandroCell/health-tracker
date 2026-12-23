@@ -10,6 +10,8 @@ export const TABLES = [
   { name: "daily_metrics", order: "person_id,day,metric,source" },
   { name: "sleep_segments", order: "person_id,start_at,phase" },
   { name: "sync_runs", order: "id" },
+  { name: "entries", order: "id" },
+  { name: "entry_fields", order: "id" },
 ];
 /** Schlüssel für den Empfang erzeugt nach einem Verlust jeder neu. */
 export const NOT_INCLUDED = ["ingest_keys"];
