@@ -24,6 +24,9 @@
 | Bibliotheken für die Anmeldung | `@supabase/supabase-js` und `@supabase/ssr` (beide MIT). Anmeldung selbst zu bauen wäre riskanter | entschieden von Leandro, 22.12.2026 |
 | Sicherung über die Data API | Eigenes Skript mit AES-256-GCM statt `pg_dump`. So braucht der PC weder PostgreSQL noch das Passwort der Datenbank | entschieden von Leandro, 22.12.2026 |
 | Diagramme selbst gezeichnet | Es gibt nur Säulen und Linien, dafür lohnt keine Bibliothek. Gezeigt werden Kalenderzeiträume, die Woche beginnt am Montag. Im Jahr ist ein Punkt der Schnitt pro Tag, nicht die Monatssumme | entschieden von Leandro, 22.12.2026 |
+| „Eintragen“ statt „+“ | Die fünf Bereiche heißen Heute, Trends, Eintragen, Labor und Wir. Eine Leiste führt zu Bereichen, ein Pluszeichen sähe nach einer Aktion aus. Das Konto liegt oben rechts | entschieden von Justin, 23.12.2026 |
+| Ohne Anmeldung nur die Anmeldeseite | Alle fünf Bereiche verlangen ein Konto, auch solange sie noch leer sind | entschieden von Justin, 23.12.2026 |
+| Offline nur ein Hinweis | Der Service Worker speichert eine einzige Seite ohne persönliche Angaben. Gesundheitswerte bleiben so auf dem Server und liegen nicht unbemerkt auf dem Gerät | entschieden von Justin, 23.12.2026 |
 | Garmin-Daten | Genutzt wird, was die Schnittstelle liefert. Der Rest gilt für Garmin als nicht verfügbar | entschieden, 22.12.2026 |
 | Quelle `manual` | Weight Tracker und eigene Trainings kommen von keiner Uhr | entschieden von Leandro, Justin bestätigt in 1.1 |
 | Quelle gehört zur Eindeutigkeit von `daily_metrics` | **Erweitert den Vorschlag.** Sonst überschreibt ein Wert den anderen, je nachdem, welcher später ankommt. Angezeigt wird von Hand vor Uhr. Wird der Handwert gelöscht, gilt wieder der Uhrwert | entschieden von Leandro, Justin bestätigt in 1.1 |

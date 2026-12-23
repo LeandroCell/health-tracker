@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "../support/konto";
 
+test.use({ serviceWorkers: "allow" });
+
 /** Breite und Höhe stehen in jeder PNG-Datei an derselben Stelle. */
 const size = (png: Buffer) => [png.readUInt32BE(16), png.readUInt32BE(20)];
 
