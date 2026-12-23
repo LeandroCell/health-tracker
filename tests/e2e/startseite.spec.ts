@@ -87,3 +87,31 @@ test("beim Zurückkehren in die App erscheint der neue Stand", async ({ page, re
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.getByText("Zuletzt angekommen")).toBeVisible();
 });
+
+test("beim Zurückkehren ohne Verbindung bleibt der letzte Stand stehen", async ({ page, request }) => {
+  await signIn(page);
+  const key = await createKey(page);
+  await page.goto("/");
+  await expect(page.getByText("Noch nichts angekommen")).toBeVisible();
+  // Direkt nach dem Aufwecken meldet das iPhone schon „online“, obwohl noch nichts durchkommt.
+  await page.route("**/*", (route) => route.abort());
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.waitForTimeout(1_500);
+  await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
+  // Kommt die Verbindung kurz darauf zustande, holt Heute den neuen Stand von selbst.
+  await send(request, key);
+  await page.unroute("**/*");
+  await expect(page.getByText("Zuletzt angekommen")).toBeVisible({ timeout: 10_000 });
+});
+
+test("nach dem Flugmodus holt Heute den neuen Stand", async ({ page, context, request }) => {
+  await signIn(page);
+  const key = await createKey(page);
+  await page.goto("/");
+  await expect(page.getByText("Noch nichts angekommen")).toBeVisible();
+  await context.setOffline(true);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await send(request, key);
+  await context.setOffline(false);
+  await expect(page.getByText("Zuletzt angekommen")).toBeVisible({ timeout: 10_000 });
+});

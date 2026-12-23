@@ -7,11 +7,29 @@ import { useEffect } from "react";
 export function RefreshOnReturn() {
   const router = useRouter();
   useEffect(() => {
-    const refresh = () => {
-      if (document.visibilityState === "visible" && navigator.onLine) router.refresh();
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    const refresh = async () => {
+      clearTimeout(retry);
+      if (stopped || document.visibilityState !== "visible" || !navigator.onLine) return;
+      try {
+        // Nach dem Aufwecken heißt „online“ noch nicht verbunden. Scheitert refresh(), ersetzt Next.js die Seite durch die Offline-Seite.
+        await fetch("/icon.svg", { method: "HEAD", cache: "no-store" });
+      } catch {
+        clearTimeout(retry);
+        retry = setTimeout(refresh, 3_000);
+        return;
+      }
+      if (!stopped) router.refresh();
     };
     document.addEventListener("visibilitychange", refresh);
-    return () => document.removeEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
+    return () => {
+      stopped = true;
+      clearTimeout(retry);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+    };
   }, [router]);
   return null;
 }

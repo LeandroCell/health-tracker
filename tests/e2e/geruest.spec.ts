@@ -185,3 +185,15 @@ test("lädt ohne Fehler in der Konsole", async ({ page }) => {
   }
   expect(errors).toEqual([]);
 });
+
+test("wer von einem Bereich zum Anmelden geschickt wurde, kommt danach hinein", async ({ page }) => {
+  await page.goto("/bausteine");
+  await tab(page, "Trends").click();
+  await expect(title(page, "Anmelden")).toBeVisible();
+  await page.getByLabel("E-Mail").fill(`weiter-${Date.now()}-${Math.random()}@example.test`);
+  await page.getByLabel("Passwort").fill("richtiges-passwort");
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+  await expect(title(page, "Konto")).toBeVisible();
+  await tab(page, "Trends").click();
+  await expect(title(page, "Trends")).toBeVisible();
+});
