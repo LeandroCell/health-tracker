@@ -4,7 +4,7 @@
 
 Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt. Als Nächstes: 0.6 (Justin). Leandro hat 1.2, 1.3, 1.6, 1.9 und 2.6 vorgezogen. Für ihn als Nächstes: das Zurückspielen aus 1.9 (Justin vorher fragen, es sind seine Werte), danach 1.11, sobald die Uhr da ist.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt. Als Nächstes: 0.6 (Justin). Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2 und 2.6 vorgezogen. Für ihn als Nächstes: das Zurückspielen aus 1.9 (Justin vorher fragen, es sind seine Werte), danach 1.11, sobald die Uhr da ist.
 
 ## Stufe 0: Techniktest
 
@@ -82,6 +82,9 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
 
 - [ ] **2.1 · Justin · Import des Health-Exports.** Der PC liest die ZIP-Datei und lädt nur Tages- und Stundenwerte hoch. *Braucht: 1.10*
 - [ ] **2.2 · Leandro · Diagramm-Bausteine.** Tag, Woche, Monat und Jahr. Gut lesbar auf iPhone und PC. *Braucht: 1.10*
+  - Stand: vorgezogen vor 1.4 und 1.10, Code und Tests fertig, mit erfundenen Werten. Ansehen unter `/diagramme`, in der echten App gibt es die Seite nicht. Offen: Test auf dem iPhone. Nach 1.4 Farben und Abstände angleichen, sie stehen am Anfang von `diagramme/diagramme.module.css`.
+  - Beachten: Die Bausteine laden keine Daten. Wer sie benutzt, übergibt höchstens einen Wert pro Tag, die Auswahl „von Hand vor Uhr“ passiert vorher. Die Stundenwerte brauchen noch ihre Tabelle. Ein anderer Zeitraum lässt sich nur mit Internet öffnen. Prozentwerte brauchen in 2.4 eine Obergrenze von 100 auf der Achse. Bei der Farbanpassung auch den schwachen Kontrast der Spanne prüfen (`--series-soft`).
+  - Prüfen: Alle vier Ansichten auf iPhone und PC, auch per Tastatur und mit großer Schrift. Fehlende Werte bleiben Lücken. Tage mit Zeitumstellung haben 23 und 25 Stunden.
 - [ ] **2.3 · Justin · Modul Schlaf.** Dauer, Phasen, Regelmäßigkeit, Schlafdefizit. *Braucht: 2.1, 2.2*
 - [ ] **2.4 · Leandro · Modul Herz und Körper.** Puls, HRV, VO₂max, Blutsauerstoff, Temperatur, Blutdruck. *Braucht: 2.1, 2.2*
 - [ ] **2.5 · Justin · Persönlicher Normalbereich.** Hinweis, wenn mehrere Werte gleichzeitig ungewöhnlich sind. Ohne Diagnose. *Braucht: 2.3, 2.4*
