@@ -21,7 +21,7 @@ Nicht die allgemeine Region „Europe“ nehmen: Dazu gehören auch London und Z
 In **beiden** Projekten: SQL Editor öffnen, den ganzen Inhalt von `supabase/migrations/20261222000000_empfang_stufe_0.sql` einfügen, „Run“.
 
 Der SQL Editor vermerkt das nicht in der Liste der Migrationen. Falls wir später auf `supabase db push` umsteigen, tragen wir vorher jede so ausgeführte Datei nach:
-`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000 20261227000000`
+`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000 20261227000000 20261228000000`
 
 ## 3. Server verbinden
 
@@ -126,6 +126,19 @@ select tablename, cmd, roles from pg_policies where tablename in ('entries', 'en
 ```
 
 **Danach die Sicherung neu einrichten** (`docs/sicherung.md`, Schritt 2). Der wöchentliche Lauf nutzt eine Kopie des Skripts, die alte Kopie kennt das Tagebuch nicht und ließe es stillschweigend aus.
+
+## 11. Atemübung und Meditation (3.5)
+
+**Erst wenn Justin den zwei neuen Spalten zugestimmt hat, und vor dem Zusammenführen der App**, sonst zeigt die Seite „Tagebuch“ nur eine Störung. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261228000000_atemuebung.sql` im SQL Editor ausführen. Es ändert keine vorhandenen Einträge.
+
+Kontrolle, erwartet werden vier Zeilen, je Spalte einmal `INSERT` und einmal `UPDATE`:
+
+```sql
+select column_name, privilege_type from information_schema.column_privileges
+where table_name = 'entries' and grantee = 'authenticated' and column_name like '%_minutes' and privilege_type in ('INSERT', 'UPDATE') order by 1, 2;
+```
+
+Die Sicherung nimmt die Spalten von selbst mit und muss nicht neu eingerichtet werden.
 
 ## Nach Stufe 0
 

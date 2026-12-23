@@ -112,6 +112,7 @@ Alles erfassen, was die Watch nicht messen kann.
 - [ ] **3.4 · Justin · Morgen und Abend.** Morgenbericht und kurzer Rückblick am Abend. *Braucht: 3.1, 3.2*
   - Beachten: Tagebucheinträge nach Mitternacht zählen zum neuen Tag.
 - [ ] **3.5 · Leandro · Atemübung und Meditation.** Timer, dessen Ergebnis im Tagebuch landet. *Braucht: 3.1*
+  - In Arbeit seit 23.12.2026, vorgezogen. Offen: Justins Zustimmung zu zwei neuen Spalten in `entries`, danach `health-echt`, dazu der Test auf dem iPhone.
 
 **Fertig, wenn:** Beide haben 14 Tage lang Einträge gemacht. Ein Eintrag dauert unter 15 Sekunden.
 
