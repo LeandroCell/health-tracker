@@ -36,6 +36,15 @@ test("alle fünf Bereiche sind erreichbar, und man sieht, wo man ist", async ({ 
   await expect(title(page, "Konto")).toBeVisible();
 });
 
+test("nach dem Zurückgehen ist kein falscher Bereich markiert", async ({ page }) => {
+  await page.goto("/bausteine");
+  await tab(page, "Trends").click();
+  await expect(title(page, "Anmelden")).toBeVisible();
+  await page.goBack();
+  await expect(title(page, "Bausteine")).toBeVisible();
+  await expect(nav(page).locator("[data-marked]")).toHaveCount(0);
+});
+
 test("nur mit der Tastatur: direkt zum Inhalt und in jeden Bereich", async ({ page, browserName }) => {
   await signIn(page);
   await page.goto("/");

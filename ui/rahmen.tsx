@@ -23,12 +23,21 @@ export function Shell({ children }: { children: ReactNode }) {
   const online = useOnline();
   const current = areas.findIndex((area) => area === activeArea(path));
   // Die Markierung wandert sofort beim Antippen, nicht erst mit der Antwort des Servers.
-  const [chosen, setChosen] = useState<{ from: string; index: number }>();
-  const marked = chosen?.from === path ? chosen.index : current;
+  const [chosen, setChosen] = useState<number>();
+  const [lastPath, setLastPath] = useState(path);
+  if (lastPath !== path) {
+    setLastPath(path);
+    setChosen(undefined);
+  }
+  const marked = chosen ?? current;
 
   useEffect(() => {
     // Beim Entwickeln stört ein Service Worker nur.
     if (process.env.NODE_ENV === "production") navigator.serviceWorker?.register("/sw.js").catch(() => {});
+    // Safari holt eine verlassene Seite beim Zurückgehen samt alter Markierung hervor.
+    const forget = () => setChosen(undefined);
+    window.addEventListener("pageshow", forget);
+    return () => window.removeEventListener("pageshow", forget);
   }, []);
 
   const signedOut = path === "/anmelden";
@@ -48,7 +57,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   prefetch={href === "/" ? undefined : true}
                   aria-current={index === current ? "page" : undefined}
                   data-marked={index === marked || undefined}
-                  onClick={(event) => !(event.metaKey || event.ctrlKey || event.shiftKey) && setChosen({ from: path, index })}
+                  onClick={(event) => !(event.metaKey || event.ctrlKey || event.shiftKey) && setChosen(index)}
                 >
                   <Icon name={icon} /><span>{name}</span>
                 </Link>
