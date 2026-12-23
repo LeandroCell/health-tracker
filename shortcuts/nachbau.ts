@@ -47,7 +47,8 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
     const name = (type!.Values.Enumeration as { Value: string }).Value;
     const from = date!.Operator === 1003 ? (attached(date!.Values.Date) as Date) : new Date(+world.now - Number(date!.Values.Number) * 864e5);
     const to = date!.Operator === 1003 ? (attached(date!.Values.AnotherDate) as Date) : world.now;
-    const found = world.samples.filter((s) => s.type === name && s.start >= from && s.start <= to);
+    const found = world.samples.filter((s) => s.type === name && s.start >= from && s.start <= to)
+      .sort((a, b) => +a.start - +b.start);
     if (!found.length && !p.WFHKSampleFilteringFillMissing) throw new Error(`Keine Daten: ${name}`);
     if (p.WFHKSampleFilteringGroupBy !== "Day") return found;
     const days = new Map<string, number[]>([[dayOf(from), []]]);
@@ -74,14 +75,21 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
       case "getitemfromlist": return list(attached(p.WFInput))[0];
       case "gettext": return render(p.WFTextActionText);
       case "text.match":
-        return render(p.text).match(new RegExp(p.WFMatchTextPattern as string, p.WFMatchTextCaseSensitive ? "g" : "gi")) ?? undefined;
+        return render(p.text).match(new RegExp(render(p.WFMatchTextPattern), p.WFMatchTextCaseSensitive ? "g" : "gi")) ?? undefined;
       case "text.replace": return render(p.WFInput).replaceAll(p.WFReplaceTextFind as string, p.WFReplaceTextReplace as string);
       case "text.combine": return list(attached(p.text)).map(asText).join((p.WFTextCustomSeparator as string) ?? "\n");
       case "statistics": {
         const numbers = list(attached(p.Input)).map(Number);
         return p.WFStatisticsOperation === "Maximum" ? Math.max(...numbers) : numbers.reduce((a, b) => a + b, 0);
       }
-      case "math": return Number(attached(p.WFInput)) / Number(p.WFMathOperand);
+      case "number": return Number(p.WFNumberActionNumber);
+      case "math": {
+        const left = Number(attached(p.WFInput));
+        const right = Number(typeof p.WFMathOperand === "string" ? p.WFMathOperand : attached(p.WFMathOperand));
+        if (p.WFMathOperation === "÷") return left / right;
+        if (p.WFMathOperation === "-") return left - right;
+        throw new Error(`Rechenart fehlt im Nachbau: ${p.WFMathOperation}`);
+      }
       case "round": return Math.round(Number(attached(p.WFInput)));
       case "setvariable": return void variables.set(p.WFVariableName as string, attached(p.WFInput));
       case "appendvariable":

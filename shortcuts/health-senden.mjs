@@ -3,24 +3,13 @@
 // Der Schlüssel steht nicht in der Datei. Das iPhone fragt beim Hinzufügen danach.
 // Aufruf: node shortcuts/health-senden.mjs <Zieldatei>
 import {
-  add, append, attach, dates, dayValue, HAS_MATCH, NO_MATCH, setVariable, sleepMinutes, steps, text, uuid,
+  add, append, attach, dates, dayValue, HAS_MATCH, ifValue, NO_MATCH, setVariable, sleepMinutes, steps, text,
   variable, when, workflow, writeIfMain,
 } from "./bausteine.mjs";
 
 export const ADDRESS = "https://health-tracker-mein-name.vercel.app/api/ingest";
 // 0 heißt „keine Messung“ und wird nicht gesendet.
 export const NUMBER_PATTERN = "^(?=.*[1-9])[0-9]+([.,][0-9]+)?$";
-
-/** Führt `inner` nur aus, wenn es zu `ref` einen Wert gibt (HAS_MATCH) oder keinen (NO_MATCH). */
-function ifValue(condition, ref, inner) {
-  const group = uuid();
-  add("conditional", {
-    GroupingIdentifier: group, WFControlFlowMode: 0, WFCondition: condition,
-    WFInput: { Type: "Variable", Variable: attach(ref) },
-  });
-  inner();
-  add("conditional", { GroupingIdentifier: group, WFControlFlowMode: 2 });
-}
 
 const formatDate = (ref, pattern) =>
   add("format.date", { WFDate: text(ref), WFDateFormatStyle: "Custom", WFDateFormat: pattern }, "Formatted Date");
