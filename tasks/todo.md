@@ -50,6 +50,8 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Stand: vorgezogen, Code und Tests fertig. Registrierung in beiden Projekten gesperrt und geprüft, Anmeldung online und auf dem iPhone klappt. Danach auf Passwort ohne Code umgestellt, auch in beiden Projekten. Offen: Justins Konto und die Bremse gegen Raten in der Firewall von Vercel (Justin, siehe `docs/anmeldung-einrichten.md`).
   - Prüfen: Registrierung schlägt auch direkt über die Schnittstelle fehl. Ohne Anmeldung sind keine Daten lesbar.
 - [ ] **1.4 · Justin · App-Gerüst.** Navigation, hell und dunkel, gemeinsame Bausteine, Symbol auf dem Home-Bildschirm. *Braucht: 0.7*
+  - Stand: Vorgezogen vor den Abschluss von Stufe 0, gebaut und automatisch getestet. Offen: auf dem iPhone ansehen und zum Home-Bildschirm hinzufügen. Alle Bausteine zeigt die Vorschau unter `/bausteine`, in der echten App gibt es die Seite nicht.
+  - Beachten: Ein neues Modul bekommt seine Seite unter `app/<bereich>/<modul>/page.tsx`, sie ersetzt dann die Ankündigung. Liegt es an einer anderen Adresse, trägt man sie in `ui/bereiche.ts` als `href` ein, etwa für das Tagebuch.
   - Prüfen: Alle fünf Bereiche auf iPhone und PC erreichbar, auch per Tastatur und mit großer Schrift.
 - [ ] **1.5 · Justin · Endgültiger Empfang.** Justin übernimmt den Code aus 0.5. Zweimal senden ergibt dasselbe Ergebnis. *Braucht: 1.2*
   - Prüfen: Test sendet zweimal, auch gleichzeitig, und zählt die Datensätze. Tests für beide Zeitumstellungen.

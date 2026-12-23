@@ -1,15 +1,89 @@
+/* Gemeinsame Werte für die ganze App. Eigene Farben braucht ein Modul nur für seine Diagramme. */
 :root {
   color-scheme: light dark;
+
+  /* Flächen */
   --bg: #f2f2f7;
+  --surface: #ffffff;
+  --fill: #e9e9ee;
+  --line: #d8d8de;
+  --control-border: #85858b;
+
+  /* Text */
   --label: #000000;
   --label-2: #5c5c61;
+
+  /* Akzent. Auf --accent steht weiße Schrift, --accent-text ist für Schrift auf Flächen. */
+  --accent: #5856d6;
+  --accent-text: #4745b8;
+  --accent-soft: #e6e6fa;
+  --teal: #30b0c7;
+  --focus: #6a68f0;
+
+  /* Bedeutung, immer zusammen mit einem Wort oder Symbol */
+  --good: #1a7a37;
+  --good-soft: #dff3e4;
+  --low: #9a4b00;
+  --low-soft: #fdebd6;
+  --bad: #b3001b;
+  --bad-soft: #fde4e4;
+
+  /* Nur für Navigation und Bedienung, die über dem Inhalt schwebt */
+  --glass: rgba(255, 255, 255, 0.82);
+  --glass-edge: rgba(0, 0, 0, 0.08);
+  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+
+  /* Abstände in Punkten: Bei großer Schrift soll der Text wachsen, nicht der Rand. */
+  --space: 16px;
+  --gutter: 20px;
+  --radius: 22px;
+  --radius-control: 14px;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #000000;
+    --surface: #1c1c1e;
+    --fill: #2c2c2e;
+    --line: #38383a;
+    --control-border: #7c7c80;
     --label: #ffffff;
     --label-2: #a1a1a8;
+    --accent-text: #b1afff;
+    --accent-soft: #2d2c52;
+    --focus: #8f8dff;
+    --good: #5fd37d;
+    --good-soft: #15331e;
+    --low: #ffb35c;
+    --low-soft: #3b2611;
+    --bad: #ff8a80;
+    --bad-soft: #421618;
+    --glass: rgba(34, 34, 37, 0.86);
+    --glass-edge: rgba(255, 255, 255, 0.14);
+    --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --label-2: #3a3a3e;
+    --line: #85858b;
+    --glass-edge: rgba(0, 0, 0, 0.6);
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --label-2: #d6d6dc;
+    --line: #8e8e93;
+    --glass-edge: rgba(255, 255, 255, 0.6);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: var(--surface);
   }
 }
 
@@ -24,6 +98,25 @@ html {
   text-size-adjust: 100%;
 }
 
+/*
+ * Auf iPhone und iPad folgt die Schrift der Einstellung „Textgröße“. „callout“ ist ohne Änderung 16 Punkte groß,
+ * also genau 1rem. Auf dem Mac wäre es kleiner, deshalb gilt die Regel nur dort, wo es Berührungsgesten gibt.
+ */
+@supports (-webkit-touch-callout: none) and (font: -apple-system-callout) {
+  html {
+    font: -apple-system-callout;
+  }
+}
+
+/* Was den Fokus bekommt, scrollt nicht unter die Leiste. */
+html:has(nav) {
+  scroll-padding: 96px 0 112px;
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -31,4 +124,14 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 1.0625rem;
   line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

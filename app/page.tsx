@@ -1,16 +1,32 @@
-import styles from "./page.module.css";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { RefreshOnReturn } from "../heute/aktualisieren";
+import { Recovery } from "../heute/erholung";
+import { LastTransfer } from "../heute/uebertragung";
+import { requirePerson } from "../konto/sitzung";
+import { List, Loading, Page, Row, Section, Skeleton } from "../ui/bausteine";
 
-export default function Home() {
+export const metadata: Metadata = { title: "Heute – Health Tracker" };
+
+const day = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Berlin" });
+
+export default async function TodayPage() {
+  await requirePerson();
   return (
-    <main className={styles.page}>
-      {/* Zwei Kreise mit gemeinsamer Mitte: ein Tracker für zwei. */}
-      <svg className={styles.mark} viewBox="0 0 88 56" aria-hidden="true">
-        <circle cx="28" cy="28" r="28" fill="#30b0c7" />
-        <circle cx="60" cy="28" r="28" fill="#5856d6" />
-        <path d="M44 5.02a28 28 0 0 1 0 45.96a28 28 0 0 1 0-45.96z" fill="#ffffff" />
-      </svg>
-      <h1 className={styles.title}>Health Tracker</h1>
-      <p className={styles.status}>Hier entsteht unser Tracker. Daten gibt es noch keine.</p>
-    </main>
+    <Page title="Heute" eyebrow={day.format(new Date())}>
+      <RefreshOnReturn />
+      <Recovery />
+      <Section title="Übertragung">
+        <Suspense fallback={<Loading><Skeleton height={76} /></Loading>}><LastTransfer /></Suspense>
+      </Section>
+      <Section title="Bald hier" footnote="Angekommene Werte sind schon gespeichert, die Anzeige bauen wir als Nächstes.">
+        <List>
+          <Row name="Schlaf" detail="Wie lange du geschlafen hast" badge={{ icon: "moon", color: "#5856d6" }} />
+          <Row name="Ruhepuls" detail="Schläge pro Minute in Ruhe" badge={{ icon: "heart", color: "#d7263d" }} />
+          <Row name="HRV" detail="Schwankung zwischen den Herzschlägen" badge={{ icon: "pulse", color: "#a046b8" }} />
+          <Row name="Schritte" detail="Über den ganzen Tag" badge={{ icon: "steps", color: "#b84f14" }} />
+        </List>
+      </Section>
+    </Page>
   );
 }
