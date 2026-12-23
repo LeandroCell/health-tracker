@@ -24,7 +24,7 @@ export async function signIn(_: unknown, form: FormData): Promise<{ error: strin
   const { error } = await supabase.auth.signInWithPassword({ email, password: text(form, "password") });
   const wrong = "E-Mail oder Passwort stimmt nicht.";
   if (error) return { error: explain(error, { invalid_credentials: wrong, validation_failed: wrong }), email };
-  redirect("/konto");
+  redirect("/");
 }
 
 export async function signOut() {

@@ -1,20 +1,13 @@
 /*
- * Aussehen der Diagramme. Nach dem App-Gerüst (1.4) reicht es, die Werte in den ersten beiden Blöcken anzupassen.
- * Text und Seitenhintergrund kommen aus app/globals.css.
+ * Aussehen der Diagramme. Flächen, Linien, Text und Abstände kommen aus app/globals.css.
+ * Hier stehen nur die Farben der Werte und die Schriftgrößen.
  */
 .card,
 .picker {
-  --series: #5856d6;
+  --series: var(--accent);
   --series-soft: #c9c8f3;
-  --surface: #ffffff;
-  --line: #e3e3e8;
-  --cursor: #85858b;
-  --control: #e3e3e8;
-  --control-selected: #ffffff;
-  --focus: #7a78ff;
-  --radius: 0.875rem;
-  --radius-control: 0.625rem;
-  --space: 1rem;
+  --cursor: var(--control-border);
+  --control-selected: var(--surface);
   --plot-height: 11rem;
   --text-small: 0.8125rem;
   --text-label: 0.9375rem;
@@ -26,10 +19,6 @@
   .picker {
     --series: #7d7aff;
     --series-soft: #3e3d72;
-    --surface: #1c1c1e;
-    --line: #38383a;
-    --cursor: #8e8e93;
-    --control: #2c2c2e;
     --control-selected: #636366;
   }
 }
@@ -153,8 +142,10 @@
   background: var(--series-soft);
 }
 
+/* Der Rand macht die Spanne erkennbar, die helle Fläche allein hätte zu wenig Kontrast. */
 .range {
   max-width: 0.75rem;
+  border: 1px solid var(--series);
   border-radius: 4px;
   background: var(--series-soft);
   transform: translateX(-50%);
@@ -311,7 +302,7 @@
   gap: 2px;
   padding: 2px;
   border-radius: var(--radius-control);
-  background: var(--control);
+  background: var(--fill);
 }
 
 .views a {

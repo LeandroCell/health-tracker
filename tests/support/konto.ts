@@ -9,11 +9,14 @@ export const keyField = (page: Page) => page.getByLabel("Dein neuer Schlüssel")
 export const problem = (page: Page) => page.getByRole("main").getByRole("alert");
 export const setBroken = (request: APIRequestContext, email: string, broken: boolean | "daten") => request.post("http://localhost:3211/auth/v1/stoerung", { data: { email, broken } });
 
+/** Meldet an und öffnet das Konto. */
 export async function signIn(page: Page, email = `konto-${randomUUID()}@example.test`) {
   await page.goto("/anmelden");
   await page.getByLabel("E-Mail").fill(email);
   await page.getByLabel("Passwort").fill("richtiges-passwort");
   await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
+  await page.goto("/konto");
   await expect(page.getByRole("heading", { level: 1, name: "Konto" })).toBeVisible();
   return email;
 }

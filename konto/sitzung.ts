@@ -29,7 +29,7 @@ export async function requirePerson() {
   return (await getPerson()) ?? redirect("/anmelden");
 }
 
-/** Für die Anmeldeseite: Wer schon angemeldet ist, kommt zum Konto. */
+/** Für die Anmeldeseite: Wer schon angemeldet ist, kommt zu „Heute“. */
 export async function requireSignedOut() {
-  if (await getPerson()) redirect("/konto");
+  if (await getPerson()) redirect("/");
 }
