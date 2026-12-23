@@ -4,7 +4,7 @@
 
 Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt. Als Nächstes: 0.6 (Justin). Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6 und 3.1 vorgezogen. Als Nächstes für Leandro: das Zurückspielen aus 1.9 (Justin hat zugestimmt), danach 1.11, sobald die Uhr da ist.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt. Als Nächstes: 0.6 (Justin). Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6 und 3.1 vorgezogen. Als Nächstes für Leandro: 3.3 oder 3.5, dazu 1.11, sobald die Uhr da ist.
 
 ## Stufe 0: Techniktest
 
@@ -62,8 +62,8 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 - [ ] **1.8 · Justin · Heute-Ansicht.** Schlaf, Ruhepuls, HRV, Schritte. Erholung mit Begründung, sobald 14 Tage Daten da sind. *Braucht: 1.4, 1.5*
   - Beachten: Drei Stufen (gut, normal, niedrig) im Vergleich zum eigenen Schnitt der letzten 30 Tage. Keine Punktzahl, sie würde mehr Genauigkeit vortäuschen.
   - Prüfen: Tests mit 13 und 14 Tagen, mit fehlendem Wert und ganz ohne Daten.
-- [ ] **1.9 · Leandro · Wöchentliche Sicherung.** Verschlüsselt auf Leandros PC. *Braucht: 1.2*
-  - Stand: Skript und Tests fertig. Läuft auf Leandros PC jeden Sonntag. Offen: einmal zurückspielen, sobald es Werte gibt (`docs/sicherung.md`).
+- [x] **1.9 · Leandro · Wöchentliche Sicherung.** Verschlüsselt auf Leandros PC. *Braucht: 1.2*
+  - Erledigt am 23.12.2026: Läuft auf Leandros PC jeden Sonntag. Mit Justins Zustimmung einmal in `health-test` zurückgespielt, Anzahl und Inhalt der Zeilen waren gleich. Danach dort sofort gelöscht.
   - Prüfen: Einmal wirklich ins Testprojekt zurückgespielt, Anzahl der Datensätze stimmt. Danach dort wieder gelöscht.
 - [ ] **1.10 · Beide · Sieben Tage Probebetrieb.** Justin vergleicht täglich drei Werte, Leandro prüft mit Testdaten, bis die Uhr da ist. *Braucht: 1.7, 1.8, 1.9*
   - Prüfen: Sieben Tage in Folge vollständig, keine doppelten Datensätze.
