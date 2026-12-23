@@ -30,6 +30,28 @@ export async function createEntry(draft: Draft): Promise<Result> {
   return { done: true };
 }
 
+/**
+ * Ergebnis des Timers. Er sendet auch von selbst, deshalb gelten zwei Regeln mehr als beim Formular:
+ * Einen vorhandenen Eintrag ändert er nie, und er schreibt nur in das Konto, in dem die Übung begann.
+ */
+export async function saveExercise(owner: string, draft: Draft): Promise<Result> {
+  try {
+    if ((await requirePerson()).id !== owner) return { error: "Hier ist inzwischen ein anderes Konto angemeldet. Die Minuten wurden nicht gespeichert." };
+    const now = new Date();
+    const parsed = parseEntry(draft, [], now);
+    if ("error" in parsed) return parsed;
+    // Geht die Uhr des Geräts vor, läge der Beginn in der Zukunft.
+    const occurred_at = parsed.entry.occurred_at > now.toISOString() ? now.toISOString() : parsed.entry.occurred_at;
+    const supabase = await getAuthClient();
+    const { error } = await answerInTime(Promise.resolve(supabase.from("entries").insert({ ...parsed.entry, occurred_at })));
+    if (error && error.code !== DUPLICATE) return explain("Tagebuch", error);
+  } catch (error) {
+    return explain("Tagebuch", error);
+  }
+  refresh();
+  return { done: true };
+}
+
 export async function changeEntry(draft: Draft): Promise<Result> {
   try {
     await requirePerson();

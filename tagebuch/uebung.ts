@@ -6,8 +6,8 @@ export type Kind = keyof typeof kinds;
 
 export const DURATIONS = [1, 3, 5, 10, 20];
 
-/** Eine laufende oder gerade beendete Übung. Alle Zeiten sind Zeitpunkte, denn im Hintergrund hält das iPhone jeden Zähler an. */
-export type Session = { id: string; kind: Kind; minutes: number; startedAt: number; stoppedAt: number | null };
+/** Eine laufende oder gerade beendete Übung. Nach dem ersten Versuch zu speichern gilt „tried“. Alle Zeiten sind Zeitpunkte, denn im Hintergrund hält das iPhone jeden Zähler an. */
+export type Session = { id: string; kind: Kind; minutes: number; startedAt: number; stoppedAt: number | null; tried?: true };
 
 const MINUTE = 60_000;
 const IN = 4_000;

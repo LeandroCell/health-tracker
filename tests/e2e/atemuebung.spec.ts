@@ -80,15 +80,100 @@ test("unter einer Minute wird nichts gespeichert", async ({ page }) => {
   await expect(page.getByText("Noch kein Eintrag.")).toBeVisible();
 });
 
-test("ohne Internet und bei einer Störung bleiben die Minuten stehen, danach entsteht genau ein Eintrag", async ({ page, context, request }) => {
-  const email = await openTimer(page);
+test("im Flugmodus bleiben die Minuten stehen und werden danach von selbst gespeichert", async ({ page, context }) => {
+  await openTimer(page);
   await begin(page, "1 Minute");
   await context.setOffline(true);
   await page.clock.fastForward("01:00");
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("Keine Verbindung");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Keine Verbindung. Lass diese Seite offen");
   await context.setOffline(false);
+  await expect(page.getByText("Atemübung, 1 Minute: steht im Tagebuch.")).toBeVisible();
+});
+
+test("ging nur die Antwort verloren, bleibt ein inzwischen geänderter Eintrag, wie er ist", async ({ page }) => {
+  await openTimer(page);
+  await begin(page, "5 Minuten");
+  await page.route(`**${PATH}`, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
+  await page.clock.fastForward("05:00");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Keine Verbindung");
+
+  // Ohne die Seite neu zu laden, denn das würde die Übung vergessen.
+  await page.getByRole("link", { name: "Konto", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Konto" })).toBeVisible();
+  await page.unroute(`**${PATH}`);
+  await page.getByRole("link", { name: "Zum Tagebuch" }).click();
+  await entries(page).getByRole("link", { name: /ändern/ }).click();
+  await page.getByLabel("Atemübung in Minuten").fill("4"); // Gibt es nur beim Ändern, die Notiz auch auf der Seite davor.
+  await page.getByLabel("Notiz").fill("hat gut getan");
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await expect(entries(page)).toContainText("hat gut getan");
+
+  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Eintragen" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Atemübung" }).click();
+  await expect(page.getByText("steht im Tagebuch.")).toBeVisible();
+  await page.goto("/tagebuch");
+  await expect(entries(page)).toHaveCount(1);
+  await expect(entries(page)).toContainText("hat gut getan");
+  await expect(entries(page)).toContainText("Atemübung 4 Minuten");
+});
+
+test("nach einem gescheiterten Speichern verspricht „Verwerfen“ nicht zu viel", async ({ page, request }) => {
+  const email = await openTimer(page);
   await setBroken(request, email, true);
-  await button(page, "Noch einmal versuchen").click();
+  await begin(page, "1 Minute");
+  await page.clock.fastForward("01:00");
+  await button(page, "Verwerfen").click();
+  await expect(page.getByText("Sieh im Tagebuch nach")).toBeVisible();
+});
+
+test("meldet sich in einem zweiten Tab jemand anderes an, landet nichts in dessen Tagebuch", async ({ page, context }) => {
+  await openTimer(page);
+  await begin(page, "1 Minute");
+  const second = await context.newPage();
+  await second.goto("/konto");
+  await second.getByRole("button", { name: "Abmelden" }).click();
+  await expect(second).toHaveURL("/anmelden");
+  await signIn(second);
+  await page.clock.fastForward("01:00");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("ein anderes Konto");
+  await second.goto("/tagebuch");
+  await expect(second.getByText("Noch kein Eintrag.")).toBeVisible();
+});
+
+test("geht die Uhr des Geräts vor, liegt der Eintrag trotzdem nicht in der Zukunft", async ({ page }) => {
+  await openTimer(page);
+  await page.clock.fastForward("30:00:00");
+  await begin(page, "1 Minute");
+  await page.clock.fastForward("01:00");
+  await page.getByRole("link", { name: "Zum Tagebuch" }).click();
+  const today = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" }).format(new Date());
+  await expect(entries(page)).toContainText(today);
+});
+
+test("der Bildschirm bleibt nur während der Übung an", async ({ page }) => {
+  await page.addInitScript(() => {
+    const locks = { held: 0 };
+    Object.assign(window, { locks });
+    Object.defineProperty(navigator, "wakeLock", { value: { request: async () => (locks.held++, { release: async () => void locks.held-- }) } });
+  });
+  const held = () => page.evaluate(() => (window as unknown as { locks: { held: number } }).locks.held);
+  await openTimer(page);
+  expect(await held()).toBe(0);
+  await begin(page, "5 Minuten");
+  await expect.poll(held).toBe(1);
+  await button(page, "Beenden").click();
+  await expect.poll(held).toBe(0);
+});
+
+test("bei einer Störung bleiben die Minuten stehen, danach entsteht genau ein Eintrag", async ({ page, request }) => {
+  const email = await openTimer(page);
+  await setBroken(request, email, true);
+  await begin(page, "1 Minute");
+  await page.clock.fastForward("01:00");
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Das hat nicht geklappt");
   await setBroken(request, email, false);
 
@@ -101,7 +186,6 @@ test("ohne Internet und bei einer Störung bleiben die Minuten stehen, danach en
   await button(page, "Noch einmal versuchen").click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Keine Verbindung");
   await page.unroute(`**${PATH}`);
-  await button(page, "Noch einmal versuchen").click();
   await expect(page.getByText("Atemübung, 1 Minute: steht im Tagebuch.")).toBeVisible();
   await page.goto("/tagebuch");
   await expect(entries(page)).toHaveCount(1);
@@ -117,12 +201,16 @@ test("wer zwischendurch woanders hingeht, findet die laufende Übung wieder", as
   await expect(left(page)).toHaveText(/^[23]:\d\d$/);
 });
 
-test("wer beim Speichern die Seite verlässt, überschreibt später nichts", async ({ page }) => {
+test("wer beim Speichern die Seite verlässt, sendet beim Zurückkehren nicht noch einmal", async ({ page }) => {
   await openTimer(page);
+  let sent = 0;
   let answer = () => {};
   const waiting = new Promise<void>((resolve) => (answer = resolve));
   await page.route(`**${PATH}`, async (route) => {
-    if (route.request().method() === "POST") await waiting;
+    if (route.request().method() === "POST") {
+      sent++;
+      await waiting;
+    }
     await route.continue();
   });
   await begin(page, "1 Minute");
@@ -135,6 +223,7 @@ test("wer beim Speichern die Seite verlässt, überschreibt später nichts", asy
   await expect(page.getByRole("heading", { level: 1, name: "Eintragen" })).toBeVisible();
   await page.getByRole("main").getByRole("link", { name: "Atemübung" }).click();
   await expect(button(page, "Starten")).toBeVisible();
+  expect(sent).toBe(1);
 });
 
 test("ein anderes Konto auf demselben Gerät sieht die laufende Übung nicht", async ({ page }) => {

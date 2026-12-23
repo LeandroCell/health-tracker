@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { Actions, Button, ButtonLink, Notice } from "../ui/bausteine";
-import { createEntry } from "./aktionen";
+import { saveExercise } from "./aktionen";
 import { WhenReady } from "./bereit";
 import { minutesText } from "./eintrag";
 import styles from "./timer.module.css";
 import { DURATIONS, type Kind, type Session, clockText, kinds, phaseAt, sessionAt, toDraft } from "./uebung";
 
-const OFFLINE = "Keine Verbindung. Deine Minuten stehen noch hier, versuch es gleich noch einmal.";
+const OFFLINE = "Keine Verbindung. Lass diese Seite offen, dann speichern wir von selbst, sobald du wieder Internet hast.";
 
 /** Laufende Übung, solange die App offen ist. Sie steht nur im Arbeitsspeicher des Browsers und gilt nur für dieses Konto. */
 let current: { owner: string; session: Session } | undefined;
@@ -56,12 +56,13 @@ export function ExerciseTimer({ owner }: { owner: string }) {
   const save = () => {
     if (!session) return;
     setMessage(undefined);
+    setSession({ ...session, tried: true });
     startSaving(async () => {
       try {
         // Die Kennung bleibt bis zum Erfolg gleich. So legt ein zweiter Versuch nichts doppelt an.
-        const result = await createEntry(toDraft(session, fullMinutes, Intl.DateTimeFormat().resolvedOptions().timeZone));
+        const result = await saveExercise(owner, toDraft(session, fullMinutes, Intl.DateTimeFormat().resolvedOptions().timeZone));
         if ("error" in result) return setMessage({ tone: "bad", text: result.error });
-        // Auch wenn die Seite inzwischen verlassen ist: Sonst käme derselbe Eintrag später noch einmal und überschriebe Änderungen.
+        // Auch wenn die Seite inzwischen verlassen ist. Sonst käme derselbe Eintrag beim Zurückkehren noch einmal.
         if (current?.session.id === session.id) current = undefined;
         setSession(null);
         setMessage({ tone: "good", text: `${kinds[session.kind]}, ${minutesText(fullMinutes)}: steht im Tagebuch.` });
@@ -73,13 +74,34 @@ export function ExerciseTimer({ owner }: { owner: string }) {
   };
 
   // Wer durchhält, muss nichts mehr tippen.
-  const saveWhenComplete = useRef(save);
+  const latestSave = useRef(save);
   useEffect(() => {
-    saveWhenComplete.current = save;
+    latestSave.current = save;
   });
   useEffect(() => {
-    if (state === "complete") saveWhenComplete.current();
+    if (state === "complete") latestSave.current();
   }, [state]);
+
+  // Nach dem Flugmodus oder Entsperren klappt es ohne Tippen. „Online“ heißt noch nicht verbunden, deshalb erst eine kleine Probe.
+  const offline = message?.text === OFFLINE;
+  useEffect(() => {
+    if (!offline) return;
+    let stopped = false;
+    let timer = setTimeout(probe, 3_000);
+    async function probe() {
+      try {
+        await fetch("/icon.svg", { method: "HEAD", cache: "no-store" });
+      } catch {
+        if (!stopped) timer = setTimeout(probe, 3_000);
+        return;
+      }
+      if (!stopped) latestSave.current();
+    }
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [offline]);
 
   const start = () => {
     const startedAt = Date.now();
@@ -95,8 +117,10 @@ export function ExerciseTimer({ owner }: { owner: string }) {
     setMessage({ tone: "info", text: "Beendet. Unter einer Minute wird nichts gespeichert." });
   };
   const discard = () => {
+    // Beim gescheiterten Speichern kann der Eintrag angekommen und nur die Antwort verloren gegangen sein.
+    const text = session?.tried ? "Verworfen. Sieh im Tagebuch nach, ob der Eintrag trotzdem angekommen ist." : "Verworfen. Im Tagebuch steht nichts davon.";
     setSession(null);
-    setMessage({ tone: "info", text: "Verworfen. Im Tagebuch steht nichts davon." });
+    setMessage({ tone: "info", text });
   };
 
   return (
