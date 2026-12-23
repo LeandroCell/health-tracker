@@ -77,7 +77,7 @@ export function Plot({ title, shape, points, ticks, summary }: Props) {
           {ticks.map(({ value }) => <span key={value} className={styles.grid} style={{ bottom: `${up(value)}%` }} />)}
           {selected !== null && <span className={styles.cursor} style={{ left: `${across(selected)}%` }} />}
           {points.map(({ key, low, high }, index) => low !== undefined && high !== undefined && (
-            <span key={key} className={styles.range} style={{ left: `${across(index)}%`, bottom: `${up(low)}%`, height: `${up(high) - up(low)}%`, width: `${50 / points.length}%` }} />
+            <span key={key} data-testid="spanne" className={styles.range} style={{ left: `${across(index)}%`, bottom: `${up(low)}%`, height: `${up(high) - up(low)}%`, width: `${50 / points.length}%` }} />
           ))}
           {shape === "bars" && points.map(({ key, value }, index) => value !== null && (
             <span key={key} data-testid="saeule" className={styles.bar} data-selected={index === selected || undefined} style={{ left: `${across(index)}%`, height: `${up(value)}%`, width: `${64 / points.length}%` }} />

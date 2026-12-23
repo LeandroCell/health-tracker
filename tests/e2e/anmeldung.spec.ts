@@ -19,10 +19,12 @@ const problem = (page: Page) => page.getByRole("main").getByRole("alert");
 test("anmelden mit Passwort, dann abmelden", async ({ page }) => {
   const email = newAccount();
   await enterPassword(page, email);
-  await expect(heading(page, "Konto")).toBeVisible();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(heading(page, "Heute")).toBeVisible();
+  await expect(page).toHaveURL("/");
   await page.goto("/anmelden");
-  await expect(page).toHaveURL("/konto");
+  await expect(page).toHaveURL("/");
+  await page.goto("/konto");
+  await expect(page.getByText(email)).toBeVisible();
 
   await page.getByRole("button", { name: "Abmelden" }).click();
   await expect(heading(page, "Anmelden")).toBeVisible();
@@ -51,7 +53,7 @@ test("zu viele Versuche und Störungen werden erklärt", async ({ page }) => {
 
 test("Cookies der Anmeldung sind für Skripte im Browser unsichtbar", async ({ page, context }) => {
   await enterPassword(page, newAccount());
-  await expect(heading(page, "Konto")).toBeVisible();
+  await expect(heading(page, "Heute")).toBeVisible();
   const cookies = (await context.cookies()).filter(({ name }) => name.startsWith("sb-"));
   expect(cookies.length).toBeGreaterThan(0);
   for (const { httpOnly, sameSite, expires } of cookies) {
@@ -65,6 +67,8 @@ const sessionCookie = async (context: BrowserContext) => (await context.cookies(
 
 async function signInCompletely(page: Page, email: string) {
   await enterPassword(page, email);
+  await expect(heading(page, "Heute")).toBeVisible();
+  await page.goto("/konto");
   await expect(heading(page, "Konto")).toBeVisible();
 }
 
