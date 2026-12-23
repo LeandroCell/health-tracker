@@ -193,7 +193,7 @@ test("wer von einem Bereich zum Anmelden geschickt wurde, kommt danach hinein", 
   await page.getByLabel("E-Mail").fill(`weiter-${Date.now()}-${Math.random()}@example.test`);
   await page.getByLabel("Passwort").fill("richtiges-passwort");
   await page.getByRole("button", { name: "Anmelden", exact: true }).click();
-  await expect(title(page, "Konto")).toBeVisible();
+  await expect(title(page, "Heute")).toBeVisible();
   await tab(page, "Trends").click();
   await expect(title(page, "Trends")).toBeVisible();
 });
