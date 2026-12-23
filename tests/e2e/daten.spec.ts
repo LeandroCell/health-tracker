@@ -24,8 +24,14 @@ test("Herunterladen liefert alle eigenen Werte und nichts vom anderen", async ({
 
   const other = await (await browser.newContext({ baseURL })).newPage();
   await signIn(other);
-  expect((await download(other)).content.daten).toEqual({ daily_metrics: [], sleep_segments: [], sync_runs: [], ingest_keys: [] });
+  expect((await download(other)).content.daten).toEqual({ daily_metrics: [], sleep_segments: [], entries: [], entry_fields: [], sync_runs: [], ingest_keys: [] });
   await other.context().close();
+});
+
+test("die Seite zum Löschen nennt auch das Tagebuch", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("link", { name: "Alle Daten löschen" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Tagebuch" })).toBeVisible();
 });
 
 test("der Download wird nirgends zwischengespeichert und braucht eine Anmeldung", async ({ page, request }) => {

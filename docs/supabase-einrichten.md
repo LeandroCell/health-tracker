@@ -21,7 +21,7 @@ Nicht die allgemeine Region „Europe“ nehmen: Dazu gehören auch London und Z
 In **beiden** Projekten: SQL Editor öffnen, den ganzen Inhalt von `supabase/migrations/20261222000000_empfang_stufe_0.sql` einfügen, „Run“.
 
 Der SQL Editor vermerkt das nicht in der Liste der Migrationen. Falls wir später auf `supabase db push` umsteigen, tragen wir vorher jede so ausgeführte Datei nach:
-`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000`
+`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000 20261227000000`
 
 ## 3. Server verbinden
 
@@ -114,6 +114,18 @@ select tablename, roles from pg_policies where schemaname = 'public' and cmd = '
 **Werte aus Stufe 0** gehören noch zu keinem Konto und fehlen deshalb in der Datei. Auch das Löschen erreicht sie nicht. Für Justin gilt „Daten herunterladen“ und „löschen“ also erst richtig, wenn die Schritte unter „Nach Stufe 0“ erledigt sind.
 
 **Jede neue Tabelle mit persönlichen Daten** gehört in `export_my_data()` und `delete_my_data()`. Fehlt sie dort, scheitert `tests/unit/zugriffsrechte.test.ts`.
+
+## 10. Tagebuch (3.1)
+
+**Erst wenn Justin den Tabellen zugestimmt hat, und vor dem Zusammenführen der App**, sonst zeigt die Seite „Tagebuch“ nur eine Störung. Die übrige App läuft weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261227000000_tagebuch.sql` im SQL Editor ausführen. Es ändert keine vorhandenen Werte.
+
+Kontrolle, erwartet werden acht Zeilen, vier je Tabelle, alle mit `{authenticated}`:
+
+```sql
+select tablename, cmd, roles from pg_policies where tablename in ('entries', 'entry_fields') order by tablename, cmd;
+```
+
+**Danach die Sicherung neu einrichten** (`docs/sicherung.md`, Schritt 2). Der wöchentliche Lauf nutzt eine Kopie des Skripts, die alte Kopie kennt das Tagebuch nicht und ließe es stillschweigend aus.
 
 ## Nach Stufe 0
 
