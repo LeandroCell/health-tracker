@@ -17,7 +17,7 @@ export function EntryList({ entries, fields }: { entries: Entry[]; fields: Field
             {describeEntry(entry, fields).map((part) => <span key={part}>{part}</span>)}
             {entry.note && <span className={styles.entryNote}>{entry.note}</span>}
           </div>
-          <Link href={`/tagebuch/${entry.id}`} aria-label={`Eintrag vom ${time(entry)} ändern`}>Ändern</Link>
+          <Link className={styles.edit} href={`/tagebuch/${entry.id}`} aria-label={`Eintrag vom ${time(entry)} ändern`}>Ändern</Link>
         </li>
       ))}
     </ul>

@@ -104,6 +104,7 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
 Alles erfassen, was die Watch nicht messen kann.
 
 - [ ] **3.1 · Leandro · Schnelle Eingabe.** Stimmung, Energie, Stress, Koffein, Alkohol, Notiz und eigene Felder. *Braucht: 2.2*
+  - Stand: vorgezogen, Code und Tests fertig. Offen: Justins Zustimmung zu den Tabellen, danach Tabellen anlegen ([Schritt 10](../docs/supabase-einrichten.md)), Test auf dem iPhone. Zieht nach 1.4 in das App-Gerüst um.
 - [ ] **3.2 · Justin · Gewohnheiten und Ziele.** Serien, Wochenziele und Meilensteine. *Braucht: 2.5*
 - [ ] **3.3 · Leandro · Mitteilungen.** Erinnerungen, die jeder einzeln an- und abschaltet. *Braucht: 3.1*
 - [ ] **3.4 · Justin · Morgen und Abend.** Morgenbericht und kurzer Rückblick am Abend. *Braucht: 3.1, 3.2*

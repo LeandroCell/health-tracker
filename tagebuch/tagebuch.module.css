@@ -87,6 +87,19 @@
   font-weight: 400;
 }
 
+.form p[role="status"] {
+  margin: 0;
+}
+
+/* Genug Platz zum Tippen. */
+.edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
 .entryNote {
   white-space: pre-line;
 }

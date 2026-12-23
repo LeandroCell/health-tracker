@@ -245,6 +245,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(save(page)).toBeFocused();
     await choice(page, "Energie", "3, mittel").click();
     await page.getByRole("button", { name: "Andere Zeit wählen" }).click();
+    const { width, height } = (await entries(page).getByRole("link").boundingBox())!;
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
     await expectReadable(page, 30);
     await entries(page).getByRole("link").click();
     await expect(page.getByRole("heading", { level: 1, name: "Eintrag ändern" })).toBeVisible();

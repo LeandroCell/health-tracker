@@ -115,6 +115,18 @@ select tablename, roles from pg_policies where schemaname = 'public' and cmd = '
 
 **Jede neue Tabelle mit persönlichen Daten** gehört in `export_my_data()` und `delete_my_data()`. Fehlt sie dort, scheitert `tests/unit/zugriffsrechte.test.ts`.
 
+## 10. Tagebuch (3.1)
+
+**Erst wenn Justin den Tabellen zugestimmt hat, und vor dem Zusammenführen der App**, sonst zeigt die Seite „Tagebuch“ nur eine Störung. Die übrige App läuft weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261227000000_tagebuch.sql` im SQL Editor ausführen. Es ändert keine vorhandenen Werte.
+
+Kontrolle, erwartet werden acht Zeilen, vier je Tabelle, alle mit `{authenticated}`:
+
+```sql
+select tablename, cmd, roles from pg_policies where tablename in ('entries', 'entry_fields') order by tablename, cmd;
+```
+
+**Danach die Sicherung neu einrichten** (`docs/sicherung.md`, Schritt 2). Der wöchentliche Lauf nutzt eine Kopie des Skripts, die alte Kopie kennt das Tagebuch nicht und ließe es stillschweigend aus.
+
 ## Nach Stufe 0
 
 Erst wenn Stufe 0 bestanden ist **und** beide Konten bestehen (1.3). Die Reihenfolge ist wichtig: Wer zuerst löscht, bekommt danach noch Werte unter der alten Person, die in keinem Konto erscheinen.
