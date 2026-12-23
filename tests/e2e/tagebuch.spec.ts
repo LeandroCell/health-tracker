@@ -283,6 +283,7 @@ test("ein Entwurf übersteht den Weg zu den eigenen Feldern, aber nicht den Wech
   await page.getByLabel("E-Mail").fill(`anderes-${crypto.randomUUID()}@example.test`);
   await page.getByLabel("Passwort").fill("richtiges-passwort");
   await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+  await page.getByRole("link", { name: "Konto", exact: true }).click();
   await page.getByRole("link", { name: "Zum Tagebuch" }).click();
   await expect(page.getByLabel("Notiz")).toBeEnabled();
   await expect(page.getByLabel("Notiz")).toHaveValue("");

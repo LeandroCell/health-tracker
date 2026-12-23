@@ -232,6 +232,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(colors.marks.length).toBeGreaterThan(10);
     for (const [color, background, text] of colors.texts) expect(contrast(color, background), text).toBeGreaterThanOrEqual(4.5);
     for (const [color, background] of colors.marks) expect(contrast(color, background)).toBeGreaterThanOrEqual(3);
+
+    await page.goto("/diagramme?ansicht=tag&tag=2026-01-13");
+    const ranges = await page.getByTestId("spanne").evaluateAll((elements) => elements.map((element) => [getComputedStyle(element).borderTopColor, getComputedStyle(element.closest("section")!).backgroundColor] as const));
+    expect(ranges.length).toBeGreaterThan(10);
+    for (const [color, background] of ranges) expect(contrast(color, background)).toBeGreaterThanOrEqual(3);
   });
 }
 

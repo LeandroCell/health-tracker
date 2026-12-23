@@ -8,6 +8,8 @@ export type Values = {
   stress: number | null;
   caffeine_mg: number | null;
   alcohol_drinks: number | null;
+  breathing_minutes: number | null;
+  meditation_minutes: number | null;
   note: string | null;
   custom: Record<string, number | boolean>;
 };
@@ -27,6 +29,8 @@ export type Draft = {
   stress: number | null;
   caffeine: string;
   alcohol: string;
+  breathing: string;
+  meditation: string;
   note: string;
   custom: Record<string, string | boolean>;
 };
@@ -114,6 +118,8 @@ export function parseEntry(input: unknown, fields: Field[], now: Date): { error:
       stress: rating(draft.stress, "Stress"),
       caffeine_mg: numberIn(draft.caffeine, "Koffein", 0, 2000, true),
       alcohol_drinks: numberIn(draft.alcohol, "Alkohol", 0, 50),
+      breathing_minutes: numberIn(draft.breathing, "Atemübung", 1, 240, true),
+      meditation_minutes: numberIn(draft.meditation, "Meditation", 1, 240, true),
       note: note || null,
       custom: customValues(draft.custom, fields),
     };
@@ -135,6 +141,8 @@ export function parseField(input: unknown): { error: string } | { field: Pick<Fi
   return { field: { id, name: text, type } };
 }
 
+export const minutesText = (minutes: number) => `${minutes} ${minutes === 1 ? "Minute" : "Minuten"}`;
+
 const german = (value: number) => value.toLocaleString("de-DE", { useGrouping: false });
 
 /** Kurzfassung für die Liste, ohne Notiz. Nicht Eingetragenes fehlt. */
@@ -142,6 +150,8 @@ export function describeEntry(entry: Values, fields: Field[]) {
   const parts = scales.flatMap(({ key, name, words }) => (entry[key] === null ? [] : [`${name} ${words[entry[key] - 1]}`]));
   if (entry.caffeine_mg !== null) parts.push(`Koffein ${entry.caffeine_mg} mg`);
   if (entry.alcohol_drinks !== null) parts.push(`Alkohol ${german(entry.alcohol_drinks)} ${entry.alcohol_drinks === 1 ? "Glas" : "Gläser"}`);
+  if (entry.breathing_minutes !== null) parts.push(`Atemübung ${minutesText(entry.breathing_minutes)}`);
+  if (entry.meditation_minutes !== null) parts.push(`Meditation ${minutesText(entry.meditation_minutes)}`);
   for (const { id, name } of fields) {
     const value = entry.custom[id];
     if (value !== undefined) parts.push(`${name} ${typeof value === "number" ? german(value) : value ? "ja" : "nein"}`);

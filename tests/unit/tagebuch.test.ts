@@ -10,20 +10,20 @@ const fields: Field[] = [
   { id: TEMPERATURE, name: "Temperatur", type: "number", archived: true },
 ];
 const NOW = new Date("2026-01-15T07:05:30Z");
-const draft: Draft = { id: ID, local: null, before: null, timeZone: "Europe/Berlin", mood: null, energy: null, stress: null, caffeine: "", alcohol: "", note: "", custom: {} };
+const draft: Draft = { id: ID, local: null, before: null, timeZone: "Europe/Berlin", mood: null, energy: null, stress: null, caffeine: "", alcohol: "", breathing: "", meditation: "", note: "", custom: {} };
 const parse = (change: object) => parseEntry({ ...draft, ...change }, fields, NOW);
 
 test("alles ausgefüllt", () => {
-  expect(parse({ mood: 4, energy: 2, stress: 5, caffeine: "90", alcohol: "0,5", note: "  Zeile 1\nZeile 2 ", custom: { [SAUNA]: false, [TEMPERATURE]: "-3,5" } })).toEqual({
+  expect(parse({ mood: 4, energy: 2, stress: 5, caffeine: "90", alcohol: "0,5", breathing: "5", meditation: "20", note: "  Zeile 1\nZeile 2 ", custom: { [SAUNA]: false, [TEMPERATURE]: "-3,5" } })).toEqual({
     entry: {
-      id: ID, occurred_at: NOW.toISOString(), time_zone: "Europe/Berlin", mood: 4, energy: 2, stress: 5, caffeine_mg: 90, alcohol_drinks: 0.5,
+      id: ID, occurred_at: NOW.toISOString(), time_zone: "Europe/Berlin", mood: 4, energy: 2, stress: 5, caffeine_mg: 90, alcohol_drinks: 0.5, breathing_minutes: 5, meditation_minutes: 20,
       note: "Zeile 1\nZeile 2", custom: { [SAUNA]: false, [TEMPERATURE]: -3.5 },
     },
   });
 });
 
 test("nicht Eingetragenes bleibt leer, eine eingetippte 0 bleibt 0", () => {
-  expect(parse({ alcohol: "0" })).toMatchObject({ entry: { mood: null, caffeine_mg: null, alcohol_drinks: 0, note: null, custom: {} } });
+  expect(parse({ alcohol: "0" })).toMatchObject({ entry: { mood: null, caffeine_mg: null, alcohol_drinks: 0, breathing_minutes: null, meditation_minutes: null, note: null, custom: {} } });
 });
 
 test.each([
@@ -38,6 +38,9 @@ test.each([
   ["Tausenderpunkt", { caffeine: "1.000" }, "Koffein"],
   ["Koffein als Wort", { caffeine: "viel" }, "Koffein"],
   ["zu viel Alkohol", { alcohol: "51" }, "Alkohol"],
+  ["null Minuten", { breathing: "0" }, "Atemübung: Gib eine ganze Zahl von 1 bis 240 ein."],
+  ["zu viele Minuten", { meditation: "241" }, "Meditation"],
+  ["halbe Minute", { breathing: "1,5" }, "Atemübung"],
   ["zu lange Notiz", { note: "x".repeat(2001) }, "Notiz ist zu lang"],
   ["fremdes Feld", { custom: { [ID]: "1" } }, "gibt es nicht mehr"],
   ["Text statt Ja oder Nein", { custom: { [SAUNA]: "ja" } }, "Sauna: Wähl"],
@@ -103,6 +106,6 @@ test("eigenes Feld: Name wird aufgeräumt und geprüft", () => {
 });
 
 test("Kurzfassung nennt nur Eingetragenes, auch entfernte Felder", () => {
-  const values = { mood: 4, energy: null, stress: null, caffeine_mg: 90, alcohol_drinks: 1, note: "geheim", custom: { [SAUNA]: true, [TEMPERATURE]: 36.6 } };
-  expect(describeEntry(values, fields)).toEqual(["Stimmung gut", "Koffein 90 mg", "Alkohol 1 Glas", "Sauna ja", "Temperatur 36,6"]);
+  const values = { mood: 4, energy: null, stress: null, caffeine_mg: 90, alcohol_drinks: 1, breathing_minutes: 5, meditation_minutes: 1, note: "geheim", custom: { [SAUNA]: true, [TEMPERATURE]: 36.6 } };
+  expect(describeEntry(values, fields)).toEqual(["Stimmung gut", "Koffein 90 mg", "Alkohol 1 Glas", "Atemübung 5 Minuten", "Meditation 1 Minute", "Sauna ja", "Temperatur 36,6"]);
 });

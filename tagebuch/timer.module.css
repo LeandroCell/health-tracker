@@ -1,0 +1,143 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 28px;
+}
+
+/* Den Fokus bekommt die Ansicht nur, damit Vorleseprogramme sie nennen. */
+.view:focus {
+  outline: none;
+}
+
+.choices {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choices label {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.choices input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  color: inherit;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choices label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.choices label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Übung */
+
+.stage {
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.stage > * {
+  grid-area: 1 / 1;
+}
+
+.circle {
+  width: min(100%, 14rem, 34svh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--accent-soft);
+}
+
+.stage[data-phase] .circle {
+  transform: scale(0.62);
+  transition: transform 6s ease-in-out;
+}
+
+.stage[data-phase="in"] .circle {
+  transform: none;
+  transition-duration: 4s;
+}
+
+@starting-style {
+  .stage[data-phase="in"] .circle {
+    transform: scale(0.62);
+  }
+}
+
+.stage div {
+  position: relative;
+}
+
+.phase {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.left {
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.result {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+/* Ohne Bewegung bleibt der Kreis gleich groß, den Takt nennt der Text. */
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-phase] .circle {
+    transform: none;
+  }
+}
+
+/* Bei erzwungenen Farben (Kontrastmodus in Windows) wären Auswahl und Kreis sonst unsichtbar. */
+@media (forced-colors: active) {
+  .circle {
+    border: 2px solid CanvasText;
+  }
+
+  .choices label:has(:checked) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}

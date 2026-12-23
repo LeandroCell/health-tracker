@@ -4,7 +4,7 @@
 
 Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt. Als Nächstes: 0.6 (Justin). Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2 und 2.6 vorgezogen. Für ihn als Nächstes: das Zurückspielen aus 1.9 (Justin vorher fragen, es sind seine Werte), danach 1.11, sobald die Uhr da ist.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt. Als Nächstes: 0.6 (Justin). Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6 und 3.1 vorgezogen. Als Nächstes für Leandro: 3.3 oder 3.5, dazu 1.11, sobald die Uhr da ist.
 
 ## Stufe 0: Techniktest
 
@@ -50,6 +50,8 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Stand: vorgezogen, Code und Tests fertig. Registrierung in beiden Projekten gesperrt und geprüft, Anmeldung online und auf dem iPhone klappt. Danach auf Passwort ohne Code umgestellt, auch in beiden Projekten. Offen: Justins Konto und die Bremse gegen Raten in der Firewall von Vercel (Justin, siehe `docs/anmeldung-einrichten.md`).
   - Prüfen: Registrierung schlägt auch direkt über die Schnittstelle fehl. Ohne Anmeldung sind keine Daten lesbar.
 - [ ] **1.4 · Justin · App-Gerüst.** Navigation, hell und dunkel, gemeinsame Bausteine, Symbol auf dem Home-Bildschirm. *Braucht: 0.7*
+  - Stand: Vorgezogen vor den Abschluss von Stufe 0, gebaut und automatisch getestet. Offen: auf dem iPhone ansehen und zum Home-Bildschirm hinzufügen. Alle Bausteine zeigt die Vorschau unter `/bausteine`, in der echten App gibt es die Seite nicht.
+  - Beachten: Ein neues Modul bekommt seine Seite unter `app/<bereich>/<modul>/page.tsx`, sie ersetzt dann die Ankündigung. Liegt es an einer anderen Adresse, trägt man sie in `ui/bereiche.ts` als `href` ein, etwa für das Tagebuch.
   - Prüfen: Alle fünf Bereiche auf iPhone und PC erreichbar, auch per Tastatur und mit großer Schrift.
 - [ ] **1.5 · Justin · Endgültiger Empfang.** Justin übernimmt den Code aus 0.5. Zweimal senden ergibt dasselbe Ergebnis. *Braucht: 1.2*
   - Prüfen: Test sendet zweimal, auch gleichzeitig, und zählt die Datensätze. Tests für beide Zeitumstellungen.
@@ -62,8 +64,8 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 - [ ] **1.8 · Justin · Heute-Ansicht.** Schlaf, Ruhepuls, HRV, Schritte. Erholung mit Begründung, sobald 14 Tage Daten da sind. *Braucht: 1.4, 1.5*
   - Beachten: Drei Stufen (gut, normal, niedrig) im Vergleich zum eigenen Schnitt der letzten 30 Tage. Keine Punktzahl, sie würde mehr Genauigkeit vortäuschen.
   - Prüfen: Tests mit 13 und 14 Tagen, mit fehlendem Wert und ganz ohne Daten.
-- [ ] **1.9 · Leandro · Wöchentliche Sicherung.** Verschlüsselt auf Leandros PC. *Braucht: 1.2*
-  - Stand: Skript und Tests fertig. Läuft auf Leandros PC jeden Sonntag. Offen: einmal zurückspielen, sobald es Werte gibt (`docs/sicherung.md`).
+- [x] **1.9 · Leandro · Wöchentliche Sicherung.** Verschlüsselt auf Leandros PC. *Braucht: 1.2*
+  - Erledigt am 23.12.2026: Läuft auf Leandros PC jeden Sonntag. Mit Justins Zustimmung einmal in `health-test` zurückgespielt, Anzahl und Inhalt der Zeilen waren gleich. Danach dort sofort gelöscht.
   - Prüfen: Einmal wirklich ins Testprojekt zurückgespielt, Anzahl der Datensätze stimmt. Danach dort wieder gelöscht.
 - [ ] **1.10 · Beide · Sieben Tage Probebetrieb.** Justin vergleicht täglich drei Werte, Leandro prüft mit Testdaten, bis die Uhr da ist. *Braucht: 1.7, 1.8, 1.9*
   - Prüfen: Sieben Tage in Folge vollständig, keine doppelten Datensätze.
@@ -103,12 +105,14 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
 
 Alles erfassen, was die Watch nicht messen kann.
 
-- [ ] **3.1 · Leandro · Schnelle Eingabe.** Stimmung, Energie, Stress, Koffein, Alkohol, Notiz und eigene Felder. *Braucht: 2.2*
-  - Stand: vorgezogen, Code und Tests fertig. Offen: Justins Zustimmung zu den Tabellen, danach Tabellen anlegen ([Schritt 10](../docs/supabase-einrichten.md)), Test auf dem iPhone. Zieht nach 1.4 in das App-Gerüst um.
+- [x] **3.1 · Leandro · Schnelle Eingabe.** Stimmung, Energie, Stress, Koffein, Alkohol, Notiz und eigene Felder. *Braucht: 2.2*
+  - Erledigt am 23.12.2026, vorgezogen: Justin hat den Tabellen zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet. Die wöchentliche Sicherung enthält das Tagebuch. Die Kachel im App-Gerüst verlinkt Justin nach 1.4.
 - [ ] **3.2 · Justin · Gewohnheiten und Ziele.** Serien, Wochenziele und Meilensteine. *Braucht: 2.5*
 - [ ] **3.3 · Leandro · Mitteilungen.** Erinnerungen, die jeder einzeln an- und abschaltet. *Braucht: 3.1*
 - [ ] **3.4 · Justin · Morgen und Abend.** Morgenbericht und kurzer Rückblick am Abend. *Braucht: 3.1, 3.2*
+  - Beachten: Tagebucheinträge nach Mitternacht zählen zum neuen Tag.
 - [ ] **3.5 · Leandro · Atemübung und Meditation.** Timer, dessen Ergebnis im Tagebuch landet. *Braucht: 3.1*
+  - In Arbeit seit 23.12.2026, vorgezogen. Offen: Justins Zustimmung zu zwei neuen Spalten in `entries`, danach `health-echt`, dazu der Test auf dem iPhone.
 
 **Fertig, wenn:** Beide haben 14 Tage lang Einträge gemacht. Ein Eintrag dauert unter 15 Sekunden.
 

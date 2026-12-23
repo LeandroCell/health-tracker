@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Keine Internetverbindung – Health Tracker</title>
+<style>
+:root { color-scheme: light dark; --bg: #f2f2f7; --label: #000; --label-2: #5c5c61; }
+@media (prefers-color-scheme: dark) { :root { --bg: #000; --label: #fff; --label-2: #a1a1a8; } }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+@supports (-webkit-touch-callout: none) and (font: -apple-system-callout) { html { font: -apple-system-callout; } }
+body { display: grid; place-items: center; min-height: 100svh; margin: 0; padding: 32px 20px; background: var(--bg); color: var(--label); font: 1.0625rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-align: center; hyphens: auto; overflow-wrap: anywhere; }
+svg { width: 88px; margin-bottom: 24px; }
+h1 { margin: 0; font-size: min(1.75rem, 56px); line-height: 1.2; letter-spacing: -0.02em; }
+p { max-width: 24rem; margin: 8px auto 24px; color: var(--label-2); text-wrap: balance; }
+a { display: inline-flex; align-items: center; min-height: 48px; padding: 10px 24px; border-radius: 999px; background: #5856d6; color: #fff; font-weight: 600; text-decoration: none; }
+a:focus-visible { outline: 3px solid #8f8dff; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="0 0 88 56" aria-hidden="true"><circle cx="28" cy="28" r="28" fill="#30b0c7"/><circle cx="60" cy="28" r="28" fill="#5856d6"/><path d="M44 5.02a28 28 0 0 1 0 45.96a28 28 0 0 1 0-45.96z" fill="#fff"/></svg>
+<h1>Keine Internetverbindung</h1>
+<p>Deine Werte liegen sicher auf dem Server. Sobald du wieder verbunden bist, geht es hier weiter.</p>
+<!-- Eine leere Adresse lädt die Seite, die man öffnen wollte. -->
+<a href="">Noch einmal versuchen</a>
+</main>
+</body>
+</html>

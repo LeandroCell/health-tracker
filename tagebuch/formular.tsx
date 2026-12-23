@@ -8,6 +8,7 @@ import { changeEntry, createEntry, deleteEntry } from "./aktionen";
 import { type Draft, type Entry, type Field, scales } from "./eintrag";
 import styles from "./tagebuch.module.css";
 import { WhenReady } from "./bereit";
+import { kinds } from "./uebung";
 import { localTime } from "./zeit";
 
 const OFFLINE = "Keine Verbindung. Deine Eingaben stehen noch hier, versuch es gleich noch einmal. Hilft das nicht, lade die Seite neu.";
@@ -19,7 +20,7 @@ type State = { error?: string; saved?: boolean };
 type Form = Omit<Draft, "before" | "timeZone">;
 
 /** Die Kennung entsteht hier und bleibt bis zum Erfolg gleich. So legt ein zweiter Versuch nichts doppelt an. */
-const empty = (): Form => ({ id: crypto.randomUUID(), local: null, mood: null, energy: null, stress: null, caffeine: "", alcohol: "", note: "", custom: {} });
+const empty = (): Form => ({ id: crypto.randomUUID(), local: null, mood: null, energy: null, stress: null, caffeine: "", alcohol: "", breathing: "", meditation: "", note: "", custom: {} });
 
 const typed = (value: number | null) => (value === null ? "" : String(value).replace(".", ","));
 
@@ -32,6 +33,8 @@ function filled(entry: Entry): Form {
     stress: entry.stress,
     caffeine: typed(entry.caffeine_mg),
     alcohol: typed(entry.alcohol_drinks),
+    breathing: typed(entry.breathing_minutes),
+    meditation: typed(entry.meditation_minutes),
     note: entry.note ?? "",
     custom: Object.fromEntries(Object.entries(entry.custom).map(([id, value]) => [id, typeof value === "number" ? typed(value) : value])),
   };
@@ -106,6 +109,14 @@ export function EntryForm({ fields, owner, entry }: { fields: Field[]; owner: st
           <label htmlFor="alcohol">Alkohol in Gläsern</label>
           <input id="alcohol" inputMode="decimal" autoComplete="off" readOnly={pending} value={form.alcohol} onChange={(event) => change({ alcohol: event.target.value })} />
         </div>
+
+        {/* Die Minuten kommen vom Timer. Hier lassen sie sich nur berichtigen. */}
+        {([["breathing", "breathing_minutes"], ["meditation", "meditation_minutes"]] as const).map(([key, column]) => entry && entry[column] !== null && (
+          <div key={key}>
+            <label htmlFor={key}>{kinds[key]} in Minuten</label>
+            <input id={key} inputMode="numeric" autoComplete="off" readOnly={pending} value={form[key]} onChange={(event) => change({ [key]: event.target.value })} />
+          </div>
+        ))}
 
         {shown.map(({ id, name, type }) =>
           type === "number" ? (
