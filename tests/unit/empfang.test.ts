@@ -5,6 +5,7 @@ import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST } from "../../app/api/ingest/route";
+import { GET } from "../../app/api/ingest/next/route";
 import openapi from "../../contracts/openapi.json";
 import { createDatabase, supabaseFetch } from "../support/supabase";
 
@@ -308,5 +309,52 @@ describe("sieben Tage auf einmal", () => {
     vi.setSystemTime(new Date(now));
     const { rejected } = await (await send(daily({ day, metric: "steps", value: 10 }))).json();
     expect(rejected).toEqual(accepted ? [] : [{ list: "dailyMetrics", index: 0, code: "FUTURE_DATE" }]);
+  });
+});
+
+describe("was als Nächstes fehlt", () => {
+  const ask = (key: string | null = KEY_A, timeZone = "Europe/Berlin") =>
+    GET(new Request(`https://app.test/api/ingest/next?timeZone=${timeZone}`, { headers: key ? { authorization: `Bearer ${key}` } : {} }));
+  /** Alles, was über zehn Minuten hinweg an die Reihe kommt. */
+  const all = async (key = KEY_A) => {
+    const start = Date.now();
+    const found = new Set<number | null>();
+    for (let minute = 0; minute < 10; minute++) {
+      vi.setSystemTime(start + minute * 60_000);
+      const body = await (await ask(key)).json();
+      expect(matches("NextTask", body)).toBe(true);
+      found.add(body.daysAgo);
+    }
+    vi.setSystemTime(start);
+    return [...found].sort();
+  };
+  const fresh = () => db.query("update daily_metrics set updated_at = $1", [new Date().toISOString()]);
+
+  test("gesendete Tage fallen weg, bis nichts mehr fehlt", async () => {
+    expect(await all()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    await send(daily({ day: "2026-01-16", metric: "sleep_minutes", value: 400 }, ...["15", "14", "12", "11", "10", "09"].map((day) => ({ day: `2026-01-${day}`, metric: "steps", value: 5 }))));
+    await fresh();
+    expect(await all()).toEqual([3]);
+    await send(daily({ day: "2026-01-13", metric: "steps", value: 5 }));
+    expect(await all()).toEqual([null]);
+  });
+
+  test("die Werte der anderen Person zählen nicht", async () => {
+    await send(daily({ day: "2026-01-14", metric: "steps", value: 5 }), KEY_B);
+    await fresh();
+    expect(await all()).toContain(2);
+    expect(await all(KEY_B)).not.toContain(2);
+  });
+
+  test("nur mit gültigem Schlüssel und echter Zeitzone", async () => {
+    await expectError(await ask(null), 401, "UNAUTHORIZED");
+    await expectError(await ask(`ht_${"c".repeat(43)}`), 401, "UNAUTHORIZED");
+    await expectError(await ask(KEY_A, "Europe/Atlantis"), 422, "VALIDATION_ERROR");
+  });
+
+  test("Störung der Datenbank: allgemeine Antwort", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal("fetch", async () => new Response("kaputt", { status: 500 }));
+    await expectError(await ask(), 500, "INTERNAL_ERROR");
   });
 });

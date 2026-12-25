@@ -12,6 +12,8 @@ type World = {
   samples: Sample[];
   key?: string;
   respond?: (sent: Sent) => unknown;
+  /** Antwort des Empfangs auf die Frage, was fehlt. */
+  next?: unknown;
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -23,6 +25,7 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
   const results = new Map<string, unknown>();
   const variables = new Map<string, unknown>();
   const sent: Sent[] = [];
+  const asked: Sent[] = [];
   const notes: string[] = [];
   let shown = "";
 
@@ -63,7 +66,8 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
         const date = asDate(p.WFDate);
         if (p.WFAdjustOperation === "Get Start of Day") return midnight(date);
         const { Unit, Magnitude } = (p.WFDuration as { Value: { Unit: string; Magnitude: string } }).Value;
-        return Unit === "days" ? midnight(date, -Number(Magnitude)) : new Date(+date - Number(Magnitude) * 36e5);
+        const amount = Number(Magnitude) * (p.WFAdjustOperation === "Add" ? 1 : -1);
+        return Unit === "days" ? midnight(date, amount) : new Date(+date + amount * 36e5);
       }
       case "format.date": return p.WFDateFormat === "VV" ? "Europe/Berlin" : dayOf(asDate(p.WFDate));
       case "gettimebetweendates": return (+asDate(p.WFInput) - +asDate(p.WFTimeUntilFromDate)) / 1000;
@@ -99,8 +103,12 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
         const request = {
           url: render(p.WFURL),
           headers: Object.fromEntries(items.map((i) => [render(i.WFKey), render(i.WFValue)])),
-          body: asText(attached(p.WFRequestVariable)),
+          body: p.WFHTTPMethod === "GET" ? "" : asText(attached(p.WFRequestVariable)),
         };
+        if (p.WFHTTPMethod === "GET") {
+          asked.push(request);
+          return world.next ?? { daysAgo: 1 };
+        }
         sent.push(request);
         return world.respond?.(request) ?? { syncRunId: "1", rejected: [] };
       }
@@ -143,5 +151,5 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
   } catch (error) {
     stopped = (error as Error).message;
   }
-  return { sent, notes, shown, stopped };
+  return { sent, asked, notes, shown, stopped };
 }

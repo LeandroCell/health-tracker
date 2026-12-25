@@ -65,6 +65,7 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Erledigt am 22.12.2026, vorgezogen vor 1.4: Migration in beiden Projekten ausgeführt und dort geprüft, Erstellen, Kopieren und Sperren klappen auf dem iPhone. Steht auf der Seite „Konto“ und zieht mit ihr in das App-Gerüst aus 1.4 um.
   - Prüfen: Gesperrter Schlüssel wird sofort abgelehnt. In der Datenbank steht kein Schlüssel im Klartext.
 - [ ] **1.7 · Justin · Kurzbefehl fertigstellen.** Startet automatisch und schickt sieben Tage, beim ersten Mal 30. *Braucht: 1.5, 1.6*
+  - Zwischenstand 25.12.2026: Gebaut. Der Server nennt den fehlenden Tag, höchstens sieben zurück, dazu kommt die letzte Nacht. Die 30 Tage beim ersten Mal übernimmt der Import (2.1). Offen: Test auf dem iPhone und drei Tage ohne Zutun, siehe `shortcuts/anleitung-1.7.md`.
   - Beachten: Als Auslöser eignet sich das Öffnen einer App, die man morgens immer nutzt. Dann ist das iPhone entsperrt.
   - Prüfen: Läuft drei Tage ohne Zutun. Nach einem Tag ohne Internet ist die Lücke gefüllt.
 - [ ] **1.8 · Justin · Heute-Ansicht.** Schlaf, Ruhepuls, HRV, Schritte. Erholung mit Begründung, sobald 14 Tage Daten da sind. *Braucht: 1.4, 1.5*

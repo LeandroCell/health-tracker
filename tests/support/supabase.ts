@@ -104,13 +104,15 @@ export function tableFetch(db: PGlite, secretKey: string, users: object[]): type
   };
 }
 
-/** Nimmt Aufrufe des Servers wie Supabase entgegen: POST /rest/v1/rpc/<Funktion>, Tageswerte mit Überschreiben und die letzten Übertragungen. */
+/** Nimmt Aufrufe des Servers wie Supabase entgegen: POST /rest/v1/rpc/<Funktion>, Tageswerte mit Überschreiben, die letzten Übertragungen und welche Tage da sind. */
 export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
   return async (input, init) => {
     const { pathname, searchParams } = new URL(String(input));
     const name = pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/)?.[1];
-    const counts = pathname === "/rest/v1/sync_runs" && (init?.method ?? "GET") === "GET";
-    if (!counts && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
+    const reads = (init?.method ?? "GET") === "GET";
+    const counts = pathname === "/rest/v1/sync_runs" && reads;
+    const saved = pathname === "/rest/v1/daily_metrics" && reads;
+    if (!counts && !saved && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
     const headers = new Headers(init?.headers);
     // Die neuen Schlüssel (sb_secret_…) gehören laut Supabase nur in „apikey“.
     if (headers.get("apikey") !== secretKey || headers.has("authorization")) return new Response(null, { status: 401 });
@@ -120,6 +122,14 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
       return db.transaction(async (tx) => {
         await tx.exec("set local role service_role");
         const { rows } = await tx.query("select id from public.sync_runs where person_id = $1 and received_at >= $2 limit $3", [value("person_id", "eq"), value("received_at", "gte"), searchParams.get("limit")]);
+        return Response.json(rows);
+      });
+    }
+    if (saved) {
+      const value = (key: string, operator: string) => searchParams.get(key)!.replace(`${operator}.`, "");
+      return db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        const { rows } = await tx.query("select day, metric, updated_at from public.daily_metrics where person_id = $1 and source = $2 and day >= $3", [value("person_id", "eq"), value("source", "eq"), value("day", "gte")]);
         return Response.json(rows);
       });
     }

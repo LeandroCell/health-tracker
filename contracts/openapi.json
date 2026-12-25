@@ -30,6 +30,26 @@
           "500": { "$ref": "#/components/responses/Error" }
         }
       }
+    },
+    "/api/ingest/next": {
+      "get": {
+        "operationId": "nextTask",
+        "summary": "Sagt dem Kurzbefehl, welchen Tag er als Nächstes schicken soll",
+        "description": "Ändert nichts und nennt keine Messwerte.",
+        "security": [{ "ingestKey": [] }],
+        "parameters": [
+          { "name": "timeZone", "in": "query", "required": true, "schema": { "type": "string" }, "description": "IANA-Name, etwa Europe/Berlin." }
+        ],
+        "responses": {
+          "200": {
+            "description": "Die nächste Aufgabe.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NextTask" } } }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" }
+        }
+      }
     }
   },
   "components": {
@@ -83,6 +103,14 @@
           "syncRunId": { "type": "string", "format": "uuid" },
           "acceptedCount": { "type": "integer", "minimum": 0 },
           "rejected": { "type": "array", "items": { "$ref": "#/components/schemas/Rejection" } }
+        }
+      },
+      "NextTask": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["daysAgo"],
+        "properties": {
+          "daysAgo": { "type": ["integer", "null"], "minimum": 0, "maximum": 7, "description": "Vor wie vielen Tagen der Tag war. 0: nur der Schlaf der letzten Nacht. null: nichts fehlt." }
         }
       },
       "Rejection": {

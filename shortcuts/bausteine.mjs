@@ -37,7 +37,7 @@ export function text(...parts) {
 
 export const setVariable = (name, ref) => add("setvariable", { WFVariableName: name, WFInput: attach(ref) });
 
-function shiftDate(from, operation, magnitude, unit) {
+export function shiftDate(from, operation, magnitude, unit) {
   return add("adjustdate", {
     WFAdjustOperation: operation,
     WFDate: text(from),
@@ -50,10 +50,10 @@ const betweenYesterdayAndToday = {
   Bounded: true, Operator: 1003, Property: "Start Date", Removable: true,
   Values: { Date: attach(variable("Gestern")), AnotherDate: attach(variable("Heute")), Unit: DAY },
 };
-const lastThreeDays = {
+const lastDays = (number) => ({
   Bounded: true, Operator: 1001, Property: "Start Date", Removable: true,
-  Values: { Number: "3", Unit: DAY },
-};
+  Values: { Number: String(number), Unit: DAY },
+});
 
 function findSamples(type, dateFilter, extra = {}) {
   return add("filter.health.quantity", {
@@ -220,15 +220,21 @@ export function dates() {
   const now = add("date", { WFDateActionMode: "Current Date" }, "Date");
   setVariable("Heute", add("adjustdate", { WFAdjustOperation: "Get Start of Day", WFDate: text(now) }, "Adjusted Date"));
   setVariable("Gestern", shiftDate(variable("Heute"), "Subtract", "1", "days"));
-  // Schlaf zählt zum Tag des Aufwachens: vorgestern 18 Uhr bis gestern 18 Uhr.
+  sleepWindow();
+}
+
+/** Zeitfenster für den Schlaf des Tages, der bei `Gestern` beginnt und bei `Heute` endet. */
+export function sleepWindow() {
+  // Schlaf zählt zum Tag des Aufwachens: 18 Uhr am Vorabend bis 18 Uhr.
   setVariable("SchlafVon", shiftDate(variable("Gestern"), "Subtract", "6", "hr"));
   setVariable("SchlafBis", shiftDate(variable("Heute"), "Subtract", "6", "hr"));
 }
 
-/** Schlaf in Minuten, gerundet. */
-export function sleepMinutes() {
-  // Bei Schlaf soll der Filter „liegt zwischen“ nichts finden. Deshalb drei Tage holen und selbst eingrenzen.
-  const sleep = findSamples("Sleep", lastThreeDays);
+/** Bei Schlaf soll der Filter „liegt zwischen“ nichts finden. Deshalb ganze Tage holen und selbst eingrenzen. */
+export const findSleep = (days) => findSamples("Sleep", lastDays(days));
+
+/** Schlaf im Zeitfenster in Minuten, gerundet. */
+export function sleepMinutes(sleep = findSleep(3)) {
   const loop = uuid();
   add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 0, WFInput: attach(sleep) });
   const item = variable("Repeat Item");
