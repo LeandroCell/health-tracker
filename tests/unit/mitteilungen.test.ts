@@ -89,6 +89,31 @@ describe("wer jetzt eine Erinnerung bekommt", () => {
   });
 });
 
+describe("was die Erinnerungen nicht aufhält", () => {
+  test("ein Eintrag am Ende der Zeitrechnung stört niemanden", async () => {
+    await remind(PERSON_A, "20:00");
+    await addDevice(PERSON_A, DEVICE_A);
+    await write(PERSON_B, "294276-12-31T23:59:59Z");
+    await write(PERSON_A, "294276-12-31T23:59:59Z");
+    expect(await due("2026-01-15T19:00:00Z")).toEqual([DEVICE_A]);
+  });
+
+  test("sehr viele Geräte: nur die zehn neuesten", async () => {
+    await remind(PERSON_A, "20:00");
+    await db.query("insert into push_devices (person_id, endpoint, created_at) select $1, 'https://web.push.apple.com/' || n, timestamptz '2026-01-01T00:00:00Z' + n * interval '1 minute' from generate_series(1, 30) n", [PERSON_A]);
+    expect(await due("2026-01-15T19:00:00Z")).toEqual(Array.from({ length: 10 }, (_, index) => `https://web.push.apple.com/${index + 21}`));
+  });
+
+  test("zugestellt wird höchstens zwei Stunden lang und nie nach Mitternacht am Ort", async () => {
+    const seconds = async (now: string) => (await db.query<{ devices: { seconds: number }[] }>("select take_due_reminders($1) as devices", [now])).rows[0]!.devices.map((device) => device.seconds);
+    await remind(PERSON_A, "20:00");
+    await addDevice(PERSON_A, DEVICE_A);
+    expect(await seconds("2026-01-15T19:00:00Z")).toEqual([7200]);
+    await db.exec("update reminders set remind_at = '23:30', last_day = null");
+    expect(await seconds("2026-01-15T22:45:00Z")).toEqual([15 * 60]);
+  });
+});
+
 describe("was die Datenbank annimmt", () => {
   const add = (endpoint: string) => queryAs(db, "authenticated", claims(PERSON_A), "insert into push_devices (endpoint) values ($1)", [endpoint]);
 
@@ -165,7 +190,7 @@ describe("der Aufruf von Vercel", () => {
     expect(init.body).toBeUndefined();
 
     const headers = new Headers(init.headers);
-    expect(headers.get("ttl")).toBe("7200");
+    expect(headers.get("ttl")).toBe("7200"); // Dort ist es Mittag.
     const [, token, key] = headers.get("authorization")!.match(/^vapid t=(\S+), k=(\S+)$/)!;
     expect(key).toBe(getPublicKey());
     const raw = Buffer.from(key!, "base64url");

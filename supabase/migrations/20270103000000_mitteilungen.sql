@@ -1,7 +1,7 @@
 -- Aufgabe 3.3: Tägliche Erinnerung ans Eintragen.
 -- Vor dem Veröffentlichen der App ausführen, sonst lässt sich die Seite „Konto“ nicht anzeigen.
 
--- Keine Zeile heißt: keine Erinnerung.
+-- Erinnert wird nur, wer auch ein Gerät angemeldet hat. Nach dem Ausschalten bleibt die Zeile, sonst ginge last_day verloren.
 create table public.reminders (
   person_id uuid primary key default public.current_person(),
   -- Der Server sieht alle 15 Minuten nach. Nach 23:30 könnte der Tag vorher zu Ende sein.
@@ -53,13 +53,21 @@ language sql set search_path = '' as $$
       and r.last_day is distinct from (p_now at time zone r.time_zone)::date
       and exists (select 1 from public.push_devices d where d.person_id = r.person_id)
       -- Wer heute schon etwas ins Tagebuch geschrieben hat, braucht keine Erinnerung.
+      -- Umgerechnet werden nur die Tagesgrenzen: Ein einzelner Eintrag mit unmöglichem Datum würde sonst alle Erinnerungen stoppen.
       and not exists (
         select 1 from public.entries e
-        where e.person_id = r.person_id and (e.occurred_at at time zone r.time_zone)::date = (p_now at time zone r.time_zone)::date
+        where e.person_id = r.person_id
+          and e.occurred_at >= (p_now at time zone r.time_zone)::date::timestamp at time zone r.time_zone
+          and e.occurred_at < ((p_now at time zone r.time_zone)::date + 1)::timestamp at time zone r.time_zone
       )
-    returning r.person_id
+    returning r.person_id, (r.last_day + 1)::timestamp at time zone r.time_zone as midnight
   )
-  select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'endpoint', d.endpoint)), '[]') from due join public.push_devices d on d.person_id = due.person_id;
+  -- seconds: So lange darf die Zustellung dauern, wenn das Gerät aus ist. Nach Mitternacht käme sie am falschen Tag.
+  select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'endpoint', d.endpoint, 'seconds', least(7200, ceil(extract(epoch from due.midnight - p_now))::int))), '[]')
+  from due cross join lateral (
+    -- Mehr hat niemand. Ohne Grenze könnte ein Konto den Versand für alle aufhalten.
+    select id, endpoint from public.push_devices where person_id = due.person_id order by created_at desc, id limit 10
+  ) d;
 $$;
 revoke execute on function public.take_due_reminders(timestamptz) from public, anon, authenticated;
 grant execute on function public.take_due_reminders(timestamptz) to service_role;

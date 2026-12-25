@@ -23,7 +23,7 @@ test("Schlüssel erstellen, damit senden, sperren: danach lehnt der Empfang ihn 
   page.once("dialog", (dialog) => dialog.accept());
   await keys(page).getByRole("button", { name: /sperren/ }).click();
   await expect(page.getByText("Noch kein Schlüssel")).toBeVisible();
-  await expect(page.getByRole("status")).toBeFocused();
+  await expect(page.getByRole("region", { name: "Schlüssel für den Kurzbefehl" }).getByRole("status")).toBeFocused();
   expect((await send(request, key)).status()).toBe(401);
 });
 
@@ -152,7 +152,7 @@ test("Kopieren legt den Schlüssel in die Zwischenablage", async ({ page, contex
   await signIn(page);
   const key = await createKey(page);
   await page.getByRole("button", { name: "Kopieren" }).click();
-  await expect(page.getByRole("status")).toHaveText("Kopiert.");
+  await expect(page.getByRole("region", { name: "Schlüssel für den Kurzbefehl" }).getByRole("status")).toHaveText("Kopiert.");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(key);
 });
 

@@ -71,8 +71,9 @@ test("ein aktiver Schlüssel bleibt auch mit Garmin sichtbar, bis er gesperrt is
   await expect(keys(page).getByRole("listitem")).toHaveCount(1);
   page.on("dialog", (dialog) => dialog.accept());
   await keys(page).getByRole("button", { name: /sperren/ }).click();
-  await expect(page.getByRole("status")).toContainText("ist gesperrt");
-  await expect(page.getByRole("status")).toBeFocused();
+  const done = page.getByRole("main").getByRole("status").filter({ hasText: "ist gesperrt" });
+  await expect(done).toBeVisible();
+  await expect(done).toBeFocused();
   await expect(keys(page)).toHaveCount(0);
   await page.reload();
   await expect(watch(page, "Garmin")).toBeChecked();
