@@ -132,7 +132,8 @@ export const exactly = (...values) => `^(${values.map(escapePattern).join("|")})
 
 /**
  * Führt `inner` nur aus, wenn die Variable genau diesen Text enthält.
- * Nicht über „Wenn … ist“: Damit brach „Health senden 5“ auf dem iPhone vermutlich ab („Wähle einen Wert für jeden Parameter“).
+ * Nicht über „Wenn … ist“: Mit diesem Vergleich und der Aktion „Nichts“ brach die erste Fassung 5 auf dem iPhone ab
+ * („Wähle einen Wert für jeden Parameter“). Ohne beide läuft sie. Welche von beiden schuld war, ist offen.
  */
 export const ifText = (name, value, inner) => when(HAS_MATCH, text(variable(name)), exactly(value), inner);
 
