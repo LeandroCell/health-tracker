@@ -4,9 +4,10 @@ import { useId, useState } from "react";
 import { FlatMoon, Moon } from "./mond";
 import type { CalendarNight } from "./rechnen";
 import styles from "./schlaf.module.css";
+import { Depth, type ShownPhases } from "./tiefe";
 
 /** Alle Texte entstehen auf dem Server, damit der Browser sie nicht anders schreibt. */
-export type ShownNight = Pick<CalendarNight, "day" | "share" | "state"> & { name: string; label: string; time: string; change: string };
+export type ShownNight = Pick<CalendarNight, "day" | "share" | "state"> & { name: string; label: string; time: string; change: string; /** Fehlt, wenn es noch zu keiner Nacht Phasen gibt. */ phases?: ShownPhases };
 
 /** Der große Mond zeigt die gewählte Nacht, darunter stehen fünf Wochen zum Antippen. */
 export function Nights({ nights, latest, weekdays, hint }: { nights: ShownNight[]; latest: string; weekdays: string[]; hint: string }) {
@@ -24,6 +25,7 @@ export function Nights({ nights, latest, weekdays, hint }: { nights: ShownNight[
           <p>{night.change}</p>
         </div>
       </div>
+      {night.phases && <Depth key={night.day} night={night.phases} />}
       <div className={styles.weeks}>
         <div className={styles.weekdays} aria-hidden="true">{weekdays.map((name) => <span key={name}>{name}</span>)}</div>
         <div className={styles.calendar} role="radiogroup" aria-label="Letzte fünf Wochen">

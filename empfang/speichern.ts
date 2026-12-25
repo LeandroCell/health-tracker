@@ -37,6 +37,13 @@ export function readSaved(person: string, from: string): Promise<SavedRow[]> {
   return request(`daily_metrics?${query}`);
 }
 
+/** Wann die gespeicherten Schlafphasen der Uhr seit `from` begonnen haben, ohne die Phasen selbst. */
+export async function readPhaseStarts(person: string, from: string) {
+  const query = new URLSearchParams({ select: "start_at", person_id: `eq.${person}`, source: "eq.apple", start_at: `gte.${from}` });
+  const rows: { start_at: string }[] = await request(`sleep_segments?${query}`);
+  return rows.map(({ start_at }) => start_at);
+}
+
 export const callDatabase = <Result>(name: string, args: object): Promise<Result> =>
   request(`rpc/${name}`, { method: "POST", body: JSON.stringify(args) });
 

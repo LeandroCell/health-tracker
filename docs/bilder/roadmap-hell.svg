@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1262" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>Roadmap: 22 von 60 Aufgaben gebaut</title><style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1262" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>Roadmap: 24 von 60 Aufgaben gebaut</title><style>
 @media (prefers-reduced-motion: no-preference) { .p { animation: p 1.2s cubic-bezier(.22,1,.36,1); transform-origin: 48px 0 } }
 @keyframes p { from { transform: scaleX(0) } }
 </style><rect width="720" height="1262" rx="40" fill="#f2f2f7"/><defs><linearGradient id="g" x1="0" x2="1"><stop stop-color="#30b0c7"/><stop offset="1" stop-color="#5856d6"/></linearGradient></defs>
-<text x="46" y="128" font-size="96" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-4">22</text>
+<text x="46" y="128" font-size="96" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-4">24</text>
 <text x="172" y="92" font-size="28" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-0.3">von 60 Aufgaben gebaut</text>
 <text x="172" y="126" font-size="23" font-weight="400" fill="#5c5c61" text-anchor="start" letter-spacing="0">Gerade dran: Stufe 1, Fundament</text>
 <rect x="48" y="172" width="624" height="18" rx="9" fill="#dcdce2"/>
-<rect class="p" x="48" y="172" width="228.8" height="18" rx="9" fill="url(#g)"/>
+<rect class="p" x="48" y="172" width="249.6" height="18" rx="9" fill="url(#g)"/>
 <rect x="28" y="250" width="664" height="984" rx="34" fill="#ffffff"/>
 <line x1="80" x2="80" y1="310" y2="1174" stroke="#dcdce2" stroke-width="4"/>
 
@@ -21,15 +21,15 @@
 <text x="80" y="414" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">1</text>
 <text x="124" y="401" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Fundament</text>
 <text x="124" y="431" font-size="21" font-weight="400" fill="#ffffff" text-anchor="start" letter-spacing="0">Konto, Heute, Sicherung</text>
-<text x="652" y="401" font-size="22" font-weight="600" fill="#ffffff" text-anchor="end" letter-spacing="0">8/12</text>
-<rect x="456.0" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="472.8" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="489.5" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="506.3" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="523.0" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="539.8" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="556.5" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="573.3" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="590.0" y="416" width="11.8" height="10" rx="5" fill="#ffffff55"/><rect x="606.8" y="416" width="11.8" height="10" rx="5" fill="#ffffff55"/><rect x="623.5" y="416" width="11.8" height="10" rx="5" fill="#ffffff55"/><rect x="640.3" y="416" width="11.8" height="10" rx="5" fill="#ffffff55"/>
+<text x="652" y="401" font-size="22" font-weight="600" fill="#ffffff" text-anchor="end" letter-spacing="0">9/12</text>
+<rect x="456.0" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="472.8" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="489.5" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="506.3" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="523.0" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="539.8" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="556.5" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="573.3" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="590.0" y="416" width="11.8" height="10" rx="5" fill="#ffffff"/><rect x="606.8" y="416" width="11.8" height="10" rx="5" fill="#ffffff55"/><rect x="623.5" y="416" width="11.8" height="10" rx="5" fill="#ffffff55"/><rect x="640.3" y="416" width="11.8" height="10" rx="5" fill="#ffffff55"/>
 
 <circle cx="80" cy="502" r="23" fill="#dcdce2"/>
 <text x="80" y="510" font-size="23" font-weight="700" fill="#000000" text-anchor="middle" letter-spacing="0">2</text>
 <text x="124" y="497" font-size="27" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-0.3">Schlaf, Herz und Archiv</text>
 <text x="124" y="527" font-size="21" font-weight="400" fill="#5c5c61" text-anchor="start" letter-spacing="0">Trends und alte Health-Daten</text>
-<text x="652" y="497" font-size="22" font-weight="600" fill="#5c5c61" text-anchor="end" letter-spacing="0">5/8</text>
-<rect x="456.0" y="512" width="20.1" height="10" rx="5" fill="#5856d6"/><rect x="481.1" y="512" width="20.1" height="10" rx="5" fill="#5856d6"/><rect x="506.3" y="512" width="20.1" height="10" rx="5" fill="#5856d6"/><rect x="531.4" y="512" width="20.1" height="10" rx="5" fill="#5856d6"/><rect x="556.5" y="512" width="20.1" height="10" rx="5" fill="#5856d6"/><rect x="581.6" y="512" width="20.1" height="10" rx="5" fill="#dcdce2"/><rect x="606.8" y="512" width="20.1" height="10" rx="5" fill="#dcdce2"/><rect x="631.9" y="512" width="20.1" height="10" rx="5" fill="#dcdce2"/>
+<text x="652" y="497" font-size="22" font-weight="600" fill="#5c5c61" text-anchor="end" letter-spacing="0">6/8</text>
+<rect x="456.0" y="512" width="20.1" height="10" rx="5" fill="#5856d6"/><rect x="481.1" y="512" width="20.1" height="10" rx="5" fill="#5856d6"/><rect x="506.3" y="512" width="20.1" height="10" rx="5" fill="#5856d6"/><rect x="531.4" y="512" width="20.1" height="10" rx="5" fill="#5856d6"/><rect x="556.5" y="512" width="20.1" height="10" rx="5" fill="#5856d6"/><rect x="581.6" y="512" width="20.1" height="10" rx="5" fill="#5856d6"/><rect x="606.8" y="512" width="20.1" height="10" rx="5" fill="#dcdce2"/><rect x="631.9" y="512" width="20.1" height="10" rx="5" fill="#dcdce2"/>
 
 <circle cx="80" cy="598" r="23" fill="#dcdce2"/>
 <text x="80" y="606" font-size="23" font-weight="700" fill="#000000" text-anchor="middle" letter-spacing="0">3</text>

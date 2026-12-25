@@ -58,7 +58,7 @@ const LONGEST = 24 * 60 * 60_000;
 const TOLERANCE = 5 * 60_000;
 
 /** Tag des Aufwachens zu jeder Phase. Dieselbe Grenze wie in save_ingest: Ab 18 Uhr am Ort zählt eine Phase zum nächsten Tag. */
-export function nightsOf(segments: SleepSegment[], timeZone: string) {
+export function nightsOf(segments: Pick<SleepSegment, "start">[], timeZone: string) {
   const local = new Intl.DateTimeFormat("sv-SE", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
   return segments.map(({ start }) => {
     const [day, hour] = local.format(new Date(start)).split(" ") as [string, string];

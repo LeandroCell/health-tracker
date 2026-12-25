@@ -1,8 +1,10 @@
 /** Was das Schlafmodul in Worten sagt. Nur der Vergleich mit den eigenen Nächten, keine Ratschläge. */
 import { formatValue } from "../diagramme/werte";
 import { shiftDay } from "../heute/rechnen";
-import { dateOf, dayName } from "../heute/texte";
+import { dateOf, dayName, valueText } from "../heute/texte";
+import type { Phase, PhaseNight } from "./phasen";
 import type { Sleep } from "./rechnen";
+import type { ShownPhases } from "./tiefe";
 
 export function nightName(day: string, today: string): string {
   if (day === today) return "Letzte Nacht";
@@ -45,3 +47,26 @@ export function moonPath(share: number): string {
   const width = Math.round(Math.abs(1 - 2 * share) * 500) / 10;
   return `M50 0A50 50 0 0 1 50 100A${width} 50 0 0 ${share < 0.5 ? 0 : 1} 50 0`;
 }
+
+const phaseNames: Record<Phase, string> = { awake: "Wach", rem: "REM", core: "Kern", unspecified: "Schlaf", deep: "Tief" };
+
+/** Die Phasen einer Nacht zum Anzeigen, von der Oberfläche in die Tiefe. Ohne Phasen bleibt dieselbe Form, nur leer. */
+export function phasesText(night: PhaseNight | undefined): ShownPhases {
+  const known = night && (["rem", "core", "deep"] as const).some((phase) => night.minutes[phase]);
+  // Ohne genaue Angabe gibt es nur „Schlaf“. Sonst steht er dabei, wenn ein Teil der Nacht keine Phase hat.
+  const shown: Phase[] = night && !known ? ["awake", "unspecified"] : ["awake", "rem", "core", ...(night?.minutes.unspecified ? ["unspecified" as const] : []), "deep"];
+  const parts = shown.map((phase) => ({ phase, name: known && phase === "unspecified" ? "Ohne Phase" : phaseNames[phase], time: night ? valueText("sleep", night.minutes[phase]) : "–" }));
+  if (!night) return { text: "Zu dieser Nacht gibt es nur die Dauer", asleep: "", awake: "", steps: [], parts };
+  return {
+    text: `Von ${night.asleep} bis ${night.awake} Uhr`,
+    asleep: night.asleep,
+    awake: night.awake,
+    steps: night.steps.map(({ phase, from, to, start, end }) => ({
+      phase, from: percentOf(from, night.length), to: percentOf(to, night.length), text: `${phaseNames[phase]} von ${start} bis ${end}`,
+    })),
+    parts,
+    ...(night.besides && { besides: `Dazu ${lengthText(night.besides)} Schlaf zu anderer Zeit.` }),
+  };
+}
+
+const percentOf = (part: number, whole: number) => Math.min(100, Math.round((part / whole) * 10_000) / 100);
