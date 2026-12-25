@@ -99,7 +99,7 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 Die komplette Vergangenheit importieren und Trends sichtbar machen.
 
 - [ ] **2.1 · Justin · Import des Health-Exports.** Der PC liest die ZIP-Datei und lädt nur Tages- und Stundenwerte hoch. *Braucht: 1.10*
-  - Stand: Vorgezogen, die Tageswerte sind gebaut (Schlaf, Ruhepuls, HRV, Schritte), unter Trends > Archiv. Gelesen wird die Datei im Browser. Offen: der Vergleich mit Justins echtem Export und die Stundenwerte, für sie fehlt die Tabelle `hourly_metrics`.
+  - Stand: Vorgezogen, die Tageswerte (Schlaf, Ruhepuls, HRV, Schritte) und die Schlafphasen alter Nächte sind gebaut, unter Trends > Archiv. Nächte, die schon Phasen haben, bleiben unverändert. Schickte der Kurzbefehl eine Nacht zu früh und kam danach nichts mehr, fehlt ihr Ende auch nach dem Import. Ganz ersetzen kann sie nur eine Datenbankfunktion. Gelesen wird die Datei im Browser. Offen: der Vergleich mit Justins echtem Export und die Stundenwerte, für sie fehlt die Tabelle `hourly_metrics`.
   - Beachten: Seit dem 25.12.2026 darf Justin den Export in der echten App hochladen. Alle Tage zählen nach deutscher Zeit, auf Reisen kann ein Wert am falschen Tag landen. Gewicht trägt man im Tracker ein (2.7), der Export bringt es nicht mit.
   - Prüfen: Die fünf Tage aus der Vorschau stimmen mit Apple Health überein. Zweimal hochladen ändert nichts.
 - [x] **2.2 · Leandro · Diagramm-Bausteine.** Tag, Woche, Monat und Jahr. Gut lesbar auf iPhone und PC. *Braucht: 1.10*
@@ -108,7 +108,7 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
   - Prüfen: Alle vier Ansichten auf iPhone und PC, auch per Tastatur und mit großer Schrift. Fehlende Werte bleiben Lücken. Tage mit Zeitumstellung haben 23 und 25 Stunden.
 - [ ] **2.3 · Justin · Modul Schlaf.** Dauer, Phasen, Regelmäßigkeit, Schlafdefizit. *Braucht: 2.1, 2.2*
   - Stand 25.12.2026: Vorgezogen und gebaut, automatisch getestet: Dauer, Phasen jeder Nacht zum Antippen, Schlafkonto, Regelmäßigkeit, Schlafzeiten und Verlauf. Fehlende Phasen der letzten sieben Nächte holt der Empfang einmal nach. Die Phasen erscheinen auf Justins iPhone mit echten Werten. Offen: Vergleich einer Nacht mit Health, „Schlafzeiten“ ab 14 Nächten mit Phasen.
-  - Beachten: Ältere Nächte haben nur ihre Dauer. Der Health-Export (2.1) kennt auch ihre Phasen, der Import liest sie noch nicht.
+  - Alte Nächte: Der Import (2.1) bringt ihre Phasen mit. Unter „Verlauf“ stehen sie als Nordlicht für Woche, Monat und Jahr, in der Tagesansicht mit allen Phasen. Offen: Test auf dem iPhone mit Justins echtem Export.
 - [ ] **2.4 · Leandro · Modul Herz und Körper.** Puls, HRV, VO₂max, Blutsauerstoff, Temperatur, Blutdruck. *Braucht: 2.1, 2.2*
 - [ ] **2.5 · Justin · Persönlicher Normalbereich.** Hinweis, wenn mehrere Werte gleichzeitig ungewöhnlich sind. Ohne Diagnose. *Braucht: 2.3, 2.4*
   - Stand 25.12.2026: Vorgezogen vor 2.3 und 2.4, mit Schlaf, Ruhepuls und HRV. „Heute“ zeigt einen Hinweis, wenn mindestens zwei davon am selben Tag zwei Standardabweichungen vom eigenen Schnitt abweichen, mindestens aber 45 Minuten, 3 Schläge oder 9 Millisekunden. Offen: Test auf dem iPhone und mit echten Werten, weitere Herzwerte nach 2.4.
