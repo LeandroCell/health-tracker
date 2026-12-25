@@ -32,7 +32,7 @@ Gewohnheiten                 [+]
   Sa  So  Mo  Di  Mi  Do  Heute
   ●   ○   ●   ○   ○   ○    ◎
 
-[ Nächster Meilenstein: 12 Wochen ]
+[ Ziel: 12 Wochen          noch 3 ]
 [ Dehnen ] [ Kein Handy ] [ Lesen ]
 ```
 
