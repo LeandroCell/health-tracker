@@ -105,6 +105,7 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
   - Prüfen: Die Datei enthält jede Tabelle mit persönlichen Daten. Nach dem Löschen ist nichts Eigenes übrig und vom anderen alles noch da.
 - [ ] **2.7 · Justin · Weight Tracker übernehmen.** Justins fertiger Tracker kommt mit gleichem Aussehen in die App, samt Fotos und Messungen. *Braucht: 1.10*
   - Beachten: Umfänge aus Fotos schätzen entfällt, das würde API-Kosten verursachen. Von Hand eintragen geht weiter. Das Original bleibt in Betrieb, bis die Prüfung bestanden ist.
+  - Zwischenstand 25.12.2026: Vorgezogen vor 1.10. Der Tracker ist in der App, jedes Konto hat eigene Werte und verschlüsselte Fotos. Automatisch getestet, alle Werte stimmen mit dem Original überein. Offen: Tabellen anlegen (Leandro), Foto-Schlüssel eintragen und alte Messungen laden (Justin), Test auf dem iPhone. Schritte in `gewicht/anleitung.md`.
 - [ ] **2.8 · Leandro · Garmin-Extras.** Body Battery, Stress und ältere Werte, soweit Garmin sie liefert. Hält die Stufe nicht auf. *Braucht: 1.11, 2.2*
 
 **Fertig, wenn:** Justins Archiv ist am PC sichtbar. Fünf zufällige Tage stimmen mit Apple Health überein. Der Weight Tracker zeigt dieselben Werte wie das Original.

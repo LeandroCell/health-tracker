@@ -15,6 +15,7 @@ export default async function DeletePage() {
       <ul className={styles.points}>
         <li>alle Messwerte und Schlafphasen</li>
         <li>alle Einträge im Tagebuch und eigene Felder</li>
+        <li>alle Gewichtsmessungen, Umfänge und Fotos</li>
         <li>alle Übertragungen</li>
         <li>alle Schlüssel, der Kurzbefehl kann also nichts mehr senden</li>
       </ul>

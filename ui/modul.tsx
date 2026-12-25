@@ -6,7 +6,7 @@ import { List, Page, Row, Section, Tile } from "./bausteine";
 
 const entry = (area: Area, module: Module) => ({
   name: module.name, detail: module.short, badge: { icon: module.icon, color: module.color },
-  href: moduleHref(area, module), tag: module.href ? undefined : `Stufe ${module.stage}`,
+  href: moduleHref(area, module), standalone: module.standalone, tag: module.href ? undefined : `Stufe ${module.stage}`,
 });
 
 export const ModuleRows = ({ area, slugs }: { area: Area; slugs?: string[] }) => (

@@ -12,6 +12,10 @@ export const TABLES = [
   { name: "sync_runs", order: "id" },
   { name: "entries", order: "id" },
   { name: "entry_fields", order: "id" },
+  { name: "weight_profile", order: "person_id" },
+  { name: "weight_entries", order: "person_id,day" },
+  // Ein Foto ist groß. Die Fotos bleiben verschlüsselt, den Schlüssel hat Justin.
+  { name: "weight_photos", order: "id", page: 10 },
 ];
 /** Schlüssel für den Empfang erzeugt nach einem Verlust jeder neu. */
 export const NOT_INCLUDED = ["ingest_keys"];
@@ -51,15 +55,15 @@ function totalOf(response) {
  * Jeder Teil beginnt mit der letzten Zeile des vorigen. Steht dort eine andere, haben sich Zeilen
  * verschoben, und beim Weiterlesen würde unbemerkt etwas fehlen. Nicht erkennbar ist nur, wenn davor
  * gleichzeitig eine Zeile gelöscht und eine andere eingefügt wird: Die neue steht dann erst in der nächsten Sicherung.
- * @param {Access} access @param {{ name: string, order: string }} table
+ * @param {Access} access @param {{ name: string, order: string, page?: number }} table
  */
-async function readTable(access, { name, order }) {
+async function readTable(access, { name, order, page = PAGE }) {
   const keyOf = (/** @type {Record<string, unknown>} */ row) => order.split(",").map((column) => row[column]).join("|");
   /** @type {Record<string, unknown>[]} */
   const rows = [];
   for (;;) {
     const offset = Math.max(rows.length - 1, 0);
-    const response = await call(access, `/rest/v1/${name}?select=*&order=${order}&limit=${PAGE}&offset=${offset}`, { headers: { prefer: "count=exact" } });
+    const response = await call(access, `/rest/v1/${name}?select=*&order=${order}&limit=${page}&offset=${offset}`, { headers: { prefer: "count=exact" } });
     const total = totalOf(response);
     /** @type {Record<string, unknown>[]} */
     const part = await response.json();
@@ -136,11 +140,11 @@ export async function restore(access, file, { addMissing = false } = {}) {
   if (!addMissing) {
     for (const { name } of TABLES) if (await countRows(access, name)) throw new Error(`Das Ziel ${access.url} enthält schon Daten (${name}). Kommen sie von einem abgebrochenen Versuch, mit -Ergaenzen fortsetzen.`);
   }
-  for (const { name } of TABLES) {
+  for (const { name, page = PAGE } of TABLES) {
     const rows = tables[name] ?? [];
-    for (let start = 0; start < rows.length; start += PAGE) {
+    for (let start = 0; start < rows.length; start += page) {
       // Vorhandene Zeilen bleiben, wie sie sind.
-      await call(access, `/rest/v1/${name}`, { method: "POST", headers: { prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify(rows.slice(start, start + PAGE)) });
+      await call(access, `/rest/v1/${name}`, { method: "POST", headers: { prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify(rows.slice(start, start + page)) });
     }
     const total = await countRows(access, name);
     if (addMissing ? total < rows.length : total !== rows.length) throw new Error(`${name}: ${total} Zeilen im Ziel, ${rows.length} in der Sicherung`);

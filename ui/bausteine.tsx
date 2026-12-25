@@ -74,10 +74,11 @@ export function ValueCard({ name, icon, value, unit, context, level, unavailable
 
 export const List = ({ label, children }: { label?: string; children: ReactNode }) => <ul role="list" className={styles.list} aria-label={label}>{children}</ul>;
 
-type Entry = { name: string; detail?: string; badge?: { icon: IconName; color: string }; tag?: string; href?: string };
+type Entry = { name: string; detail?: string; badge?: { icon: IconName; color: string }; tag?: string; href?: string; standalone?: boolean };
 
 /** Zeile einer Liste. Mit `href` führt sie weiter, `value` steht rechts. */
-export function Row({ name, detail, badge, tag, value, href }: Entry & { value?: ReactNode }) {
+export function Row({ name, detail, badge, tag, value, href, standalone }: Entry & { value?: ReactNode }) {
+  const Anchor = standalone ? "a" : Link;
   const id = useId();
   const content = (
     <>
@@ -95,7 +96,7 @@ export function Row({ name, detail, badge, tag, value, href }: Entry & { value?:
   return (
     <li>
       {href
-        ? <Link className={styles.row} href={href} aria-labelledby={`${id}n`} aria-describedby={detail && `${id}d`}>{content}<Icon name="next" className={styles.chevron} /></Link>
+        ? <Anchor className={styles.row} href={href} aria-labelledby={`${id}n`} aria-describedby={detail && `${id}d`}>{content}<Icon name="next" className={styles.chevron} /></Anchor>
         : <div className={styles.row}>{content}</div>}
     </li>
   );

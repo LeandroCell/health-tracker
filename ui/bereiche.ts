@@ -11,6 +11,8 @@ export type Module = {
   source: string;
   /** Nur bei fertigen Modulen, deren Seite woanders liegt. Dann entfällt der Hinweis auf die Stufe. */
   href?: string;
+  /** Die Seite hat einen eigenen Aufbau ohne den Rahmen der App. Dann lädt der Browser sie ganz normal. */
+  standalone?: true;
 };
 export type Area = { name: string; href: string; icon: IconName; modules: Module[] };
 
@@ -44,8 +46,8 @@ export const areas: Area[] = [
         points: ["Ruhepuls und HRV im Verlauf", "VO₂max, Blutsauerstoff und Temperatur", "Blutdruck"],
       },
       {
-        slug: "gewicht", name: "Gewicht", short: "Verlauf, Fotos und Messungen", icon: "scale", color: "#a046b8", stage: 2, source: "Von Hand eingetragen",
-        points: ["Der fertige Weight Tracker mit gleichem Aussehen", "Fotos und Körpermaße"],
+        slug: "gewicht", name: "Gewicht", short: "Verlauf, Fotos und Messungen", icon: "scale", color: "#a046b8", stage: 2, source: "Von Hand eingetragen", href: "/trends/gewicht", standalone: true,
+        points: ["Gewichtsverlauf mit Ziel und Prognose", "Fotos im Vergleich", "Umfänge und geschätztes Körperfett"],
       },
       {
         slug: "archiv", href: "/trends/archiv", name: "Archiv", short: "Alle alten Health-Daten", icon: "archive", color: "#6e6e73", stage: 2, source: "Komplettexport aus Apple Health",
