@@ -5,7 +5,8 @@ const migrations = new URL("../../supabase/migrations/", import.meta.url);
 
 /** Echtes Postgres im Arbeitsspeicher, mit denselben Rollen und Vorgaben wie bei Supabase. */
 export async function createDatabase() {
-  const db = new PGlite();
+  // Die Data API liefert ein Datum als Text „2026-12-22“, nicht als Zeitpunkt. 1082 ist in Postgres die Kennung für `date`.
+  const db = new PGlite({ parsers: { 1082: (day) => day } });
   await db.exec(`
     create role anon;
     create role authenticated;
@@ -47,15 +48,21 @@ export async function restAs(db: PGlite, claims: object, method: string, url: UR
   const table = `public.${name(url.pathname.replace("/rest/v1/", ""))}`;
   const params: unknown[] = [];
   const place = (value: unknown) => `$${params.push(value)}`;
-  const { select, order, limit, ...filters } = Object.fromEntries(url.searchParams);
+  const { select, order, limit, offset, ...filters } = Object.fromEntries(url.searchParams);
   const columns = () => (select ?? "").split(",").map(name).join(", ");
   const assignments = method === "PATCH" ? Object.entries(body).map(([key, value]) => `${name(key)} = ${place(value)}`).join(", ") : "";
-  const conditions = Object.entries(filters).map(([key, value]) => (value === "is.null" ? `${name(key)} is null` : `${name(key)} = ${place(value.replace(/^eq\./, ""))}`));
+  const conditions = Object.entries(filters).map(([key, value]) => {
+    const list = value.match(/^in\.\((.+)\)$/)?.[1];
+    if (list) return `${name(key)} in (${list.split(",").map(place).join(", ")})`;
+    return value === "is.null" ? `${name(key)} is null` : `${name(key)} = ${place(value.replace(/^eq\./, ""))}`;
+  });
   const where = conditions.length ? `where ${conditions.join(" and ")}` : "";
-  const sorted = order ? `order by ${name(order.replace(".desc", ""))} desc` : "";
+  const direction = (part: string) => `${name(part.replace(/\.(asc|desc)$/, ""))} ${part.endsWith(".desc") ? "desc" : "asc"}`;
+  const sorted = order ? `order by ${order.split(",").map(direction).join(", ")}` : "";
   const sql: Record<string, () => string> = {
-    GET: () => `select ${columns()} from ${table} ${where} ${sorted} ${limit ? `limit ${place(limit)}` : ""}`,
+    GET: () => `select ${columns()} from ${table} ${where} ${sorted} ${limit ? `limit ${place(limit)}` : ""} ${offset ? `offset ${place(offset)}` : ""}`,
     PATCH: () => `update ${table} set ${assignments} ${where} returning ${columns()}`,
+    DELETE: () => `delete from ${table} ${where} returning ${columns()}`,
     POST: () => `insert into ${table} (${Object.keys(body).map(name).join(", ")}) values (${Object.values(body).map(place).join(", ")})`,
   };
   try {

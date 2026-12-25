@@ -1,0 +1,20 @@
+// Zeigt ohne Internet eine Erklärung statt einer Fehlerseite des Browsers.
+// Gespeichert wird nur diese eine Seite. Persönliche Seiten und Werte landen nie im Zwischenspeicher.
+const CACHE = "offline-1"; // Bei jeder Änderung an offline.html hochzählen.
+const PAGE = "/offline.html";
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.add(new Request(PAGE, { cache: "reload" }))).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.keys()
+    .then((names) => Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener("fetch", (event) => {
+  // Alles außer dem Öffnen einer Seite geht seinen normalen Weg, ebenso der Download der eigenen Daten.
+  if (event.request.mode !== "navigate" || new URL(event.request.url).pathname === "/konto/export") return;
+  event.respondWith(fetch(event.request).catch(() => caches.match(PAGE)));
+});

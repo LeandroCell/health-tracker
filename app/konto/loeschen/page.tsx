@@ -14,6 +14,7 @@ export default async function DeletePage() {
       <p>Das löscht alles, was hier zum Konto {email} gespeichert ist:</p>
       <ul className={styles.points}>
         <li>alle Messwerte und Schlafphasen</li>
+        <li>alle Einträge im Tagebuch und eigene Felder</li>
         <li>alle Übertragungen</li>
         <li>alle Schlüssel, der Kurzbefehl kann also nichts mehr senden</li>
       </ul>

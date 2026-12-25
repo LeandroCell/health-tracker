@@ -25,11 +25,13 @@ afterAll(() => Promise.all([source.close(), target.close()]));
 
 beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), "sicherung-"));
-  for (const db of [source, target]) await db.exec("truncate daily_metrics, sleep_segments, sync_runs, ingest_keys");
+  for (const db of [source, target]) await db.exec("truncate daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields");
   // Mehr Zeilen, als Supabase auf einmal liefert.
   await source.query("insert into daily_metrics (person_id, day, metric, source, value, time_zone) select $1, date '2020-01-01' + n, 'weight', 'manual', 70.1 + n / 7.0, 'Europe/Berlin' from generate_series(0, 1200) n", [PERSON_A]);
   await source.query("insert into sleep_segments (person_id, start_at, end_at, phase, source, time_zone) values ($1, '2026-03-28T23:30:00.123456Z', '2026-03-29T01:30:00Z', 'deep', 'apple', 'Europe/Berlin')", [PERSON_B]);
   await source.query("insert into sync_runs (person_id, accepted_count, rejected_count) values ($1, 4, 0)", [PERSON_B]);
+  await source.query("insert into entries (id, person_id, occurred_at, time_zone, mood, alcohol_drinks, breathing_minutes, note, custom) values ($1, $1, '2026-10-25T00:30:00.123Z', 'Europe/Berlin', 4, 0.5, 5, 'Zeile 1\nZeile 2', $2)", [PERSON_B, { [PERSON_A]: true }]);
+  await source.query("insert into entry_fields (id, person_id, name, type, archived_at) values ($1, $2, 'Sauna', 'boolean', now())", [PERSON_A, PERSON_B]);
   await source.query("insert into ingest_keys (key_hash, person_id) values ($1, $2)", ["a".repeat(64), PERSON_A]);
   const [fromSource, fromTarget] = [tableFetch(source, SOURCE.key, users), tableFetch(target, TARGET.key, [])];
   vi.stubGlobal("fetch", ((input, init) => (String(input).startsWith(SOURCE.url) ? fromSource : fromTarget)(input, init)) as typeof fetch);
@@ -59,7 +61,7 @@ test("jede Tabelle wird nach ihrem Hauptschlüssel gelesen, sonst wäre die Reih
 
 test("sichern und in ein leeres Projekt zurückspielen ergibt genau dieselben Daten", async () => {
   const { file, counts } = await backUp(SOURCE, folder);
-  expect(counts).toEqual({ daily_metrics: 1201, sleep_segments: 1, sync_runs: 1 });
+  expect(counts).toEqual({ daily_metrics: 1201, sleep_segments: 1, sync_runs: 1, entries: 1, entry_fields: 1 });
   const result = await restore(TARGET, file);
   expect(result).toMatchObject({ source: SOURCE.url, counts });
   expect(await content(target)).toEqual(await content(source));

@@ -16,6 +16,16 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, day: "2026-01-15", metric: "steps", source: "apple", value: 100, time_zone: "Europe/Berlin" }),
     change: "value = 1",
   },
+  entries: {
+    readable: true,
+    row: (person_id) => ({ person_id, id: person_id, occurred_at: "2026-01-15T07:00:00Z", time_zone: "Europe/Berlin", mood: 4, note: "erfunden" }),
+    change: "created_at = now()", // Das Ändern eigener Einträge prüft ein eigener Test.
+  },
+  entry_fields: {
+    readable: true,
+    row: (person_id) => ({ person_id, id: person_id, name: "Sauna", type: "boolean" }),
+    change: "name = 'x'",
+  },
   ingest_keys: {
     readable: true,
     row: (person_id) => ({ person_id, key_hash: person_id.slice(-1).repeat(64) }),
@@ -71,6 +81,8 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     from information_schema.role_table_grants where table_schema = 'public' and grantee = 'service_role' group by table_name`);
   expect(Object.fromEntries(rows.map(({ table, rights }) => [table, rights]))).toEqual({
     daily_metrics: "INSERT SELECT UPDATE",
+    entries: "INSERT SELECT",
+    entry_fields: "INSERT SELECT",
     ingest_keys: "SELECT",
     sleep_segments: "INSERT SELECT UPDATE",
     sync_runs: "INSERT SELECT",
@@ -100,13 +112,18 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
   ]);
 });
 
-test("ein angemeldetes Konto darf nur Schlüssel anlegen und sperren, sonst nichts schreiben", async () => {
+test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", async () => {
   const { rows } = await db.query(`
-    select table_name as table, column_name as column, privilege_type as right from information_schema.column_privileges
-    where table_schema = 'public' and grantee in ('authenticated', 'anon', 'PUBLIC') and privilege_type <> 'SELECT' order by privilege_type`);
+    select grantee || ' ' || table_name || ' ' || privilege_type as right, string_agg(column_name, ' ' order by column_name) as columns from information_schema.column_privileges
+    where table_schema = 'public' and grantee in ('authenticated', 'anon', 'PUBLIC') and privilege_type <> 'SELECT' group by 1 order by 1`);
+  const entry = "alcohol_drinks breathing_minutes caffeine_mg custom energy";
   expect(rows).toEqual([
-    { table: "ingest_keys", column: "key_hash", right: "INSERT" },
-    { table: "ingest_keys", column: "revoked_at", right: "UPDATE" },
+    { right: "authenticated entries INSERT", columns: `${entry} id meditation_minutes mood note occurred_at stress time_zone` },
+    { right: "authenticated entries UPDATE", columns: `${entry} meditation_minutes mood note occurred_at stress time_zone` },
+    { right: "authenticated entry_fields INSERT", columns: "id name type" },
+    { right: "authenticated entry_fields UPDATE", columns: "archived_at" },
+    { right: "authenticated ingest_keys INSERT", columns: "key_hash" },
+    { right: "authenticated ingest_keys UPDATE", columns: "revoked_at" },
   ]);
 });
 
@@ -164,6 +181,54 @@ describe("eigene Schlüssel", () => {
     expect(await personOf()).toEqual([{ person: PERSON_A }]);
     await as(PERSON_A, revoke);
     expect(await personOf()).toEqual([{ person: null }]);
+  });
+});
+
+describe("eigene Einträge im Tagebuch", () => {
+  const NEW_ID = "00000000-0000-4000-8000-0000000000ff";
+  const insert = "insert into public.entries (id, occurred_at, time_zone, mood) values ($1, '2026-01-16T07:00:00Z', 'Europe/Berlin', 3)";
+  const as = (person: string, sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(person), sql, params);
+
+  test("anlegen: die Person kommt aus der Anmeldung, bei Einträgen und Feldern", async () => {
+    await as(PERSON_A, insert, [NEW_ID]);
+    await as(PERSON_A, "insert into public.entry_fields (id, name, type) values ($1, 'Sauna', 'boolean')", [NEW_ID]);
+    for (const table of ["entries", "entry_fields"]) {
+      expect((await db.query(`select person_id from public.${table} where id = $1`, [NEW_ID])).rows).toEqual([{ person_id: PERSON_A }]);
+    }
+  });
+
+  test("anlegen geht nicht ohne Person und nicht ohne Anmeldung", async () => {
+    await expect(queryAs(db, "authenticated", { role: "authenticated" }, insert, [NEW_ID])).rejects.toThrow("row-level security");
+    await expect(queryAs(db, "anon", null, insert, [NEW_ID])).rejects.toThrow("permission denied");
+  });
+
+  test("ändern und entfernen trifft nur eigene Zeilen, auch ohne Einschränkung im Befehl", async () => {
+    await as(PERSON_A, "update public.entries set mood = 1");
+    await as(PERSON_A, "update public.entry_fields set archived_at = now()");
+    expect((await db.query("select person_id, mood from public.entries order by person_id")).rows).toEqual([{ person_id: PERSON_A, mood: 1 }, { person_id: PERSON_B, mood: 4 }]);
+    expect((await db.query("select archived_at is not null as archived from public.entry_fields order by person_id")).rows).toEqual([{ archived: true }, { archived: false }]);
+  });
+
+  test("die Kennung eines fremden Eintrags überschreibt ihn nicht", async () => {
+    const before = await everything("entries");
+    await expect(as(PERSON_A, insert, [PERSON_B])).rejects.toThrow("duplicate key");
+    expect((await as(PERSON_A, "update public.entries set mood = 1 where id = $1 returning id", [PERSON_B])).rows).toEqual([]);
+    expect(await everything("entries")).toEqual(before);
+  });
+
+  test.each([
+    ["Stimmung 0", { mood: 0 }], ["Stimmung 6", { mood: 6 }], ["Energie 6", { energy: 6 }], ["Stress 0", { stress: 0 }],
+    ["Koffein unter 0", { caffeine_mg: -1 }], ["zu viel Koffein", { caffeine_mg: 2001 }], ["Alkohol unter 0", { alcohol_drinks: -1 }], ["zu viel Alkohol", { alcohol_drinks: 51 }],
+    ["keine Minute geatmet", { breathing_minutes: 0 }], ["zu lange geatmet", { breathing_minutes: 241 }], ["keine Minute meditiert", { meditation_minutes: 0 }], ["zu lange meditiert", { meditation_minutes: 241 }],
+    ["leere Notiz", { note: "" }], ["zu lange Notiz", { note: "x".repeat(2001) }], ["eigene Felder als Liste", { custom: "[1]" }], ["zu viele eigene Felder", { custom: JSON.stringify({ x: "x".repeat(5000) }) }],
+    ["ohne jeden Wert", { mood: null, note: null }], ["vor dem Jahr 2000", { occurred_at: "1999-12-31T00:00:00Z" }],
+  ])("Eintrag wird abgelehnt: %s", async (_, wrong) => {
+    await expect(db.query(...insertSql("entries", { ...TABLES.entries!.row(PERSON_A), id: NEW_ID, ...wrong }))).rejects.toThrow("violates check constraint");
+  });
+
+  test.each(["breathing_minutes", "meditation_minutes"])("ein Eintrag darf nur aus Minuten bestehen: %s", async (column) => {
+    await as(PERSON_A, `insert into public.entries (id, occurred_at, time_zone, ${column}) values ($1, '2026-01-16T07:00:00Z', 'Europe/Berlin', 5)`, [NEW_ID]);
+    expect((await db.query(`select person_id, ${column} as minutes from public.entries where id = $1`, [NEW_ID])).rows).toEqual([{ person_id: PERSON_A, minutes: 5 }]);
   });
 });
 

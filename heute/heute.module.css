@@ -1,0 +1,448 @@
+/* Erholung */
+
+.recovery {
+  --glow: #5a57e0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(45%);
+  gap: 0 16px;
+  margin-top: 22px;
+}
+
+.recovery[data-look="good"] { --glow: #0aa287; }
+.recovery[data-look="low"] { --glow: #e0611a; }
+.recovery[data-look="open"] { --glow: #84848e; }
+
+/* Reicht über die ganze Breite und bis hinter die Uhrzeit, deshalb hängt der Schein an der Seite und nicht am Abschnitt. */
+.wash {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: calc(env(safe-area-inset-top) + 800px);
+  background: radial-gradient(min(120vw, 960px) 62% at 50% 40%, color-mix(in srgb, var(--glow) 26%, var(--bg)), var(--bg) 78%);
+}
+
+.stage {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  place-items: center;
+  height: 318px;
+  /* Der Schein der Form darf bis zum Rand, aber nicht darüber hinaus. */
+  margin: 0 calc(-1 * var(--gutter));
+  overflow-x: clip;
+}
+
+/* Dunkler Grund für die Schrift. Ohne Grafikkarte bleibt er als Scheibe stehen, sonst verschwindet er hinter der Form. */
+.core {
+  --ink: #24227c;
+  position: relative;
+  isolation: isolate;
+  top: var(--shift);
+  display: grid;
+  place-items: center;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background-color: var(--ink);
+  box-shadow: 0 0 0 48px var(--ink);
+  color: #ffffff;
+  text-align: center;
+}
+
+[data-look="good"] .core { --ink: #04463f; }
+[data-look="low"] .core { --ink: #8a2a06; }
+[data-look="open"] .core { --ink: #46464e; }
+
+.core:has([data-drawn]) {
+  box-shadow: none;
+}
+
+.form,
+.compare {
+  position: absolute;
+  top: calc(50% - var(--shift));
+  left: 50%;
+  z-index: -1;
+  width: 390px;
+  height: 390px;
+  transform: translate(-50%, -50%);
+}
+
+.form {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.form[data-drawn] {
+  opacity: 1;
+}
+
+.compare circle {
+  fill: none;
+  stroke: var(--label);
+  stroke-dasharray: 1 5.2;
+  stroke-linecap: round;
+  stroke-opacity: 0.36;
+  stroke-width: 1.4;
+}
+
+.compare .day {
+  stroke-dasharray: 6.2 133.8;
+  stroke-opacity: 0.14;
+  stroke-width: 9;
+}
+
+.compare .day[data-done] {
+  stroke: var(--glow);
+  stroke-opacity: 1;
+}
+
+/* Die Schrift in der Form wächst nur so weit mit, wie sie hineinpasst. Alles Wichtige steht darunter noch einmal. */
+.word {
+  hyphens: none;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  animation: appear 0.9s 0.15s var(--ease) both;
+}
+
+.word h2,
+.word p {
+  font-size: min(0.875rem, 17px);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.word h2 + p {
+  margin: 2px 0 6px;
+  font-size: min(3.75rem, 62px);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.word h2 + p[data-long] {
+  font-size: min(2.625rem, 43px);
+}
+
+/* Die drei Werte stehen dort, wo sie an der Form ziehen. */
+.influence {
+  z-index: 1;
+  font-size: 1.1875rem;
+  line-height: 1.2;
+  animation: rise 0.8s 0.3s var(--ease) both;
+}
+
+.influence span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--label-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.influence svg {
+  flex: none;
+  width: 1.0625rem;
+  height: 1.0625rem;
+}
+
+.influence strong {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.influence[data-metric="sleep"] {
+  grid-area: 1 / 1;
+}
+
+.influence[data-metric="pulse"] {
+  grid-area: 1 / 2;
+  text-align: right;
+}
+
+.influence[data-metric="pulse"] span {
+  justify-content: flex-end;
+}
+
+.influence[data-metric="hrv"] {
+  grid-area: 3 / 1 / auto / -1;
+  text-align: center;
+}
+
+.influence[data-metric="hrv"] span {
+  justify-content: center;
+}
+
+.recovery .reason,
+.recovery .hint {
+  grid-column: 1 / -1;
+  text-align: center;
+  text-wrap: balance;
+  animation: rise 0.8s 0.4s var(--ease) both;
+}
+
+.recovery .reason {
+  grid-row: 4;
+  margin-top: 24px;
+  font-size: min(1.5625rem, 52px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.recovery .hint {
+  grid-row: 5;
+  margin: 10px auto 0;
+  max-width: 24rem;
+  color: var(--label-2);
+  font-size: 0.875rem;
+}
+
+/* Werte */
+
+.metrics {
+  margin-top: 38px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-bottom: 12px;
+}
+
+.head h2 {
+  font-size: min(1.5rem, 52px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.head p {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+/* Höchstens zwei Karten nebeneinander, bei großer Schrift nur eine. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.25rem, 40%)), 1fr));
+  gap: 12px;
+}
+
+.metric {
+  position: relative;
+  min-width: 0;
+  padding: 18px;
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--surface);
+}
+
+.metric[data-wide] {
+  grid-column: 1 / -1;
+}
+
+.metric[data-metric="sleep"] { --tone: #5856d6; }
+.metric[data-metric="pulse"] { --tone: #d7263d; }
+.metric[data-metric="hrv"] { --tone: #a046b8; }
+.metric[data-metric="steps"] { --tone: #b84f14; }
+
+.metric .name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--tone);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.name svg {
+  flex: none;
+  width: 1.3125rem;
+  height: 1.3125rem;
+}
+
+.metric .number {
+  margin-top: 6px;
+  font-size: min(2.75rem, 17vw);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+.metric[data-wide] .number {
+  font-size: min(3.5rem, 21vw);
+}
+
+.number small {
+  margin-left: 5px;
+  color: var(--label-2);
+  font-size: min(1.0625rem, 9vw);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.metric .missing {
+  padding: 10px 0 8px;
+  color: var(--label-2);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.metric .change,
+.metrics .legend {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.metrics .legend {
+  padding: 10px 4px 0;
+  font-size: 0.8125rem;
+}
+
+/* Kleine Verläufe */
+
+.week,
+.fortnight {
+  margin-top: 16px;
+}
+
+.bars {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  height: 96px;
+}
+
+.bars span {
+  justify-self: center;
+  width: 100%;
+  max-width: 64px;
+  min-height: 10px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--tone) 28%, var(--surface));
+  transform-origin: bottom;
+  animation: grow 0.9s var(--ease) both;
+}
+
+.bars span:nth-child(7) {
+  background: var(--tone);
+}
+
+.bars span[data-missing] {
+  width: 5px;
+  height: 5px;
+  min-height: 0;
+  border-radius: 50%;
+  background: var(--control-border);
+}
+
+.bars i {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: radial-gradient(circle, var(--label) 0.8px, transparent 1px) 0 / 6px 2px repeat-x;
+  opacity: 0.6;
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--label-2);
+  font-size: min(0.75rem, 4.2vw, 24px);
+  font-weight: 600;
+  hyphens: none;
+}
+
+.weekdays span {
+  text-align: center;
+}
+
+.weekdays span:last-child {
+  color: var(--tone);
+}
+
+.fortnight {
+  position: relative;
+  height: 58px;
+  margin-inline: 7px;
+}
+
+.fortnight i {
+  position: absolute;
+  inset-inline: -7px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tone) 13%, var(--surface));
+}
+
+.fortnight span {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 55%, var(--surface));
+  transform: translate(-50%, 50%);
+}
+
+.fortnight span[data-now] {
+  width: 15px;
+  height: 15px;
+  background: var(--tone);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: scale(0.8); }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes grow {
+  from { transform: scaleY(0.05); }
+}
+
+@media (prefers-color-scheme: dark) {
+  .wash {
+    background: radial-gradient(min(120vw, 960px) 62% at 50% 40%, color-mix(in srgb, var(--glow) 34%, var(--bg)), var(--bg) 78%);
+  }
+
+  .metric[data-metric="sleep"] { --tone: #8f8dff; }
+  .metric[data-metric="pulse"] { --tone: #ff6476; }
+  .metric[data-metric="hrv"] { --tone: #d07be8; }
+  .metric[data-metric="steps"] { --tone: #ff9447; }
+}
+
+@media (prefers-contrast: more) {
+  .wash {
+    display: none;
+  }
+
+  .compare circle {
+    stroke-opacity: 0.7;
+  }
+}
+
+@media (forced-colors: active) {
+  .wash,
+  .form {
+    display: none;
+  }
+
+  .bars span,
+  .fortnight span {
+    background: CanvasText;
+  }
+}

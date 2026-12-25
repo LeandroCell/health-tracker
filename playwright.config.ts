@@ -8,7 +8,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: "list",
-  use: { baseURL: `http://localhost:${port}` },
+  // Läuft ein Service Worker, kann Playwright in WebKit keine Anfragen mehr abfangen. Geprüft wird er in homebildschirm.spec.ts.
+  use: { baseURL: `http://localhost:${port}`, serviceWorkers: "block" },
   projects: [
     { name: "iphone", use: { ...devices["iPhone 15"] } },
     { name: "pc", use: { ...devices["Desktop Chrome"] } },

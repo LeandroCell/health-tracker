@@ -9,11 +9,14 @@ export const keyField = (page: Page) => page.getByLabel("Dein neuer Schlüssel")
 export const problem = (page: Page) => page.getByRole("main").getByRole("alert");
 export const setBroken = (request: APIRequestContext, email: string, broken: boolean | "daten") => request.post("http://localhost:3211/auth/v1/stoerung", { data: { email, broken } });
 
+/** Meldet an und öffnet das Konto. */
 export async function signIn(page: Page, email = `konto-${randomUUID()}@example.test`) {
   await page.goto("/anmelden");
   await page.getByLabel("E-Mail").fill(email);
   await page.getByLabel("Passwort").fill("richtiges-passwort");
   await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
+  await page.goto("/konto");
   await expect(page.getByRole("heading", { level: 1, name: "Konto" })).toBeVisible();
   return email;
 }
@@ -34,7 +37,7 @@ export async function expectReadable(page: Page, atLeast: number) {
       while (getComputedStyle(holder).backgroundColor === "rgba(0, 0, 0, 0)" && holder.parentElement) holder = holder.parentElement;
       return [getComputedStyle(element).color, getComputedStyle(holder).backgroundColor] as const;
     });
-    expect(contrast(color, background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(color, background), `${await text.textContent()}: ${color} auf ${background}`).toBeGreaterThanOrEqual(4.5);
   }
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
