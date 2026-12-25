@@ -163,7 +163,7 @@ Trainings planen, erfassen und mit der Erholung verbinden. Läuft gleichzeitig m
 Essen und Trinken schnell erfassen. Läuft gleichzeitig mit Stufe 4.
 
 - [ ] **5.1 · Leandro · Lebensmittel und Barcode.** Scan über Open Food Facts, fehlende Produkte selbst anlegen. *Braucht: 3.5*
-  - Stand 25.12.2026: Vorgezogen, Scannen, Eintippen, Nährwerte und eigene Produkte sind gebaut und automatisch getestet. Geschätzte Werte von Open Food Facts zeigt die App nicht. Offen: Tabelle in den Projekten anlegen (`docs/supabase-einrichten.md`), echter Scan und echte Abfrage auf dem iPhone. Gefundene Produkte merkt sich die App noch nicht, dafür fehlt die Entscheidung zur Lizenz (ODbL).
+  - Stand 25.12.2026: Vorgezogen, Scannen, Eintippen, Nährwerte und eigene Produkte sind gebaut und automatisch getestet. Geschätzte Werte von Open Food Facts zeigt die App nicht. Die Tabelle steht in `health-test`. Offen: Tabelle in `health-echt` (`docs/supabase-einrichten.md`), echter Scan und echte Abfrage auf dem iPhone. Gefundene Produkte merkt sich die App noch nicht, dafür fehlt die Entscheidung zur Lizenz (ODbL).
 - [ ] **5.2 · Leandro · Tagesprotokoll.** Kalorien, Makros und Wasser mit eigenen Zielen. *Braucht: 5.1*
 - [ ] **5.3 · Leandro · Rezepte.** Eigene Rezepte, Vorlagen und Einkaufsliste. *Braucht: 5.2*
 - [ ] **5.4 · Leandro · Koffein-Verlauf.** Geschätzte Restmenge bis zur Schlafenszeit. *Braucht: 5.2, 3.1*
