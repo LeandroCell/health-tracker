@@ -3,8 +3,8 @@
 import { unstable_rethrow } from "next/navigation";
 import { useActionState, useEffect, useRef } from "react";
 import { deleteData } from "./daten-aktionen";
-import { fieldState, Problem, SubmitButton } from "./formulare";
-import styles from "./konto.module.css";
+import { Actions, Button, Card, Field } from "../ui/bausteine";
+import styles from "./einstellungen.module.css";
 
 async function run(_: unknown, form: FormData): ReturnType<typeof deleteData> {
   try {
@@ -28,11 +28,11 @@ export function DeleteForm() {
 
   if (done) return <p ref={note} role="status" tabIndex={-1} className={styles.note}>Alle deine Daten sind gelöscht.</p>;
   return (
-    <form className={styles.form} action={action}>
-      <label htmlFor="word">Tippe zur Bestätigung „löschen“ ein</label>
-      <input id="word" name="word" autoComplete="off" autoCapitalize="none" spellCheck={false} required {...fieldState(error)} />
-      <Problem>{error}</Problem>
-      <SubmitButton pending={pending} look="danger">Endgültig löschen</SubmitButton>
-    </form>
+    <Card>
+      <form action={action}>
+        <Field label="Tippe zur Bestätigung „löschen“ ein" name="word" autoComplete="off" autoCapitalize="none" spellCheck={false} required error={error} />
+        <Actions><Button type="submit" look="danger" pending={pending}>Endgültig löschen</Button></Actions>
+      </form>
+    </Card>
   );
 }

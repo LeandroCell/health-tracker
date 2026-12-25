@@ -4,6 +4,7 @@ import { type Period, localDay } from "../diagramme/zeitraum";
 import { PeriodPicker } from "../diagramme/zeitraum-auswahl";
 import { NEEDED, shiftDay } from "../heute/rechnen";
 import { shortWeekday, valueText } from "../heute/texte";
+import { getWatch } from "../konto/uhr";
 import { ButtonLink, Loading, Section, Skeleton } from "../ui/bausteine";
 import { Moon } from "./mond";
 import { Nights } from "./naechte";
@@ -20,9 +21,9 @@ const time = (minutes: number) => valueText("sleep", minutes);
 /** Alles, was die Seite über die letzten Wochen sagt. */
 export async function SleepOverview() {
   const today = localDay(new Date(), TIME_ZONE);
-  const [latest, phases] = await Promise.all([getLatestNights(), getPhaseNights()]);
+  const [latest, phases, watch] = await Promise.all([getLatestNights(), getPhaseNights(), getWatch()]);
   const sleep = summarize(latest, today);
-  if (!sleep) return <NoNight />;
+  if (!sleep) return <NoNight garmin={watch === "garmin"} />;
   // Hat eine der fünf Wochen Phasen, behält jede Nacht den Platz dafür. Sonst spränge der Kalender beim Antippen.
   const withPhases = sleep.calendar.some(({ day }) => phases.has(day));
   const nights = sleep.calendar.map(({ day, value, share, state }) => {
@@ -47,15 +48,15 @@ export async function SleepOverview() {
   );
 }
 
-const NoNight = () => (
+const NoNight = ({ garmin }: { garmin: boolean }) => (
   <section className={styles.night} data-empty aria-labelledby="leer">
     <div className={styles.now}>
       <Moon share={0} />
       <div className={styles.readout}>
         <h2 id="leer">Noch keine Nacht</h2>
-        <p>Der Kurzbefehl auf dem iPhone schickt deinen Schlaf. Mit der ersten Nacht geht hier der Mond auf.</p>
+        <p>{garmin ? "Dein Schlaf erscheint hier, sobald Garmin verbunden ist." : "Der Kurzbefehl auf dem iPhone schickt deinen Schlaf."} Mit der ersten Nacht geht hier der Mond auf.</p>
       </div>
-      <ButtonLink look="secondary" href="/konto">Zum Konto</ButtonLink>
+      {!garmin && <ButtonLink look="secondary" href="/konto">Zum Konto</ButtonLink>}
     </div>
   </section>
 );

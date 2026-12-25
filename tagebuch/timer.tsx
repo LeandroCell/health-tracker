@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
+import { Choices } from "../ui/auswahl";
 import { Actions, Button, ButtonLink, Notice } from "../ui/bausteine";
 import { saveExercise } from "./aktionen";
 import { WhenReady } from "./bereit";
@@ -163,21 +164,6 @@ export function ExerciseTimer({ owner }: { owner: string }) {
         </>
       )}
     </div>
-  );
-}
-
-function Choices<Value extends string | number>({ legend, name, options, chosen, onChoose }: {
-  legend: string; name: string; options: { value: Value; label: string }[]; chosen: Value; onChoose: (value: Value) => void;
-}) {
-  return (
-    <fieldset className={styles.choices}>
-      <legend>{legend}</legend>
-      <div>
-        {options.map(({ value, label }) => (
-          <label key={value}><input type="radio" name={name} checked={value === chosen} onChange={() => onChoose(value)} />{label}</label>
-        ))}
-      </div>
-    </fieldset>
   );
 }
 

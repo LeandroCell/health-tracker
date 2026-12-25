@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requirePerson } from "../konto/sitzung";
+import { getWatch } from "../konto/uhr";
+import { watches } from "../konto/uhr-namen";
 import { type Area, type Module, findModule, moduleHref, stageName } from "./bereiche";
 import { List, Page, Row, Section, Tile } from "./bausteine";
 
@@ -31,6 +33,8 @@ export function modulePages(areaHref: string) {
     const found = await find(params);
     if (!found) notFound();
     const { area, module } = found;
+    const both = "Apple Watch und Garmin";
+    const watch = module.source.includes(both) ? await getWatch() : undefined;
     return (
       <Page title={module.name} intro={`Gibt es noch nicht. Wir bauen es in Stufe ${module.stage}.`} back={area} badge={module}>
         <Section title="Das kommt">
@@ -38,7 +42,7 @@ export function modulePages(areaHref: string) {
         </Section>
         <Section title="Einzelheiten">
           <List>
-            <Row name="Werte aus" value={module.source} />
+            <Row name="Werte aus" value={watch ? module.source.replace(both, watches[watch]) : module.source} />
             <Row name={`Stufe ${module.stage}`} value={stageName(module.stage)} />
           </List>
         </Section>

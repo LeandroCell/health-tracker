@@ -1,62 +1,60 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import Link from "next/link";
-import { SignOutForm } from "../../konto/formulare";
-import styles from "../../konto/konto.module.css";
+import { signOut } from "../../konto/aktionen";
+import styles from "../../konto/einstellungen.module.css";
 import { Keys } from "../../konto/schluessel";
 import { requirePerson } from "../../konto/sitzung";
 import { getOverview } from "../../konto/uebersicht";
+import { getWatch } from "../../konto/uhr";
+import { WatchChoice } from "../../konto/uhr-auswahl";
+import { Button, Card, List, Notice, Page, Row, Section } from "../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Konto – Health Tracker" };
 
 export default async function AccountPage({ searchParams }: PageProps<"/konto">) {
   const { email } = await requirePerson();
-  const { keys, readKeys, transfers } = await getOverview();
+  const [{ keys, readKeys, transfers }, watch] = await Promise.all([getOverview(), getWatch()]);
   const host = (await headers()).get("host");
   const downloadFailed = (await searchParams).download === "fehler";
   return (
-    <main className={styles.page}>
-      <h1>Konto</h1>
-      <p>Angemeldet als {email}</p>
+    <Page title="Konto">
+      <div className={styles.person}><List><Row name={email} detail="Angemeldet" badge={{ icon: "person", color: "#5856d6" }} /></List></div>
 
-      <div className={styles.links}>
-        <Link className={styles.secondary} href="/tagebuch">Zum Tagebuch</Link>
+      <Section title="Deine Uhr" footnote={`Danach richten sich nur die Hinweise in der App, nicht deine Werte.${watch === "garmin" ? " Verbunden ist Garmin noch nicht." : ""}`}>
+        <WatchChoice watch={watch} />
+      </Section>
+
+      <Section title="Letzte Übertragungen">
+        {transfers.length === 0 ? <Card><p>Noch keine Übertragung.</p></Card> : (
+          <List label="Letzte Übertragungen">
+            {transfers.map(({ id, received, accepted, rejected }) => (
+              <Row key={id} name={received} value={`${accepted} ${accepted === 1 ? "Wert" : "Werte"}${rejected > 0 ? `, ${rejected} abgelehnt` : ""}`} />
+            ))}
+          </List>
+        )}
+      </Section>
+
+      <Keys kind="send" keys={keys} optional={watch === "garmin"} />
+      <Keys kind="read" keys={readKeys}>
+        <Card><h3>Adresse für das Programm</h3><p className={styles.address}>https://{host}/api/read</p></Card>
+      </Keys>
+
+      <div id="daten">
+        <Section title="Deine Daten">
+          <div className={styles.stack}>
+            {downloadFailed && <Notice tone="bad">Das Herunterladen hat nicht geklappt. Versuch es später noch einmal.</Notice>}
+            <List>
+              <Row name="Zum Tagebuch" badge={{ icon: "book", color: "#b84f14" }} href="/tagebuch" />
+              <Row name="Daten herunterladen" detail="Alles, was hier über dich gespeichert ist, als Datei" badge={{ icon: "down", color: "#1a7f44" }} href="/konto/export" standalone />
+              <Row name="Alle Daten löschen" detail="Mit Rückfrage, dein Konto bleibt" badge={{ icon: "close", color: "#b3001b" }} href="/konto/loeschen" />
+            </List>
+          </div>
+        </Section>
       </div>
 
-      <h2>Letzte Übertragungen</h2>
-      {transfers.length === 0 ? <p>Noch keine Übertragung.</p> : (
-        <ul role="list" className={styles.list} aria-label="Letzte Übertragungen">
-          {transfers.map(({ id, received, accepted, rejected }) => (
-            <li key={id}>
-              <div>
-                <span>{received}</span>
-                <span className={styles.detail}>{accepted} {accepted === 1 ? "Wert" : "Werte"}{rejected > 0 && `, ${rejected} abgelehnt`}</span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h2>Schlüssel für den Kurzbefehl</h2>
-      <p>Mit einem Schlüssel sendet der Kurzbefehl Werte in dein Konto. Gib ihn niemandem.</p>
-      <Keys kind="send" keys={keys} />
-
-      <h2>Lesezugang für andere Programme</h2>
-      <p>Mit einem API-Schlüssel liest ein eigenes Programm, etwa ein Dashboard, deine Tageswerte, Schlafphasen, dein Gewicht, dein Zielgewicht und selbst gemessene Umfänge. Ändern kann es nichts. Fotos, Notizen und das Tagebuch bekommt es nicht.</p>
-      <p>Adresse: <code>https://{host}/api/read</code></p>
-      <Keys kind="read" keys={readKeys} />
-
-      <h2 id="daten">Deine Daten</h2>
-      {downloadFailed && <p className={styles.problem} role="alert">Das Herunterladen hat nicht geklappt. Versuch es später noch einmal.</p>}
-      <p>Alles, was hier über dich gespeichert ist, als Datei. Oder du löschst es.</p>
-      <div className={styles.links}>
-        <a className={styles.secondary} href="/konto/export">Daten herunterladen</a>
-        <Link className={styles.secondary} href="/konto/loeschen">Alle Daten löschen</Link>
-      </div>
-
-      <h2>Dieses Gerät</h2>
-      <p>Andere Geräte bleiben angemeldet.</p>
-      <SignOutForm />
-    </main>
+      <Section title="Dieses Gerät" footnote="Andere Geräte bleiben angemeldet.">
+        <form className={styles.signOut} action={signOut}><Button type="submit" look="danger">Abmelden</Button></form>
+      </Section>
+    </Page>
   );
 }
