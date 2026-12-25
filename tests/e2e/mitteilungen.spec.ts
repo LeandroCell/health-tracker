@@ -264,3 +264,23 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expectReadable(page, 10);
   });
 }
+
+test("beim Laden verrutscht nichts, worauf man gerade tippt", async ({ page }) => {
+  await signIn(page);
+  await page.addInitScript(() => {
+    const places = new Set<string>();
+    Object.assign(window, { places });
+    const look = () => {
+      const row = document.querySelector('a[href="/tagebuch"]');
+      const out = [...document.querySelectorAll("button")].find(({ textContent }) => textContent === "Abmelden");
+      if (row && out) places.add([row, out].map((element) => Math.round(element.getBoundingClientRect().top + scrollY)).join());
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  // Der Hinweis erscheint erst im Browser, der Server kennt das Gerät nicht.
+  await fakePush(page, { supported: false });
+  await page.goto("/konto");
+  await expect(page.getByText(/Dieser Browser kann keine Mitteilungen empfangen|nur in der App vom Home-Bildschirm/)).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { places: Set<string> }).places.size)).toBe(1);
+});
