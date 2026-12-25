@@ -151,6 +151,18 @@ describe("Kurzbefehl „Health senden“", () => {
     expect(notes[0]).toContain("Nicht angenommen: Schlüssel fehlt oder ist ungültig.");
   });
 
+  it("benutzt nur Aktionen und Bedingungen, die auf dem iPhone schon liefen", () => {
+    const actions = build().WFWorkflowActions as { WFWorkflowActionIdentifier: string; WFWorkflowActionParameters: Record<string, unknown> }[];
+    const names = new Set(actions.map((action) => action.WFWorkflowActionIdentifier.replace("is.workflow.actions.", "")));
+    expect([...names].sort()).toEqual([
+      "adjustdate", "appendvariable", "conditional", "count", "date", "downloadurl", "filter.health.quantity", "format.date", "getitemfromlist",
+      "gettext", "gettimebetweendates", "getvalueforkey", "hash", "math", "notification", "number", "properties.health.quantity", "repeat.each",
+      "round", "setvariable", "statistics", "text.combine", "text.match", "text.replace",
+    ]);
+    const conditions = actions.map((action) => action.WFWorkflowActionParameters.WFCondition).filter((condition) => condition !== undefined);
+    expect(new Set(conditions)).toEqual(new Set([100, 101]));
+  });
+
   it("enthält keinen Schlüssel und fragt beim Hinzufügen danach", () => {
     const workflow = build();
     expect(toPlist(workflow)).not.toMatch(/ht_[\w-]{20}/);

@@ -5,7 +5,7 @@
 // Der Schlüssel steht nicht in der Datei. Das iPhone fragt beim Hinzufügen danach.
 // Aufruf: node shortcuts/health-senden.mjs <Zieldatei>
 import {
-  add, append, attach, betweenYesterdayAndToday, clearVariable, dayValue, detail, findSamples, findSleep, forEach, HAS_MATCH,
+  add, append, attach, betweenYesterdayAndToday, clearVariable, dayValue, detail, exactly, findSamples, findSleep, forEach, HAS_MATCH,
   ifText, ifValue, joinLines, lastDays, line, NO_MATCH, setVariable, shiftDate, sleepMinutes, sleepWindow, steps, text, variable,
   when, workflow, writeIfMain,
 } from "./bausteine.mjs";
@@ -93,14 +93,13 @@ function send(packet) {
 }
 
 const GROUP = 13;
-const escapePattern = (name) => name.replace(/[+:]/g, "\\$&");
 
 /** Sucht den verlangten Messwert. iOS erlaubt hier keine Variable, deshalb steht jeder Name fest im Kurzbefehl. */
 function findType(names, dateFilter) {
   for (let from = 0; from < names.length; from += GROUP) {
     const group = names.slice(from, from + GROUP);
     // Erst die Gruppe, dann der Name: spart je Messwert rund 150 Vergleiche.
-    when(HAS_MATCH, text(variable("Typ")), `^(${group.map(escapePattern).join("|")})$`, () => {
+    when(HAS_MATCH, text(variable("Typ")), exactly(...group), () => {
       for (const name of group) ifText("Typ", name, () => setVariable("Proben", findSamples(name, dateFilter)));
     });
   }
