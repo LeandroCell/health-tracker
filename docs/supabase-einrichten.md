@@ -233,6 +233,23 @@ select (select relrowsecurity from pg_class where oid = 'public.foods'::regclass
 
 Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die eigenen Lebensmittel.
 
+## 18. Tagesprotokoll und Ziele (5.2)
+
+Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270105000000_tagesprotokoll.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `8`, `true`, `true`, `false`:
+
+```sql
+select (select count(*) from pg_class where oid in ('public.food_log'::regclass, 'public.nutrition_goals'::regclass) and relrowsecurity) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename in ('food_log', 'nutrition_goals')) as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.food_log%public.nutrition_goals%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.food_log%public.nutrition_goals%' as loeschen,
+  has_column_privilege('authenticated', 'public.food_log', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.food_log', 'person_id', 'update')
+    or has_column_privilege('authenticated', 'public.nutrition_goals', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.nutrition_goals', 'person_id', 'update') as person;
+```
+
+Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin das Tagesprotokoll und die Ziele.
+
 ## Nach Stufe 0
 
 **Erledigt am 25.12.2026 in `health-echt`.** Justins Schlüssel, die Werte und die Übertragungen aus Stufe 0 gehören jetzt zu Justins Konto. Sie wurden übernommen und nicht gelöscht.

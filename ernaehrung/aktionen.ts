@@ -34,7 +34,7 @@ export async function lookUp(input: string): Promise<Answer | { kind: "invalid";
   } catch (error) {
     return { kind: "failed", ...explain("Ernährung", error) };
   }
-  if (own) return { kind: "found", source: "own", food: ownFood(own) };
+  if (own) return { kind: "found", source: "own", food: ownFood(own), id: own.id, unit: own.unit };
   const result = await fetchFood(parsed.code);
   return result.kind === "found" ? { ...result, source: "off" } : result;
 }

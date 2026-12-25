@@ -75,7 +75,7 @@ test("anlegen, danach findet der Scan das eigene Produkt", async () => {
   await expect(createFood(draft())).rejects.toThrow("weiter zu /eintragen/ernaehrung");
   expect(await rows()).toEqual([{ id: ID, person_id: PERSON_A, code: CODE, name: "Hafermüsli", kcal: 372.5, sugars: 12 }]);
   expect(await lookUp(CODE)).toEqual({
-    kind: "found", source: "own",
+    kind: "found", source: "own", id: ID, unit: "g",
     food: { code: CODE, name: "Hafermüsli", brand: null, basis: "je 100 g", nutrients: { kcal: 372.5, fat: null, saturatedFat: null, carbohydrates: 58, sugars: 12, fiber: null, protein: null, salt: null } },
   });
 });

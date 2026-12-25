@@ -80,3 +80,191 @@
 .submit > div {
   align-self: stretch;
 }
+
+/* Tagesprotokoll */
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: -4px 0 8px;
+}
+
+.days a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.days a[aria-disabled="true"] {
+  color: var(--label-2);
+}
+
+.days svg {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space);
+  margin-top: 20px;
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.totalName {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.totalValue {
+  font-variant-numeric: tabular-nums;
+}
+
+.totalValue strong {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.total[data-large] .totalValue strong {
+  font-size: min(2.125rem, 64px);
+  letter-spacing: -0.02em;
+}
+
+.totalValue small {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.totalNote {
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.bar {
+  height: 8px;
+  margin: 4px 0 2px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--fill);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.subhead {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.subhead:focus {
+  outline: none;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* In gesperrten Feldern stünden die Knöpfe sonst untereinander. */
+.block .buttons {
+  flex-direction: row;
+}
+
+/* Eine Zeile wie in den Listen der App, zum Antippen. */
+.entry {
+  display: flex;
+  flex: 1 1 12rem;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 10px var(--space);
+  border: 0;
+  background: none;
+  color: var(--label);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.entry > span {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.entryName {
+  display: block;
+  font-weight: 600;
+}
+
+.entryDetail {
+  display: block;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--control-border);
+}
+
+li + li > .entry,
+li + li > .own {
+  border-top: 1px solid var(--line);
+}
+
+.entryForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 var(--space) var(--space);
+}
+
+.entryForm > .block {
+  margin-top: 0;
+}
+
+.own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  padding-right: var(--space);
+}
+
+.own > .entry {
+  padding-right: 0;
+}
