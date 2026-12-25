@@ -19,6 +19,7 @@ export const TABLES = [
   // Haken verweisen auf Gewohnheiten und kommen beim Zurückspielen deshalb danach.
   { name: "habits", order: "id" },
   { name: "habit_checks", order: "person_id,habit_id,day" },
+  { name: "foods", order: "id" },
   // Ein Foto ist groß. Die Fotos bleiben verschlüsselt, den Schlüssel hat Justin.
   { name: "weight_photos", order: "id", page: 10 },
 ];

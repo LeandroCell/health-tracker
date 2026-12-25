@@ -3,18 +3,19 @@
 import { unstable_rethrow } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { WhenReady } from "../tagebuch/bereit";
-import { Empty, Field, List, Loading, Notice, Row, Section, Skeleton } from "../ui/bausteine";
+import { Actions, ButtonLink, Empty, Field, List, Loading, Notice, Row, Section, Skeleton } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import { lookUp } from "./aktionen";
 import { parseBarcode } from "./barcode";
 import styles from "./ernaehrung.module.css";
-import type { Food, Lookup } from "./naehrwerte";
+import type { Answer, Food } from "./naehrwerte";
+import { handOver } from "./produkt";
 import { Scanner } from "./scanner";
 
-type State = { kind: "idle" } | { kind: "offline" } | Lookup;
+type State = { kind: "idle" } | { kind: "offline" } | Exclude<Answer, { kind: "unknown" }> | { kind: "unknown"; code: string };
 
 const notices = {
-  unknown: ["low", "Zu dieser Nummer kennt Open Food Facts kein Produkt. Prüf die Nummer oder versuch einen anderen Barcode."],
+  unknown: ["low", "Zu dieser Nummer kennt Open Food Facts kein Produkt, und du hast keines angelegt. Prüf die Nummer oder leg es selbst an."],
   busy: ["low", "Gerade kommen zu viele Abfragen an. Versuch es in einer Minute noch einmal."],
   broken: ["bad", "Open Food Facts antwortet gerade nicht. Versuch es später noch einmal."],
   offline: ["bad", "Keine Verbindung. Versuch es gleich noch einmal."],
@@ -54,6 +55,8 @@ function FoodFacts({ food }: { food: Food }) {
   );
 }
 
+const licenses = <span className={styles.footnote}><a href="/lizenzen.txt">Lizenzen des Barcode-Lesers</a></span>;
+
 const footnote = (
   <span className={styles.footnote}>
     Daten von <a href="https://world.openfoodfacts.org">Open Food Facts</a>, Lizenz <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>.
@@ -85,7 +88,7 @@ export function FoodLookup() {
         if (result.kind === "invalid") {
           setError(result.error);
           next = { kind: "idle" };
-        } else next = result;
+        } else next = result.kind === "unknown" ? { kind: "unknown", code: parsed.code } : result;
       } catch (problem) {
         unstable_rethrow(problem); // Weiterleitungen zur Anmeldung sind für Next.js auch Fehler.
         next = { kind: "offline" };
@@ -97,7 +100,7 @@ export function FoodLookup() {
 
   return (
     <>
-      <Section title="Produkt suchen">
+      <Section title="Produkt suchen" footnote={licenses}>
         <WhenReady>
           <div className={styles.stack}>
             <Scanner onCode={(code) => {
@@ -115,14 +118,24 @@ export function FoodLookup() {
           </div>
         </WhenReady>
       </Section>
-      <Section title="Nährwerte" footnote={footnote}>
+      <Section title="Nährwerte" footnote={state.kind === "found" && state.source === "own" ? "Von dir angelegt." : footnote}>
         {pending
           ? <Loading><Skeleton height={460} /></Loading>
           : state.kind === "idle"
             ? <Empty icon="fork" title="Noch kein Produkt">Scanne einen Barcode oder tipp die Nummer ein. Dann stehen hier Name, Marke und Nährwerte.</Empty>
             : state.kind === "found"
               ? <><p role="status" className={styles.srOnly}>Gefunden: {state.food.name ?? "Produkt ohne Namen"}</p><FoodFacts food={state.food} /></>
-              : <Notice tone={notices[state.kind][0]}>{notices[state.kind][1]}</Notice>}
+              : state.kind === "failed"
+                ? <Notice tone="bad">{state.error}</Notice>
+                : state.kind === "unknown"
+                  ? <>
+                    <Notice tone="low">{notices.unknown[1]}</Notice>
+                    {/* Vor dem Wechsel der Seite, nie über die Adresse. */}
+                    <div onClickCapture={() => handOver(state.code)}>
+                      <Actions><ButtonLink href="/eintragen/ernaehrung/produkt" icon="plus">Selbst anlegen</ButtonLink></Actions>
+                    </div>
+                  </>
+                  : <Notice tone={notices[state.kind][0]}>{notices[state.kind][1]}</Notice>}
       </Section>
     </>
   );

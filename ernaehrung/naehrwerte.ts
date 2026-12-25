@@ -14,6 +14,9 @@ export type Food = { code: string; name: string | null; brand: string | null; ba
 
 export type Lookup = { kind: "found"; food: Food } | { kind: "unknown" } | { kind: "busy" } | { kind: "broken" };
 
+/** Ergebnis der Suche: `own` hat die Person selbst angelegt, `off` kommt von Open Food Facts. */
+export type Answer = Exclude<Lookup, { kind: "found" }> | { kind: "found"; food: Food; source: "own" | "off" } | { kind: "failed"; error: string };
+
 const KJ_PER_KCAL = 4.184;
 const MAX_TEXT = 200;
 
@@ -23,7 +26,7 @@ const isData = (value: unknown): value is Data => typeof value === "object" && v
 const field = (data: unknown, key: string) => (isData(data) && Object.hasOwn(data, key) ? data[key] : undefined);
 
 /** Ohne Steuer- und Richtungszeichen, Leerraum zusammengefasst, höchstens 200 Zeichen. */
-function cleanText(value: unknown) {
+export function cleanText(value: unknown) {
   if (typeof value !== "string") return null;
   const text = value.replace(/[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]+/gu, (match) => (/\s/.test(match) ? " " : "")).replace(/\s+/g, " ").trim();
   return text ? Array.from(text).slice(0, MAX_TEXT).join("").trim() : null;

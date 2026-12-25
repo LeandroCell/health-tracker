@@ -217,6 +217,22 @@ select (select count(*) from pg_class where oid in ('public.reminders'::regclass
 
 Danach die Sicherung auf dem PC neu einrichten, sonst fehlt darin die Uhrzeit der Erinnerung. Die Geräte bleiben absichtlich draußen.
 
+## 17. Eigene Lebensmittel (5.1)
+
+Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270104000000_lebensmittel.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `4`, `true`, `true`, `false`:
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.foods'::regclass) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'foods') as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.foods%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.foods%' as loeschen,
+  has_column_privilege('authenticated', 'public.foods', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.foods', 'person_id', 'update') as person;
+```
+
+Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die eigenen Lebensmittel.
+
 ## Nach Stufe 0
 
 **Erledigt am 25.12.2026 in `health-echt`.** Justins Schlüssel, die Werte und die Übertragungen aus Stufe 0 gehören jetzt zu Justins Konto. Sie wurden übernommen und nicht gelöscht.

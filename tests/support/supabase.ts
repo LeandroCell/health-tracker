@@ -5,8 +5,8 @@ const migrations = new URL("../../supabase/migrations/", import.meta.url);
 
 /** Echtes Postgres im Arbeitsspeicher, mit denselben Rollen und Vorgaben wie bei Supabase. */
 export async function createDatabase() {
-  // Die Data API liefert ein Datum als Text „2026-12-22“, nicht als Zeitpunkt. 1082 ist in Postgres die Kennung für `date`.
-  const db = new PGlite({ parsers: { 1082: (day) => day } });
+  // Die Data API liefert ein Datum als Text „2026-12-22“, nicht als Zeitpunkt, und `numeric` als Zahl. 1082 und 1700 sind ihre Kennungen in Postgres.
+  const db = new PGlite({ parsers: { 1082: (day) => day, 1700: Number } });
   await db.exec(`
     create role anon;
     create role authenticated;

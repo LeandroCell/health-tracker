@@ -26,6 +26,12 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, id: person_id, name: "Sauna", type: "boolean" }),
     change: "name = 'x'",
   },
+  foods: {
+    readable: true,
+    // Beide Personen haben dieselbe Nummer. Das ist erlaubt.
+    row: (person_id) => ({ person_id, id: person_id, code: "2001234567893", name: "Hafermüsli", kcal: 372.5 }),
+    change: "created_at = now()", // Das Ändern eigener Produkte prüft ein eigener Test.
+  },
   habits: {
     readable: true,
     row: (person_id) => ({ person_id, id: person_id, name: "Dehnen", weekly_goal: 3 }),
@@ -128,6 +134,7 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     daily_metrics: "INSERT SELECT UPDATE",
     entries: "INSERT SELECT",
     entry_fields: "INSERT SELECT",
+    foods: "INSERT SELECT",
     habit_checks: "INSERT SELECT",
     habits: "INSERT SELECT",
     ingest_keys: "SELECT",
@@ -175,11 +182,14 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     select grantee || ' ' || table_name || ' ' || privilege_type as right, string_agg(column_name, ' ' order by column_name) as columns from information_schema.column_privileges
     where table_schema = 'public' and grantee in ('authenticated', 'anon', 'PUBLIC') and privilege_type <> 'SELECT' group by 1 order by 1`);
   const entry = "alcohol_drinks breathing_minutes caffeine_mg custom energy";
+  const food = "brand carbohydrates code fat fiber kcal name protein salt saturated_fat sugars unit";
   expect(rows).toEqual([
     { right: "authenticated entries INSERT", columns: `${entry} id meditation_minutes mood note occurred_at stress time_zone` },
     { right: "authenticated entries UPDATE", columns: `${entry} meditation_minutes mood note occurred_at stress time_zone` },
     { right: "authenticated entry_fields INSERT", columns: "id name type" },
     { right: "authenticated entry_fields UPDATE", columns: "archived_at" },
+    { right: "authenticated foods INSERT", columns: food.replace("fiber", "fiber id") },
+    { right: "authenticated foods UPDATE", columns: food },
     { right: "authenticated habit_checks INSERT", columns: "day habit_id" },
     { right: "authenticated habits INSERT", columns: "id name symbol weekly_goal" },
     { right: "authenticated habits UPDATE", columns: "archived_at name symbol weekly_goal" },
@@ -399,6 +409,76 @@ describe("Gewicht und Fotos", () => {
     const before = await everything("weight_photos");
     await expect(as(PERSON_A, "insert into public.weight_photos (id, content) values ($1, 'x')", [PERSON_B])).rejects.toThrow("duplicate key");
     expect(await everything("weight_photos")).toEqual(before);
+  });
+});
+
+describe("eigene Lebensmittel", () => {
+  const NEW_ID = "00000000-0000-4000-8000-0000000000ff";
+  const CODE = "2001234567893";
+  const insert = "insert into public.foods (id, name) values ($1, 'Apfel')";
+  const as = (person: string, sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(person), sql, params);
+  const wrong = (change: Row) => db.query(...insertSql("foods", { ...TABLES.foods!.row(PERSON_A), id: NEW_ID, code: null, ...change }));
+
+  test("anlegen: die Person kommt aus der Anmeldung, Einheit g und unbekannte Werte bleiben leer", async () => {
+    await as(PERSON_A, insert, [NEW_ID]);
+    expect((await db.query("select person_id, code, unit, kcal, fat, salt from public.foods where id = $1", [NEW_ID])).rows).toEqual([
+      { person_id: PERSON_A, code: null, unit: "g", kcal: null, fat: null, salt: null },
+    ]);
+  });
+
+  test("anlegen geht nicht ohne Person und nicht ohne Anmeldung", async () => {
+    await expect(queryAs(db, "authenticated", { role: "authenticated" }, insert, [NEW_ID])).rejects.toThrow(/row-level security|null value/);
+    await expect(queryAs(db, "anon", null, insert, [NEW_ID])).rejects.toThrow("permission denied");
+  });
+
+  test("die Person lässt sich weder mitschicken noch ändern", async () => {
+    const before = await everything("foods");
+    await expect(as(PERSON_A, "insert into public.foods (id, person_id, name) values ($1, $2, 'Apfel')", [NEW_ID, PERSON_A])).rejects.toThrow("permission denied");
+    await expect(as(PERSON_A, "update public.foods set person_id = $1", [PERSON_B])).rejects.toThrow("permission denied");
+    expect(await everything("foods")).toEqual(before);
+  });
+
+  test("ändern und löschen trifft nur eigene Zeilen, auch ohne Einschränkung im Befehl", async () => {
+    await as(PERSON_A, "update public.foods set name = 'Dinkelmüsli', kcal = 360");
+    expect((await db.query("select person_id, name, kcal from public.foods order by person_id")).rows).toEqual([
+      { person_id: PERSON_A, name: "Dinkelmüsli", kcal: 360 },
+      { person_id: PERSON_B, name: "Hafermüsli", kcal: 372.5 },
+    ]);
+    await as(PERSON_A, "delete from public.foods");
+    expect((await db.query("select person_id from public.foods")).rows).toEqual([{ person_id: PERSON_B }]);
+  });
+
+  test("die Kennung eines fremden Produkts überschreibt es nicht", async () => {
+    const before = await everything("foods");
+    await expect(as(PERSON_A, insert, [PERSON_B])).rejects.toThrow("duplicate key");
+    expect((await as(PERSON_A, "update public.foods set name = 'x' where id = $1 returning id", [PERSON_B])).rows).toEqual([]);
+    expect(await everything("foods")).toEqual(before);
+  });
+
+  test("zwei Personen dürfen dieselbe Nummer haben, eine Person nur einmal, ohne Nummer beliebig oft", async () => {
+    expect((await db.query("select count(*)::int as n from public.foods where code = $1", [CODE])).rows).toEqual([{ n: 2 }]);
+    await expect(as(PERSON_A, "insert into public.foods (id, code, name) values ($1, $2, 'Apfel')", [NEW_ID, CODE])).rejects.toThrow("duplicate key");
+    await as(PERSON_A, insert, [NEW_ID]);
+    await as(PERSON_A, insert, ["00000000-0000-4000-8000-0000000000fe"]);
+    expect((await as(PERSON_A, "select code from public.foods order by code")).rows).toEqual([{ code: CODE }, { code: null }, { code: null }]);
+  });
+
+  test.each([
+    ["kcal unter 0", { kcal: -0.1 }], ["zu viele kcal", { kcal: 900.1 }], ["kcal NaN", { kcal: "NaN" }],
+    ["Fett unter 0", { fat: -0.01 }], ["mehr als 100 g Fett", { fat: 100.01 }], ["Fett NaN", { fat: "NaN" }],
+    ["mehr als 100 g Salz", { salt: 100.01 }], ["Eiweiß NaN", { protein: "NaN" }], ["Ballaststoffe unter 0", { fiber: -1 }],
+    ["gesättigte Fette über dem Fett", { fat: 2, saturated_fat: 2.01 }], ["Zucker über den Kohlenhydraten", { carbohydrates: 10, sugars: 10.01 }],
+    ["leerer Name", { name: "" }], ["zu langer Name", { name: "ü".repeat(101) }], ["leere Marke", { brand: "" }], ["zu lange Marke", { brand: "x".repeat(101) }],
+    ["Nummer mit 7 Ziffern", { code: "1234567" }], ["Nummer mit 12 Ziffern", { code: "036000291452" }], ["Nummer mit Buchstaben", { code: "200123456789x" }],
+    ["Nummer mit Leerzeichen", { code: " 2001234567893" }], ["Einheit kg", { unit: "kg" }],
+  ])("Produkt wird abgelehnt: %s", async (_, change) => {
+    await expect(wrong(change)).rejects.toThrow("violates check constraint");
+  });
+
+  test("Grenzwerte sind erlaubt, ein Teil darf so groß sein wie das Ganze", async () => {
+    await wrong({ code: "20012348", name: "ü".repeat(100), brand: "x", unit: "ml", kcal: 900, fat: 100, saturated_fat: 100, carbohydrates: 0, sugars: 0, fiber: 0, protein: 100, salt: 0 });
+    await db.query(...insertSql("foods", { person_id: PERSON_A, id: "00000000-0000-4000-8000-0000000000fe", code: "12345678901231", name: "x" }));
+    expect((await db.query("select kcal, fat, saturated_fat, sugars from public.foods where id = $1", [NEW_ID])).rows).toEqual([{ kcal: 900, fat: 100, saturated_fat: 100, sugars: 0 }]);
   });
 });
 

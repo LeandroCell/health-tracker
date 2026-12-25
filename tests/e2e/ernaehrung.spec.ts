@@ -1,4 +1,4 @@
-import { type Page, expect, test } from "@playwright/test";
+import { type Locator, type Page, expect, test } from "@playwright/test";
 import { expectReadable, signIn } from "../support/konto";
 
 // Alle Produkte sind erfunden und stehen im Nachbau in tests/support/anmeldung-server.mjs.
@@ -258,4 +258,203 @@ test("Tippflächen sind groß genug", async ({ page, isMobile }) => {
     const box = (await target.boundingBox())!;
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   }
+});
+
+// Eigene Produkte. Alle erfunden, jedes Konto ist neu und leer.
+
+const own = (page: Page) => page.getByRole("region", { name: "Eigene Produkte" });
+const input = (page: Page, label: string) => page.getByLabel(label, { exact: true });
+const save = (page: Page) => page.getByRole("button", { name: /^(Speichern|Änderungen speichern)$/ });
+
+async function create(page: Page, values: Record<string, string>) {
+  await own(page).getByRole("link", { name: "Produkt anlegen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Produkt anlegen" })).toBeVisible();
+  for (const [label, text] of Object.entries(values)) await input(page, label).fill(text);
+  await save(page).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ernährung" })).toBeVisible();
+}
+
+test("unbekannte Nummer selbst anlegen, danach findet der Scan das eigene Produkt", async ({ page }) => {
+  const addresses: string[] = [];
+  page.on("request", (request) => addresses.push(request.url()));
+  await open(page);
+  await search(page, UNKNOWN);
+  await expect(results(page).getByRole("status")).toContainText("kennt Open Food Facts kein Produkt");
+  await results(page).getByRole("link", { name: "Selbst anlegen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Produkt anlegen" })).toBeVisible();
+  expect(new URL(page.url()).pathname + new URL(page.url()).search + new URL(page.url()).hash).toBe(`${PATH}/produkt`);
+  await expect(input(page, "Nummer unter dem Barcode")).toHaveValue(UNKNOWN);
+  await expect(input(page, "Fett in g")).toHaveAttribute("inputmode", "decimal");
+  await input(page, "Name").fill("Dinkelbrot");
+  await input(page, "Marke").fill("Backstube Muster");
+  await input(page, "Energie in kcal").fill("245");
+  await input(page, "Kohlenhydrate in g").fill("45,5");
+  await input(page, "davon Zucker in g").fill("2.25");
+  await save(page).click();
+
+  await expect(own(page).getByRole("link", { name: "Dinkelbrot" })).toContainText("Backstube Muster, 245 kcal je 100 g");
+  await search(page, UNKNOWN);
+  await expect(results(page).getByRole("heading", { level: 3, name: "Dinkelbrot" })).toBeVisible();
+  await expect(results(page).getByText(`Nummer ${UNKNOWN}, Angaben je 100 g`)).toBeVisible();
+  for (const [name, text] of [["Energie", "245 kcal"], ["Kohlenhydrate", "45,5 g"], ["davon Zucker", "2,3 g"], ["Fett", "keine Angabe"], ["Salz", "keine Angabe"]]) {
+    await expect(value(page, name!), name).toContainText(text!);
+  }
+  await expect(results(page)).toContainText("Von dir angelegt.");
+  await expect(results(page).getByRole("link", { name: "Open Food Facts" })).toHaveCount(0);
+  expect(addresses.filter((url) => url.includes(UNKNOWN))).toEqual([]);
+});
+
+test("Produkt ohne Nummer anlegen, ändern und löschen, doppeltes Tippen legt nichts doppelt an", async ({ page }) => {
+  await open(page);
+  await expect(own(page).getByRole("heading", { name: "Noch keine eigenen Produkte" })).toBeVisible();
+  await own(page).getByRole("link", { name: "Produkt anlegen" }).click();
+  await expect(input(page, "Nummer unter dem Barcode")).toHaveValue("");
+  await input(page, "Name").fill("Apfel vom Markt");
+  await page.getByLabel("je 100 ml").check();
+  await page.getByLabel("je 100 g").check();
+  await input(page, "Energie in kcal").fill("52");
+  await save(page).dblclick();
+  await expect(own(page).getByRole("listitem")).toHaveCount(1);
+  await expect(own(page).getByRole("link", { name: "Apfel vom Markt" })).toContainText("52 kcal je 100 g");
+
+  await own(page).getByRole("link", { name: "Apfel vom Markt" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Produkt ändern" })).toBeVisible();
+  await expect(input(page, "Energie in kcal")).toHaveValue("52");
+  await input(page, "Name").fill("Apfel");
+  await input(page, "Energie in kcal").fill("");
+  await page.getByLabel("je 100 ml").check();
+  await save(page).click();
+  await expect(own(page).getByRole("link", { name: "Apfel" })).toBeVisible();
+  await expect(own(page).getByRole("link", { name: "Apfel" })).not.toContainText("kcal");
+
+  await own(page).getByRole("link", { name: "Apfel" }).click();
+  await expect(page.getByLabel("je 100 ml")).toBeChecked();
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await page.getByRole("button", { name: "Produkt löschen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Produkt ändern" })).toBeVisible();
+  page.once("dialog", (dialog) => {
+    expect(dialog.message()).toBe("„Apfel“ löschen? Das lässt sich nicht rückgängig machen.");
+    void dialog.accept();
+  });
+  await page.getByRole("button", { name: "Produkt löschen" }).click();
+  await expect(own(page).getByRole("heading", { name: "Noch keine eigenen Produkte" })).toBeVisible();
+});
+
+test("falsche Eingaben: Meldung am Feld, nichts wird gesendet", async ({ page }) => {
+  await open(page);
+  await own(page).getByRole("link", { name: "Produkt anlegen" }).click();
+  const actions: string[] = [];
+  page.on("request", (request) => request.method() === "POST" && actions.push(request.url()));
+  await save(page).click();
+  await expect(input(page, "Name")).toBeFocused();
+  await expect(input(page, "Name")).toHaveAccessibleDescription("Gib einen Namen ein.");
+  await input(page, "Name").fill("Müsli");
+  for (const [label, text] of [["Nummer unter dem Barcode", "2001234567894"], ["Energie in kcal", "1e3"], ["Fett in g", "2"], ["davon gesättigte Fettsäuren in g", "3"], ["Salz in g", "1.234,5"]]) {
+    await input(page, label!).fill(text!);
+  }
+  await save(page).click();
+  await expect(input(page, "Nummer unter dem Barcode")).toBeFocused();
+  await expect(input(page, "Nummer unter dem Barcode")).toHaveAccessibleDescription(/Prüfziffer stimmt nicht/);
+  await expect(input(page, "Energie in kcal")).toHaveAccessibleDescription("Gib eine Zahl von 0 bis 900 ein.");
+  await expect(input(page, "davon gesättigte Fettsäuren in g")).toHaveAccessibleDescription("Kann nicht mehr sein als Fett.");
+  await expect(input(page, "Salz in g")).toHaveAccessibleDescription("Gib eine Zahl von 0 bis 100 ein.");
+  await expect(input(page, "Name")).not.toHaveAttribute("aria-invalid");
+  expect(actions).toEqual([]);
+});
+
+test("ohne Internet bleiben die Eingaben stehen", async ({ page, context }) => {
+  await open(page);
+  await own(page).getByRole("link", { name: "Produkt anlegen" }).click();
+  await input(page, "Name").fill("Haferflocken");
+  await context.setOffline(true);
+  await save(page).click();
+  await expect(main(page).getByRole("alert")).toHaveText(/^Keine Verbindung/);
+  await expect(input(page, "Name")).toHaveValue("Haferflocken");
+  await context.setOffline(false);
+  await save(page).click();
+  await expect(own(page).getByRole("link", { name: "Haferflocken" })).toBeVisible();
+  await expect(own(page).getByRole("listitem")).toHaveCount(1);
+});
+
+test("zu einer Nummer gibt es nur ein eigenes Produkt", async ({ page }) => {
+  await open(page);
+  await create(page, { Name: "Dinkelbrot", "Nummer unter dem Barcode": UNKNOWN });
+  await own(page).getByRole("link", { name: "Produkt anlegen" }).click();
+  await input(page, "Name").fill("Roggenbrot");
+  await input(page, "Nummer unter dem Barcode").fill(` ${UNKNOWN.slice(0, 3)} ${UNKNOWN.slice(3)} `);
+  await save(page).click();
+  await expect(input(page, "Nummer unter dem Barcode")).toHaveAccessibleDescription(/Zu dieser Nummer hast du schon ein eigenes Produkt.$/);
+  await expect(input(page, "Nummer unter dem Barcode")).toBeFocused();
+  await input(page, "Nummer unter dem Barcode").fill("");
+  await save(page).click();
+  await expect(own(page).getByRole("listitem")).toHaveCount(2);
+});
+
+test("das zweite Konto sieht keine fremden Produkte", async ({ page, browser, baseURL }) => {
+  await open(page);
+  await create(page, { Name: "Dinkelbrot", "Nummer unter dem Barcode": UNKNOWN });
+  await own(page).getByRole("link", { name: "Dinkelbrot" }).click();
+  const address = page.url();
+
+  const other = await (await browser.newContext({ baseURL })).newPage();
+  await open(other);
+  await expect(own(other).getByRole("heading", { name: "Noch keine eigenen Produkte" })).toBeVisible();
+  await search(other, UNKNOWN);
+  await expect(results(other).getByRole("status")).toContainText("kennt Open Food Facts kein Produkt");
+  await other.goto(address);
+  await expect(other.getByRole("heading", { level: 1, name: "Produkt ändern" })).toBeHidden();
+  await expect(other.getByText("Dinkelbrot")).toHaveCount(0);
+  await other.context().close();
+});
+
+test("ohne Anmeldung keine Seite für eigene Produkte", async ({ request }) => {
+  expect((await request.get(`${PATH}/produkt`)).url()).toMatch(/\/anmelden$/);
+  expect((await request.get(`${PATH}/produkt/00000000-0000-4000-8000-0000000000f0`)).url()).toMatch(/\/anmelden$/);
+});
+
+test("Lizenzen des Barcode-Lesers sind erreichbar", async ({ page }) => {
+  await open(page);
+  const link = page.getByRole("region", { name: "Produkt suchen" }).getByRole("link", { name: "Lizenzen des Barcode-Lesers" });
+  const answer = await page.request.get((await link.getAttribute("href"))!);
+  expect(answer.ok()).toBe(true);
+  const text = await answer.text();
+  for (const part of ["zxing-wasm", "MIT License", "zxing-cpp", "Apache License", "Version 2.0, January 2004", "END OF TERMS AND CONDITIONS"]) expect(text).toContain(part);
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`eigene Produkte gut lesbar und bei größter Schrift ohne Überlauf: ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await open(page);
+    await expectReadable(page, 8);
+    await page.goto(PATH);
+    await search(page, UNKNOWN);
+    await expect(results(page).getByRole("link", { name: "Selbst anlegen" })).toBeVisible();
+    await expectReadable(page, 8);
+    await page.goto(PATH);
+    await create(page, { Name: "Ein sehr langer Produktname für ein selbst gemachtes Vollkornbrot", Marke: "Backstube Muster", "Energie in kcal": "245" });
+    await expectReadable(page, 8);
+    await page.goto(`${PATH}/produkt`);
+    await input(page, "Energie in kcal").fill("1e3");
+    await save(page).click();
+    await expect(input(page, "Name")).toBeFocused();
+    await expectReadable(page, 20);
+    await page.addStyleTag({ content: LARGEST });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+test("Tippflächen für eigene Produkte sind groß genug", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "gilt für Finger");
+  await open(page);
+  await search(page, UNKNOWN);
+  await expect(results(page).getByRole("link", { name: "Selbst anlegen" })).toBeVisible();
+  const expectLarge = async (target: Locator) => {
+    const box = (await target.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  };
+  await expectLarge(results(page).getByRole("link", { name: "Selbst anlegen" }));
+  await expectLarge(own(page).getByRole("link", { name: "Produkt anlegen" }));
+  await own(page).getByRole("link", { name: "Produkt anlegen" }).click();
+  for (const target of [input(page, "Name"), input(page, "Salz in g"), page.locator("label").filter({ hasText: "je 100 ml" }), save(page)]) await expectLarge(target);
 });

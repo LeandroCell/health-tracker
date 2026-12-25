@@ -15,6 +15,8 @@ vi.mock("../../konto/sitzung", () => ({
     if (!session.signedIn) throw new Error("NEXT_REDIRECT");
     return { id: "00000000-0000-4000-8000-00000000000a", email: "a@example.test" };
   },
+  // Keine eigenen Produkte. Den eigenen Bestand prüft eigene-aktionen.test.ts.
+  getAuthClient: async () => ({ from: () => ({ select: () => ({ eq: async () => ({ data: [], error: null }) }) }) }),
 }));
 
 const nutrients = {
