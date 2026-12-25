@@ -104,7 +104,7 @@ test("unbekannte Adressen führen zurück in die App", async ({ page }) => {
 
 test("die Leiste bleibt sichtbar und verdeckt nichts", async ({ page }) => {
   await signIn(page);
-  for (const path of ["/", "/trends", "/konto", "/trends/herz"]) {
+  for (const path of ["/", "/trends", "/konto", "/trends/herz", "/trends/jahresrueckblick"]) {
     await page.goto(path);
     const top = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
     const bar = (await nav(page).boundingBox())!;
@@ -126,7 +126,7 @@ test("die Leiste bleibt sichtbar und verdeckt nichts", async ({ page }) => {
 test("Ziele sind auf dem iPhone groß genug zum Tippen", async ({ page, isMobile }) => {
   test.skip(!isMobile, "gilt für Finger");
   await signIn(page);
-  for (const path of ["/", "/trends", "/trends/herz"]) {
+  for (const path of ["/", "/trends", "/trends/herz", "/trends/jahresrueckblick"]) {
     await page.goto(path);
     await expect(nav(page)).toBeVisible();
     for (const link of await page.getByRole("link").filter({ visible: true }).all()) {
@@ -159,8 +159,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 320, height: 568 });
     await signIn(page);
-    for (const path of ["/trends", "/eintragen", "/labor", "/wir", "/trends/herz", "/gibt-es-nicht"]) {
+    for (const path of ["/trends", "/eintragen", "/labor", "/wir", "/trends/herz", "/trends/jahresrueckblick", "/gibt-es-nicht"]) {
       await page.goto(path);
+      // Werte ersetzen ihre Platzhalter erst nach dem Laden.
+      await expect(page.getByRole("main").getByText("Lädt", { exact: true })).toHaveCount(0);
       await expectReadable(page, 2);
     }
   });

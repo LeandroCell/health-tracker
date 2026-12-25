@@ -113,7 +113,8 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
     const counts = pathname === "/rest/v1/sync_runs" && reads;
     const saved = pathname === "/rest/v1/daily_metrics" && reads;
     const phases = pathname === "/rest/v1/sleep_segments" && reads;
-    if (!counts && !saved && !phases && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
+    const nights = pathname === "/rest/v1/sleep_segments" && init?.method === "POST";
+    if (!counts && !saved && !phases && !nights && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
     const headers = new Headers(init?.headers);
     // Die neuen Schlüssel (sb_secret_…) gehören laut Supabase nur in „apikey“.
     if (headers.get("apikey") !== secretKey || headers.has("authorization")) return new Response(null, { status: 401 });
@@ -123,6 +124,25 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
       return db.transaction(async (tx) => {
         await tx.exec("set local role service_role");
         const { rows } = await tx.query("select id from public.sync_runs where person_id = $1 and received_at >= $2 limit $3", [value("person_id", "eq"), value("received_at", "gte"), searchParams.get("limit")]);
+        return Response.json(rows);
+      });
+    }
+    if (nights) {
+      if (!headers.get("prefer")?.includes("resolution=ignore-duplicates")) return new Response(null, { status: 409 });
+      const [first] = JSON.parse(String(init!.body)) as object[];
+      const columns = Object.keys(first!).join(", ");
+      return db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        await tx.query(`insert into public.sleep_segments (${columns}) select ${columns} from jsonb_populate_recordset(null::public.sleep_segments, $1::jsonb) on conflict (${searchParams.get("on_conflict")}) do nothing`, [init!.body]);
+        return new Response(null, { status: 201 });
+      }).catch((error: Error) => Response.json({ message: error.message }, { status: 400 }));
+    }
+    if (phases && !searchParams.has("source")) {
+      const [from, to] = searchParams.getAll("start_at").map((text) => text.replace(/^[gl]te\./, ""));
+      return db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        const { rows } = await tx.query("select start_at from public.sleep_segments where person_id = $1 and start_at between $2 and $3 order by start_at limit $4 offset $5",
+          [searchParams.get("person_id")!.replace("eq.", ""), from, to, searchParams.get("limit"), searchParams.get("offset")]);
         return Response.json(rows);
       });
     }

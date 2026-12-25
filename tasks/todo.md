@@ -99,7 +99,7 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 Die komplette Vergangenheit importieren und Trends sichtbar machen.
 
 - [ ] **2.1 · Justin · Import des Health-Exports.** Der PC liest die ZIP-Datei und lädt nur Tages- und Stundenwerte hoch. *Braucht: 1.10*
-  - Stand: Vorgezogen, die Tageswerte sind gebaut (Schlaf, Ruhepuls, HRV, Schritte), unter Trends > Archiv. Gelesen wird die Datei im Browser. Offen: der Vergleich mit Justins echtem Export und die Stundenwerte, für sie fehlt die Tabelle `hourly_metrics`.
+  - Stand: Vorgezogen, die Tageswerte (Schlaf, Ruhepuls, HRV, Schritte) und die Schlafphasen alter Nächte sind gebaut, unter Trends > Archiv. Nächte, die schon Phasen haben, bleiben unverändert. Schickte der Kurzbefehl eine Nacht zu früh und kam danach nichts mehr, fehlt ihr Ende auch nach dem Import. Ganz ersetzen kann sie nur eine Datenbankfunktion. Gelesen wird die Datei im Browser. Offen: der Vergleich mit Justins echtem Export und die Stundenwerte, für sie fehlt die Tabelle `hourly_metrics`.
   - Beachten: Seit dem 25.12.2026 darf Justin den Export in der echten App hochladen. Alle Tage zählen nach deutscher Zeit, auf Reisen kann ein Wert am falschen Tag landen. Gewicht trägt man im Tracker ein (2.7), der Export bringt es nicht mit.
   - Prüfen: Die fünf Tage aus der Vorschau stimmen mit Apple Health überein. Zweimal hochladen ändert nichts.
 - [x] **2.2 · Leandro · Diagramm-Bausteine.** Tag, Woche, Monat und Jahr. Gut lesbar auf iPhone und PC. *Braucht: 1.10*
@@ -108,8 +108,9 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
   - Prüfen: Alle vier Ansichten auf iPhone und PC, auch per Tastatur und mit großer Schrift. Fehlende Werte bleiben Lücken. Tage mit Zeitumstellung haben 23 und 25 Stunden.
 - [ ] **2.3 · Justin · Modul Schlaf.** Dauer, Phasen, Regelmäßigkeit, Schlafdefizit. *Braucht: 2.1, 2.2*
   - Stand 25.12.2026: Vorgezogen und gebaut, automatisch getestet: Dauer, Phasen jeder Nacht zum Antippen, Schlafkonto, Regelmäßigkeit, Schlafzeiten und Verlauf. Fehlende Phasen der letzten sieben Nächte holt der Empfang einmal nach. Die Phasen erscheinen auf Justins iPhone mit echten Werten. Offen: Vergleich einer Nacht mit Health, „Schlafzeiten“ ab 14 Nächten mit Phasen.
-  - Beachten: Ältere Nächte haben nur ihre Dauer. Der Health-Export (2.1) kennt auch ihre Phasen, der Import liest sie noch nicht.
+  - Alte Nächte: Der Import (2.1) bringt ihre Phasen mit. Unter „Verlauf“ stehen sie als Nordlicht für Woche, Monat und Jahr, in der Tagesansicht mit allen Phasen. Offen: Test auf dem iPhone mit Justins echtem Export.
 - [ ] **2.4 · Leandro · Modul Herz und Körper.** Puls, HRV, VO₂max, Blutsauerstoff, Temperatur, Blutdruck. *Braucht: 2.1, 2.2*
+  - Stand 25.12.2026: Vorgezogen, Ruhepuls und HRV sind gebaut und automatisch getestet: eigener üblicher Bereich, Vergleich mit sonst, Verlauf, Apple und Garmin nie gemischt. Offen: Test auf dem iPhone. VO₂max, Blutsauerstoff, Temperatur und Blutdruck brauchen eine Tabelle für die übrigen Werte.
 - [ ] **2.5 · Justin · Persönlicher Normalbereich.** Hinweis, wenn mehrere Werte gleichzeitig ungewöhnlich sind. Ohne Diagnose. *Braucht: 2.3, 2.4*
   - Stand 25.12.2026: Vorgezogen vor 2.3 und 2.4, mit Schlaf, Ruhepuls und HRV. „Heute“ zeigt einen Hinweis, wenn mindestens zwei davon am selben Tag zwei Standardabweichungen vom eigenen Schnitt abweichen, mindestens aber 45 Minuten, 3 Schläge oder 9 Millisekunden. Offen: Test auf dem iPhone und mit echten Werten, weitere Herzwerte nach 2.4.
   - Prüfen: Ein einzelner auffälliger Wert, veraltete Werte und weniger als 14 Vergleichstage lösen keinen Hinweis aus.
@@ -132,7 +133,7 @@ Alles erfassen, was die Watch nicht messen kann.
 - [x] **3.1 · Leandro · Schnelle Eingabe.** Stimmung, Energie, Stress, Koffein, Alkohol, Notiz und eigene Felder. *Braucht: 2.2*
   - Erledigt am 23.12.2026, vorgezogen: Justin hat den Tabellen zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet. Die wöchentliche Sicherung enthält das Tagebuch. Die Kachel unter „Eintragen“ führt dorthin.
 - [ ] **3.2 · Justin · Gewohnheiten und Ziele.** Serien, Wochenziele und Meilensteine. *Braucht: 2.5*
-  - Stand 25.12.2026: Vorgezogen, bevor 2.5 abgenommen ist. Die Seite mit Jahresringen, Serien und Meilensteinen und der Abschnitt „Heute abhaken“ sind gebaut und getestet. Leandro hat die Tabellen geprüft, die SQL-Datei ist in `health-test` ausgeführt, dort nicht noch einmal ausführen. Offen: Test auf dem iPhone, danach `health-echt` (`docs/supabase-einrichten.md`, Schritt 15). Vorher darf die Seite nicht online gehen.
+  - Stand 25.12.2026: Vorgezogen, bevor 2.5 abgenommen ist. Die Seite mit Jahresringen, Serien und Meilensteinen und der Abschnitt „Heute abhaken“ sind gebaut und getestet. Leandro hat die Tabellen geprüft, die SQL-Datei ist in `health-test` ausgeführt, dort nicht noch einmal ausführen. Auf Justins iPhone in der Vorschau getestet: Haken bleiben nach dem Neuladen da. Die Tabellen stehen auch in `health-echt`, die Kontrollabfrage stimmt. Offen: veröffentlichen und in der echten App ansehen.
   - Beachten: Die Nummern bis `20270101000000` sind vergeben, die Tabellen brauchen eine spätere. Der Vorschlag baut seit dem 25.12.2026 auf der Fassung von 1.13 auf, „Alles löschen“ entfernt also auch Leseschlüssel und Uhr.
 - [ ] **3.3 · Leandro · Mitteilungen.** Erinnerungen, die jeder einzeln an- und abschaltet. *Braucht: 3.1*
 - [ ] **3.4 · Justin · Morgen und Abend.** Morgenbericht und kurzer Rückblick am Abend. *Braucht: 3.1, 3.2*

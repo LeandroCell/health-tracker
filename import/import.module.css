@@ -20,14 +20,15 @@
 }
 
 .drop h2,
-.hero h2 {
+.night h2 {
   margin: 0;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.018em;
 }
 
-.drop h2 {
+.drop h2,
+.night h2 {
   margin-top: 8px;
   font-size: min(1.5rem, 52px);
 }
@@ -66,21 +67,57 @@
   margin-top: 14px;
 }
 
-.hero {
-  padding: 4px 4px 18px;
+/* Die ganze Geschichte als Nordlicht. Wie im Schlafmodul ist sie hell und dunkel gleich. */
+.night {
+  --label-2: #cfd0f2;
+  --fill: rgba(207, 208, 242, 0.22);
+  --accent: #b1afff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  padding: 0 20px 26px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background-color: #14143f;
+  background-image: radial-gradient(110% 60% at 50% 100%, #2b2f86 0%, transparent 100%), linear-gradient(#0b0b28, #14143f);
+  color: #ffffff;
+  text-align: center;
+}
+
+.night p {
+  color: var(--label-2);
+  text-wrap: balance;
+}
+
+.lights {
+  position: relative;
+  width: calc(100% + 40px);
+  height: min(230px, 46vh);
+  margin: 0 -20px 6px;
+  mask-image: linear-gradient(#000 78%, transparent);
+}
+
+/* Nach einer Unterbrechung zählt die Meldung darunter. */
+.night[data-paused] .lights {
+  height: 110px;
+}
+
+.night[data-plain] {
+  padding-top: 30px;
 }
 
 .hero h2 {
-  font-size: min(1.75rem, 56px);
+  font-size: min(1.875rem, 56px);
 }
 
 .hero p {
   padding-top: 4px;
-  color: var(--label-2);
 }
 
 .paused {
-  margin: -18px 0 28px;
+  margin: -8px 0 28px;
 }
 
 .percent {
