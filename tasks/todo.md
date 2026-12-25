@@ -85,7 +85,7 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Beachten: 9.3 kann dieselbe Grundlage nutzen, braucht aber einen Schlüssel mit weniger Werten. Neue Messwerte erscheinen erst, wenn sie jemand in `read_values` und im Vertrag einträgt.
   - Prüfen: Nur eigene Werte, auch wenn beide am selben Tag welche haben. Der Schlüssel des Kurzbefehls kann nicht lesen, der Leseschlüssel nicht senden. Gesperrt heißt sofort gesperrt. Fotos, Notizen, Größe, Alter und geschätzte Umfänge kommen nirgends vor.
 - [ ] **1.13 · Leandro · Uhr im Konto wählen.** Apple Watch oder Garmin, danach richten sich die Hinweise in der App. Dazu bekommt die Seite „Konto“ das Design der übrigen App. *Braucht: 1.6*
-  - Stand 25.12.2026: Gebaut und automatisch getestet. Offen: die SQL-Datei in beiden Projekten (`docs/supabase-einrichten.md`, Schritt 14), Test auf dem iPhone, Sicherung auf dem PC neu einrichten.
+  - Stand 25.12.2026: Gebaut, automatisch und auf dem iPhone getestet. Die SQL-Datei ist in `health-test` ausgeführt, dort nicht noch einmal ausführen. Offen: die SQL-Datei in `health-echt` (`docs/supabase-einrichten.md`, Schritt 14), Sicherung auf dem PC neu einrichten.
   - Beachten: Neue Hinweise auf den Kurzbefehl fragen vorher `getWatch()`. Mit 1.11 ändern sich die Hinweise für Garmin.
   - Prüfen: Ohne Auswahl ist alles wie vorher. Mit Garmin nennt die App den Kurzbefehl nur noch bei einem aktiven Schlüssel. Werte und Übertragungen bleiben immer sichtbar. Der andere merkt nichts von der Auswahl.
 
