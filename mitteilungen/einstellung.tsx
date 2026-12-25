@@ -144,8 +144,8 @@ export function ReminderSetting({ publicKey, time, zone, endpoints }: { publicKe
         </List>
         {shown && (
           <Card>
-            {/* key: Kommt vom Server eine andere Uhrzeit, etwa von einem anderen Gerät, zeigt das Feld sie an. */}
-            <Field key={time} label="Uhrzeit" type="time" max={LATEST} required defaultValue={time ?? DEFAULT_TIME} error={timeError} onBlur={(event) => changeTime(event.currentTarget.value)} />
+            {/* key: Kommt vom Server eine andere Uhrzeit, etwa von einem anderen Gerät, zeigt das Feld sie an. Ist es dieselbe, bleibt schon Getipptes stehen. */}
+            <Field key={time ?? DEFAULT_TIME} label="Uhrzeit" type="time" max={LATEST} required defaultValue={time ?? DEFAULT_TIME} error={timeError} onBlur={(event) => changeTime(event.currentTarget.value)} />
             <Actions><Button pending={testing} onClick={test}>Testmitteilung schicken</Button></Actions>
           </Card>
         )}
