@@ -6,15 +6,16 @@ import { Actions, Badge, Button, ButtonLink, Card, List, Notice, Row, Section } 
 import { compareDays, shown } from "./anzeige";
 import type { Message } from "./arbeiter";
 import styles from "./import.module.css";
-import { PACKET } from "./paket";
+import { packetsOf, sizeOf } from "./paket";
 import type { Found } from "./rechnen";
 
+/** `done` zählt Pakete, `refused` Werte. */
 type State =
   | { step: "choose"; problem?: string }
   | { step: "read"; percent: number }
   | { step: "check"; found: Found; done: number; refused: number; problem?: string }
   | { step: "send"; found: Found; done: number }
-  | { step: "ready"; saved: number; refused: number };
+  | { step: "ready"; saved: number; nights: number; refused: number };
 
 const problems: Record<number, string> = {
   401: "Du bist nicht mehr angemeldet. Melde dich in einem zweiten Tab an und lade dann hier weiter.",
@@ -29,6 +30,7 @@ const colors = { sleep: "#5856d6", pulse: "#d7263d", hrv: "#a046b8", steps: "#2b
 
 const count = (number: number, one: string, many: string) => `${number.toLocaleString("de-DE")} ${number === 1 ? one : many}`;
 const date = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "UTC" });
+const sizeOfAll = (packets: ReturnType<typeof packetsOf>) => packets.reduce((sum, packet) => sum + sizeOf(packet), 0);
 const longDate = (day: string) => date.format(new Date(`${day}T00:00:00Z`));
 
 export function Import({ person }: { person: { id: string; email: string } }) {
@@ -90,14 +92,14 @@ export function Import({ person }: { person: { id: string; email: string } }) {
     const control = (sending.current = new AbortController());
     let [done, refused] = [start, refusedBefore];
     const pause = (problem?: string) => setState({ step: "check", found, done, refused, problem });
-    while (done < found.values.length) {
+    const packets = packetsOf(found);
+    while (done < packets.length) {
       setState({ step: "send", found, done });
-      const values = found.values.slice(done, done + PACKET);
       try {
         const response = await fetch("/api/import", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ person: person.id, values }),
+          body: JSON.stringify({ person: person.id, ...packets[done] }),
           signal: AbortSignal.any([control.signal, AbortSignal.timeout(40_000)]),
         });
         if (!response.ok) return pause(problems[response.status] ?? FAILED);
@@ -105,9 +107,9 @@ export function Import({ person }: { person: { id: string; email: string } }) {
       } catch {
         return pause(control.signal.aborted ? undefined : OFFLINE);
       }
-      done += values.length;
+      done += 1;
     }
-    setState({ step: "ready", saved: done - refused, refused });
+    setState({ step: "ready", saved: sizeOfAll(packets) - refused, nights: found.nights.length, refused });
   }
 
   switch (state.step) {
@@ -117,7 +119,7 @@ export function Import({ person }: { person: { id: string; email: string } }) {
           <div className={styles.drop}>
             <Badge icon="archive" color="#6e6e73" large />
             <h2>Alte Daten holen</h2>
-            <p>Die Datei bleibt auf deinem Gerät. In die App kommen nur die Tageswerte.</p>
+            <p>Die Datei bleibt auf deinem Gerät. In die App kommen nur die Tageswerte und deine Schlafphasen.</p>
             <input ref={input} className={styles.file} type="file" accept=".zip,.xml" aria-label="Export aus Apple Health" tabIndex={-1} onChange={(event) => read(event.target.files?.[0])} />
             <Button look="primary" onClick={() => input.current?.click()}>Datei wählen</Button>
             <p className={styles.mouse}>Oder zieh sie auf diese Seite.</p>
@@ -141,10 +143,11 @@ export function Import({ person }: { person: { id: string; email: string } }) {
       );
 
     case "send": {
-      const { found, done } = state;
+      const packets = packetsOf(state.found);
+      const [done, all] = [sizeOfAll(packets.slice(0, state.done)), sizeOfAll(packets)];
       return (
         <Stage ref={stage} name="Werte werden geladen">
-          <Progress title="Werte werden geladen" percent={Math.floor((done / found.values.length) * 100)} detail={`${done.toLocaleString("de-DE")} von ${count(found.values.length, "Wert", "Werten")}`} onCancel={stop} />
+          <Progress title="Werte werden geladen" percent={Math.floor((done / all) * 100)} detail={`${done.toLocaleString("de-DE")} von ${count(all, "Wert", "Werten")}`} onCancel={stop} />
         </Stage>
       );
     }
@@ -155,7 +158,7 @@ export function Import({ person }: { person: { id: string; email: string } }) {
       const load = (
         <Section title="In die App laden">
           <Card>
-            <p>Die Werte kommen in das Konto {person.email}. Hat ein Tag schon einen Wert von der Apple Watch, wird er ersetzt.</p>
+            <p>Die Werte kommen in das Konto {person.email}. Hat ein Tag schon einen Wert von der Apple Watch, wird er ersetzt. Nächte, die schon Phasen haben, bleiben, wie sie sind.</p>
             {problem && <div className={styles.gap}><Notice tone="bad">{problem}</Notice></div>}
             <Actions>
               <Button look="primary" onClick={() => send(found, done, refused)}>{done ? "Weiter laden" : "In die App laden"}</Button>
@@ -177,6 +180,7 @@ export function Import({ person }: { person: { id: string; email: string } }) {
             {shown.map(({ metric, name }) => (
               <Row key={metric} name={names[name]} badge={{ icon: icons[name], color: colors[name] }} value={found.days[metric] ? count(found.days[metric], "Tag", "Tage") : "Kein Wert"} />
             ))}
+            <Row name="Schlafphasen" badge={{ icon: "moon", color: colors.sleep }} value={found.nights.length ? count(found.nights.length, "Nacht", "Nächte") : "Kein Wert"} />
           </List>
           <Section title="Woher die Werte kommen" footnote="Vom iPhone zählen nur Schritte, während die Uhr nichts gemessen hat. Andere Apps zählen nicht, sonst wäre vieles doppelt.">
             <List>
@@ -198,7 +202,7 @@ export function Import({ person }: { person: { id: string; email: string } }) {
           <div className={styles.drop}>
             <Badge icon="check" color="#1a7a37" large />
             <h2>Alles da</h2>
-            <p>{count(state.saved, "Wert ist", "Werte sind")} in deinem Konto.</p>
+            <p>{count(state.saved, "Wert ist", "Werte sind")} in deinem Konto{state.nights > 0 && `, darunter die Phasen aus ${count(state.nights, "Nacht", "Nächten")}`}.</p>
             {state.refused > 0 && <p>{count(state.refused, "Wert war", "Werte waren")} unmöglich und {state.refused === 1 ? "fehlt" : "fehlen"}.</p>}
             <Actions>
               <ButtonLink look="primary" href="/">Zu Heute</ButtonLink>

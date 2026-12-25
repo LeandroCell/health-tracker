@@ -31,6 +31,7 @@ async function open(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "Archiv" })).toBeVisible();
   return email;
 }
+const segments = async (page: Page) => (await (await page.request.get("/konto/export")).json()).daten.sleep_segments as object[];
 const stored = async (page: Page) => (await (await page.request.get("/konto/export")).json()).daten.daily_metrics as { day: string; metric: string; value: number }[];
 
 test("ohne Anmeldung geht es zum Anmelden, und nichts lässt sich speichern", async ({ request }) => {
@@ -53,8 +54,9 @@ test("wählen, prüfen, laden: Erst der Knopf schickt etwas ab", async ({ page }
 
   await upload(page).click();
   await expect(heading(page, "Alles da")).toBeVisible();
-  await expect(page.getByText("40 Werte")).toBeVisible();
-  expect(sent).toHaveLength(1);
+  await expect(page.getByText("50 Werte sind in deinem Konto, darunter die Phasen aus 10 Nächten.")).toBeVisible();
+  expect(sent).toHaveLength(2);
+  expect(await segments(page)).toHaveLength(10);
   const values = await stored(page);
   expect(values).toHaveLength(40);
   expect(values).toContainEqual(expect.objectContaining({ day: "2024-01-04", metric: "steps", value: 8503 }));
@@ -74,8 +76,9 @@ test("Internet weg mitten im Laden: danach geht es an derselben Stelle weiter", 
   expect(await stored(page)).toHaveLength(2000);
   await resume(page).click();
   await expect(heading(page, "Alles da")).toBeVisible();
-  await expect(page.getByText("2.400 Werte")).toBeVisible();
-  expect(calls).toBe(3);
+  await expect(page.getByText("3.000 Werte")).toBeVisible();
+  expect(calls).toBe(4);
+  expect(await segments(page)).toHaveLength(600);
   expect(await stored(page)).toHaveLength(2400);
 });
 
@@ -99,6 +102,7 @@ test("Abbrechen hält an, und zweimal laden ergibt dasselbe", async ({ page }) =
     await upload(page).click();
     await expect(heading(page, "Alles da")).toBeVisible();
     expect(await stored(page)).toHaveLength(12);
+    expect(await segments(page)).toHaveLength(3);
     await page.getByRole("button", { name: "Noch eine Datei" }).click();
     await picker(page).setInputFiles(zipFile(days(3)));
   }

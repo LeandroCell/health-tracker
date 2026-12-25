@@ -84,6 +84,42 @@ describe("Schlaf", () => {
   });
 });
 
+describe("Schlafphasen", () => {
+  const sleep = (from: string, to: string, phase = "AsleepCore", origin?: Origin) => record("sleep", from, to, phase, origin);
+  const nights = async (records: string[], exported?: string) => (await read(records, exported)).nights;
+
+  it("ordnet jede Phase der Nacht zu, in der man aufwacht", async () => {
+    expect(await nights([
+      sleep(at("22:30", "2026-01-14"), at("07:00"), "InBed", phone),
+      sleep(at("01:20"), at("03:00"), "AsleepDeep"), sleep(at("23:00", "2026-01-14"), at("01:00")), sleep(at("01:00"), at("01:20"), "Awake"),
+      sleep(at("03:00"), at("04:30"), "AsleepREM"), sleep(at("18:00"), at("18:30"), "Asleep"),
+    ])).toEqual([
+      { day: "2026-01-15", segments: [
+        { start: "2026-01-14T22:00:00.000Z", end: "2026-01-15T00:00:00.000Z", phase: "core" },
+        { start: "2026-01-15T00:00:00.000Z", end: "2026-01-15T00:20:00.000Z", phase: "awake" },
+        { start: "2026-01-15T00:20:00.000Z", end: "2026-01-15T02:00:00.000Z", phase: "deep" },
+        { start: "2026-01-15T02:00:00.000Z", end: "2026-01-15T03:30:00.000Z", phase: "rem" },
+      ] },
+      { day: "2026-01-16", segments: [{ start: "2026-01-15T17:00:00.000Z", end: "2026-01-15T17:30:00.000Z", phase: "unspecified" }] },
+    ]);
+  });
+
+  it("nimmt bei gleichem Beginn die längere Phase und lässt andere Apps weg", async () => {
+    const [night, ...others] = await nights([
+      sleep(at("01:00"), at("02:00")), sleep(at("01:00"), at("03:00")), sleep(at("01:00"), at("03:00")), sleep(at("04:00"), at("04:00"), "Awake"),
+      sleep(at("01:00"), at("09:00"), "AsleepDeep", { name: "Schlaf-App", device: "none" }),
+    ]);
+    expect(night!.segments).toEqual([{ start: "2026-01-15T00:00:00.000Z", end: "2026-01-15T02:00:00.000Z", phase: "core" }]);
+    expect(others).toEqual([]);
+  });
+
+  it("lässt Nächte ohne Schlaf und den Tag des Exports weg", async () => {
+    expect((await nights([
+      sleep(at("01:00"), at("02:00")), sleep(at("01:00", "2026-01-16"), at("02:00", "2026-01-16"), "Awake"), sleep(at("01:00", "2026-01-17"), at("02:00", "2026-01-17")),
+    ], "2026-01-17 09:00:00 +0100")).map(({ day }) => day)).toEqual(["2026-01-15"]);
+  });
+});
+
 describe("Ruhepuls und HRV", () => {
   it("nimmt den Schnitt des Tages", async () => {
     const { values } = await read([
