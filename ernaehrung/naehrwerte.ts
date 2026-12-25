@@ -38,6 +38,9 @@ function amount(nutrients: unknown, key: string, unit: string) {
   const value = field(entry, "value");
   const given = field(entry, "unit");
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return null;
+  // Open Food Facts schätzt fehlende Werte aus den Zutaten, und „<0,5“ ist nur eine Grenze. Beides steht nicht als Zahl auf der Packung.
+  const modifier = field(entry, "modifier");
+  if (field(entry, "source") === "estimate" || modifier === "<" || modifier === ">") return null;
   if (given !== undefined && (typeof given !== "string" || given.toLowerCase() !== unit.toLowerCase())) return null;
   return value;
 }

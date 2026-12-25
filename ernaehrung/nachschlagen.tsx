@@ -22,17 +22,18 @@ const notices = {
 } as const;
 
 const format = (value: number, digits: number) => value.toLocaleString("de-DE", { maximumFractionDigits: digits });
-const grams = (value: number | null) => (value === null ? null : `${format(value, value < 1 ? 2 : 1)} g`);
 
 function Amount({ text }: { text: string | null }) {
   return text ?? <span className={styles.missing}>keine Angabe</span>;
 }
 
 /** Name, Marke und Nährwerte. Fehlende Werte stehen als „keine Angabe“ da, nie als 0. */
-function FoodFacts({ food }: { food: Food }) {
+function FoodFacts({ food, own }: { food: Food; own: boolean }) {
   const { nutrients: n } = food;
+  // Eigene Werte stehen so da, wie sie eingetippt wurden. Die von Open Food Facts haben oft Stellen, die nichts aussagen.
+  const grams = (value: number | null) => (value === null ? null : `${format(value, own || value < 1 ? 2 : 1)} g`);
   const rows: [string, string | null][] = [
-    ["Energie", n.kcal === null ? null : `${format(n.kcal, 0)} kcal`],
+    ["Energie", n.kcal === null ? null : `${format(n.kcal, own ? 1 : 0)} kcal`],
     ["Fett", grams(n.fat)],
     ["davon gesättigte Fettsäuren", grams(n.saturatedFat)],
     ["Kohlenhydrate", grams(n.carbohydrates)],
@@ -124,7 +125,7 @@ export function FoodLookup() {
           : state.kind === "idle"
             ? <Empty icon="fork" title="Noch kein Produkt">Scanne einen Barcode oder tipp die Nummer ein. Dann stehen hier Name, Marke und Nährwerte.</Empty>
             : state.kind === "found"
-              ? <><p role="status" className={styles.srOnly}>Gefunden: {state.food.name ?? "Produkt ohne Namen"}</p><FoodFacts food={state.food} /></>
+              ? <><p role="status" className={styles.srOnly}>Gefunden: {state.food.name ?? "Produkt ohne Namen"}</p><FoodFacts food={state.food} own={state.source === "own"} /></>
               : state.kind === "failed"
                 ? <Notice tone="bad">{state.error}</Notice>
                 : state.kind === "unknown"

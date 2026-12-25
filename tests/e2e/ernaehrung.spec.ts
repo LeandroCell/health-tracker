@@ -13,8 +13,11 @@ const HTML = "2005550004445";
 /** Die größte Schrift aus den Bedienungshilfen des iPhones macht aus 16 Punkten 51. */
 const LARGEST = "html { font-size: 51px !important; }";
 
-type Camera = { code?: string; error?: string };
-type Spy = { tracks: MediaStreamTrack[]; constraints?: MediaStreamConstraints };
+/** Mit `ask` wartet die Kamera auf die Erlaubnis, bis der Test sie über allow() gibt. */
+type Camera = { code?: string; error?: string; ask?: boolean };
+type Spy = { tracks: MediaStreamTrack[]; constraints?: MediaStreamConstraints; waiting: (() => void)[] };
+const waiting = (page: Page) => page.evaluate(() => (window as unknown as { kamera: Spy }).kamera.waiting.length);
+const allow = (page: Page, index: number) => page.evaluate((i) => (window as unknown as { kamera: Spy }).kamera.waiting[i]!(), index);
 const spy = (page: Page) => page.evaluate(() => {
   const { tracks, constraints } = (window as unknown as { kamera: Spy }).kamera;
   return { states: tracks.map(({ readyState }) => readyState), constraints };
@@ -22,7 +25,7 @@ const spy = (page: Page) => page.evaluate(() => {
 
 /** Ersetzt die Kamera durch ein Bild mit gezeichnetem EAN-13. Ohne `code` bleibt das Bild leer, mit `error` lehnt sie ab. */
 async function fakeCamera(page: Page, camera: Camera) {
-  await page.addInitScript(({ code, error }: Camera) => {
+  await page.addInitScript(({ code, error, ask }: Camera) => {
     const L = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"];
     const R = L.map((pattern) => pattern.replace(/./g, (bit) => (bit === "0" ? "1" : "0")));
     const G = R.map((pattern) => [...pattern].reverse().join(""));
@@ -34,11 +37,12 @@ async function fakeCamera(page: Page, camera: Camera) {
       for (let i = 7; i < 13; i++) bits += R[digits[i]!];
       return `${bits}101`;
     };
-    const kamera: Spy = { tracks: [] };
+    const kamera: Spy = { tracks: [], waiting: [] };
     (window as unknown as { kamera: Spy }).kamera = kamera;
     const getUserMedia = async (constraints?: MediaStreamConstraints) => {
       kamera.constraints = constraints;
       if (error) throw new DOMException("Nachgebildet", error);
+      if (ask) await new Promise<void>((resolve) => kamera.waiting.push(resolve));
       const canvas = document.createElement("canvas");
       canvas.width = 640;
       canvas.height = 480;
@@ -209,6 +213,36 @@ test("Abbrechen schaltet die Kamera aus", async ({ page, browserName }) => {
   await expect(scan(page)).toBeFocused();
 });
 
+test("kommt die Erlaubnis erst nach dem Abbrechen, geht die Kamera sofort wieder aus", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", NO_STREAM);
+  await fakeCamera(page, { ask: true });
+  await open(page);
+  await scan(page).click();
+  await expect.poll(() => waiting(page)).toBe(1);
+  await page.getByRole("button", { name: "Abbrechen" }).click();
+  await scan(page).click();
+  await expect.poll(() => waiting(page)).toBe(2);
+  // Die zweite Erlaubnis kommt zuerst. Die verspätete erste darf ihr das Bild nicht wegnehmen.
+  await allow(page, 1);
+  await expect.poll(async () => (await spy(page)).states).toEqual(["live"]);
+  await expect.poll(() => video(page).evaluate((element: HTMLVideoElement) => element.srcObject !== null)).toBe(true);
+  await allow(page, 0);
+  await expect.poll(async () => (await spy(page)).states).toEqual(["live", "ended"]);
+  expect(await video(page).evaluate((element: HTMLVideoElement) => element.srcObject !== null)).toBe(true);
+});
+
+test("nach einem Ladefehler klappt der nächste Versuch ohne neues Laden der Seite", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", NO_STREAM);
+  await fakeCamera(page, { code: FULL });
+  await open(page);
+  await page.route("**/zxing/zxing_reader.wasm", (route) => route.abort());
+  await scan(page).click();
+  await expect(main(page).getByRole("alert")).toContainText("Scannen klappt gerade nicht");
+  await page.unroute("**/zxing/zxing_reader.wasm");
+  await scan(page).click();
+  await expect(results(page).getByRole("heading", { level: 3, name: "Haferkekse" })).toBeVisible({ timeout: 15_000 });
+});
+
 test("beim Verlassen der Seite geht die Kamera aus", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", NO_STREAM);
   await fakeCamera(page, {});
@@ -296,7 +330,7 @@ test("unbekannte Nummer selbst anlegen, danach findet der Scan das eigene Produk
   await search(page, UNKNOWN);
   await expect(results(page).getByRole("heading", { level: 3, name: "Dinkelbrot" })).toBeVisible();
   await expect(results(page).getByText(`Nummer ${UNKNOWN}, Angaben je 100 g`)).toBeVisible();
-  for (const [name, text] of [["Energie", "245 kcal"], ["Kohlenhydrate", "45,5 g"], ["davon Zucker", "2,3 g"], ["Fett", "keine Angabe"], ["Salz", "keine Angabe"]]) {
+  for (const [name, text] of [["Energie", "245 kcal"], ["Kohlenhydrate", "45,5 g"], ["davon Zucker", "2,25 g"], ["Fett", "keine Angabe"], ["Salz", "keine Angabe"]]) {
     await expect(value(page, name!), name).toContainText(text!);
   }
   await expect(results(page)).toContainText("Von dir angelegt.");

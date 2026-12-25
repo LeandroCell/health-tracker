@@ -33,6 +33,7 @@ vi.mock("../../konto/sitzung", () => ({
     auth: { persistSession: false },
     global: {
       fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+        addresses.push(String(input));
         if (state.broken) return Response.json({ code: "PGRST000", message: "nicht erreichbar" }, { status: 503 });
         const body = init?.body ? JSON.parse(String(init.body)) : {};
         const { status, data } = await restAs(state.db, { sub: state.person, role: "authenticated", aal: "aal1" }, init?.method ?? "GET", new URL(String(input)), body);
@@ -45,6 +46,8 @@ vi.mock("../../konto/sitzung", () => ({
 const draft = (change: Partial<FoodDraft> = {}): FoodDraft => ({ ...emptyDraft(ID), name: "Hafermüsli", code: CODE, kcal: "372,5", sugars: "12", carbohydrates: "58", ...change });
 const rows = async () => (await state.db.query<Record<string, unknown>>("select id, person_id, code, name, kcal, sugars from public.foods order by person_id, name")).rows;
 const logged: unknown[][] = [];
+/** Adressen aller Abfragen an die Datenbank. Supabase führt sie in seinen Protokollen. */
+const addresses: string[] = [];
 
 beforeAll(async () => {
   state.db = await createDatabase();
@@ -55,6 +58,7 @@ beforeEach(async () => {
   state.person = PERSON_A;
   state.broken = false;
   logged.length = 0;
+  addresses.length = 0;
   vi.spyOn(console, "error").mockImplementation((...args) => void logged.push(args));
   // Open Food Facts kennt in diesen Tests nichts. Echte Abfragen gibt es nie.
   vi.stubGlobal("fetch", async () => new Response("{}", { status: 404 }));
@@ -64,6 +68,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   // Die Nummer verrät, was jemand isst. Sie steht in keinem Protokoll.
   expect(JSON.stringify(logged)).not.toContain(CODE);
+  expect(addresses.filter((address) => address.includes(CODE) || address.includes(UNKNOWN))).toEqual([]);
 });
 
 test("anlegen, danach findet der Scan das eigene Produkt", async () => {
