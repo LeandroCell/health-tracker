@@ -30,7 +30,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 beforeEach(async () => {
-  await db.exec("reset role; truncate ingest_keys, sync_runs, daily_metrics");
+  await db.exec("reset role; truncate ingest_keys, sync_runs, daily_metrics, sleep_segments");
   await db.query("insert into ingest_keys (key_hash, person_id) values ($1, $2), ($3, $4)", [hash(KEY_A), PERSON_A, hash(KEY_B), PERSON_B]);
   vi.stubEnv("SUPABASE_URL", "https://test.supabase.co");
   vi.stubEnv("SUPABASE_SECRET_KEY", "test-secret");
@@ -65,6 +65,14 @@ async function expectError(response: Response, status: number, code: string) {
 const metrics = async () => (await db.query("select person_id, day::text, metric, source, value, time_zone from daily_metrics order by person_id, day, metric")).rows;
 const count = async (table: string) => (await db.query<{ n: number }>(`select count(*)::int as n from ${table}`)).rows[0]!.n;
 const daily = (...dailyMetrics: object[]) => ({ ...fixture("ingest-request"), dailyMetrics });
+
+type Phase = [start: string, end: string, phase: string];
+/** Eine Übertragung nur mit Schlafphasen. */
+const night = (...phases: Phase[]) => ({ ...daily(), sleepSegments: phases.map(([start, end, phase]) => ({ start, end, phase })) });
+const phases = async (person = PERSON_A) =>
+  (await db.query<{ row: string }>(
+    `select to_char(start_at at time zone 'UTC', 'DD HH24:MI') || '-' || to_char(end_at at time zone 'UTC', 'HH24:MI') || ' ' || phase as row
+     from sleep_segments where person_id = $1 order by start_at, phase`, [person])).rows.map(({ row }) => row);
 
 test("speichert gültige Werte beim Besitzer des Schlüssels", async () => {
   const response = await send(fixture("ingest-request"));
@@ -128,7 +136,12 @@ test.each([
   ["Jahr 0 kennt die Datenbank nicht", daily({ day: "0000-01-01", metric: "steps", value: 50 })],
   ["Zahl als Text", daily({ day: "2026-01-15", metric: "steps", value: "50" })],
   ["leerer Wert", daily({ day: "2026-01-15", metric: "steps", value: null })],
-  ["Schlafphasen vor Aufgabe 1.5", fixture("ingest-request-sleep")],
+  ["unbekannte Phase", night(["2026-01-14T22:00:00Z", "2026-01-15T05:00:00Z", "nap"])],
+  ["Phase nicht in UTC", night(["2026-01-14T22:00:00+01:00", "2026-01-15T05:00:00Z", "core"])],
+  ["Phase im Jahr 0", night(["0000-01-01T22:00:00Z", "2026-01-15T05:00:00Z", "core"])],
+  ["Phase im Jahr 500", night(["0500-01-01T22:00:00Z", "0500-01-02T05:00:00Z", "core"])],
+  ["Phase endet im Jahr 0", night(["2026-01-14T22:00:00Z", "0000-01-01T05:00:00Z", "core"])],
+  ["Phase mit Schaltsekunde", night(["2026-01-14T22:00:00Z", "2026-01-14T23:59:60Z", "core"])],
   ["nur null", null],
 ])("lehnt falsche Form ganz ab: %s", async (_, body) => {
   await expectError(await send(body), 422, "VALIDATION_ERROR");
@@ -256,6 +269,103 @@ test.each(["anon", "authenticated"])("Rolle %s kommt nicht an die Funktionen des
   await db.exec(`set role ${role}`);
   await expect(db.query("select ingest_person($1)", [hash(KEY_A)])).rejects.toThrow("permission denied for function");
   await expect(db.query("select save_ingest($1, 'Europe/Berlin', '[]', 0)", [hash(KEY_A)])).rejects.toThrow("permission denied for function");
+});
+
+describe("Schlafphasen", () => {
+  const CORE: Phase = ["2026-01-14T22:00:00Z", "2026-01-15T00:00:00Z", "core"];
+  const DEEP: Phase = ["2026-01-15T00:00:00Z", "2026-01-15T05:00:00Z", "deep"];
+  const SAVED = ["14 22:00-00:00 core", "15 00:00-05:00 deep"];
+  const minutes = async () => (await metrics()).map((row) => row as { day: string; metric: string; value: number }).filter(({ metric }) => metric === "sleep_minutes").map(({ day, value }) => [day, value]);
+  const answer = async (body: object, key = KEY_A) => {
+    const response = await send(body, key);
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(matches("IngestResponse", result)).toBe(true);
+    return result;
+  };
+
+  test("speichert das Beispiel aus dem Vertrag und zählt Werte und Phasen", async () => {
+    const example = fixture("ingest-request-sleep");
+    const body = await answer(example);
+    expect(body).toMatchObject({ acceptedCount: example.dailyMetrics.length + example.sleepSegments.length, rejected: [] });
+    expect(await phases()).toHaveLength(example.sleepSegments.length);
+  });
+
+  test("zweimal senden ergibt dasselbe, auch gleichzeitig, und eine Korrektur ersetzt die Nacht", async () => {
+    await answer(night(CORE, DEEP));
+    await Promise.all([answer(night(CORE, DEEP)), answer(night(CORE, DEEP))]);
+    expect(await phases()).toEqual(SAVED);
+    expect(await minutes()).toEqual([["2026-01-15", 420]]);
+    await answer(night(DEEP));
+    expect(await phases()).toEqual([SAVED[1]]);
+    expect(await minutes()).toEqual([["2026-01-15", 300]]);
+  });
+
+  test("ohne Phasen, leer oder nur wach ändert nichts", async () => {
+    await answer(night(CORE, DEEP));
+    await answer(daily());
+    await answer(night());
+    await answer(night(["2026-01-14T23:00:00Z", "2026-01-15T00:00:00Z", "awake"]));
+    expect(await phases()).toEqual(SAVED);
+    expect(await minutes()).toEqual([["2026-01-15", 420]]);
+  });
+
+  test.each([
+    ["Ende vor Beginn", ["2026-01-15T03:00:00Z", "2026-01-15T02:00:00Z", "rem"], "END_BEFORE_START"],
+    ["Ende gleich Beginn", ["2026-01-15T03:00:00Z", "2026-01-15T03:00:00Z", "rem"], "END_BEFORE_START"],
+    ["länger als ein Tag", ["2026-01-14T23:00:00Z", "2026-01-15T23:00:01Z", "awake"], "OUT_OF_RANGE"],
+    ["in der Zukunft", ["2026-01-15T03:00:00Z", "2026-01-15T09:00:00Z", "rem"], "FUTURE_DATE"],
+  ] as [string, Phase, string][])("eine unmögliche Phase lehnt ihre ganze Nacht ab, die alte bleibt: %s", async (_, wrong, code) => {
+    vi.setSystemTime(new Date(code === "FUTURE_DATE" ? "2026-01-15T08:00:00Z" : "2026-01-17T08:00:00Z"));
+    await answer(night(CORE, DEEP));
+    const before: Phase = ["2026-01-13T22:00:00Z", "2026-01-14T05:00:00Z", "core"];
+    const body = await answer(night(before, DEEP, wrong));
+    expect(body).toMatchObject({ acceptedCount: 1, rejected: [{ list: "sleepSegments", index: 1, code: "NIGHT_INCOMPLETE" }, { list: "sleepSegments", index: 2, code }] });
+    expect(await phases()).toEqual(["13 22:00-05:00 core", ...SAVED]);
+    expect(await minutes()).toEqual([["2026-01-14", 420], ["2026-01-15", 420]]);
+    expect((await db.query("select accepted_count, rejected_count from sync_runs order by rejected_count desc limit 1")).rows).toEqual([{ accepted_count: 1, rejected_count: 2 }]);
+  });
+
+  test("die Uhr des iPhones darf wenige Minuten vorgehen", async () => {
+    vi.setSystemTime(new Date("2026-01-15T04:56:00Z"));
+    expect((await answer(night(CORE, DEEP))).rejected).toEqual([]);
+    vi.setSystemTime(new Date("2026-01-15T04:54:00Z"));
+    expect((await answer(night(CORE, DEEP))).acceptedCount).toBe(0);
+  });
+
+  // Welche Nacht verworfen wird, muss dieselbe sein, die auch die Datenbank ersetzen würde.
+  test.each([
+    ["Winter", "Europe/Berlin", "2026-01-15T17:00:00Z"],
+    ["Sommerzeit beginnt", "Europe/Berlin", "2026-03-29T16:00:00Z"],
+    ["Sommerzeit endet", "Europe/Berlin", "2026-10-25T17:00:00Z"],
+    ["Umstellung um Mitternacht", "Africa/Cairo", "2026-10-29T15:00:00Z"],
+    ["auf Reisen", "America/New_York", "2026-01-15T23:00:00Z"],
+  ])("die Nacht wechselt um 18 Uhr am Ort: %s", async (_, timeZone, evening) => {
+    const at = (minutes: number) => new Date(Date.parse(evening) + minutes * 60_000).toISOString();
+    vi.setSystemTime(new Date(at(3 * 24 * 60)));
+    const wrong: Phase = [at(120), at(60), "rem"];
+    const last: Phase = [at(-1), at(0), "core"];
+    const first: Phase = [at(0), at(1), "core"];
+    const { rejected } = await answer({ ...night(last, first, wrong), timeZone });
+    expect(rejected.map(({ index }: { index: number }) => index)).toEqual([1, 2]);
+    await answer({ ...night(first), timeZone });
+    expect(await count("sleep_segments")).toBe(2);
+  });
+
+  test("die Nacht des anderen Kontos bleibt unberührt", async () => {
+    await answer(night(CORE, DEEP), KEY_B);
+    await answer(night(DEEP));
+    expect(await phases(PERSON_B)).toEqual(SAVED);
+    expect(await phases()).toEqual([SAVED[1]]);
+  });
+
+  test("5000 Phasen passen in eine Übertragung, eine mehr nicht", async () => {
+    const start = Date.parse("2025-12-20T00:00:00Z");
+    const at = (minute: number) => new Date(start + minute * 60_000).toISOString();
+    const many = (amount: number) => night(...Array.from({ length: amount }, (_, index): Phase => [at(index * 5), at(index * 5 + 1), index % 2 ? "awake" : "core"]));
+    expect((await answer(many(5000))).acceptedCount).toBe(5000);
+    await expectError(await send(many(5001)), 422, "VALIDATION_ERROR");
+  });
 });
 
 describe("Bremse", () => {

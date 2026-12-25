@@ -1,4 +1,4 @@
-import { parseIngest, splitMetrics } from "../../../empfang/pruefen";
+import { parseIngest, splitMetrics, splitSegments } from "../../../empfang/pruefen";
 import { isTooFast, saveIngest } from "../../../empfang/speichern";
 import { broken, checkKey, fail, reply, unauthorized } from "../../../empfang/zugang";
 
@@ -29,10 +29,13 @@ async function ingest(request: Request) {
 
   const parsed = parseIngest(body);
   if ("error" in parsed) return fail(422, "VALIDATION_ERROR", parsed.error);
-  const { accepted, rejected } = splitMetrics(parsed.data, new Date());
-  const syncRunId = await saveIngest(keyHash, parsed.data.timeZone, accepted, rejected.length);
+  const now = new Date();
+  const metrics = splitMetrics(parsed.data, now);
+  const segments = splitSegments(parsed.data, now);
+  const rejected = [...metrics.rejected, ...segments.rejected];
+  const syncRunId = await saveIngest(keyHash, parsed.data.timeZone, metrics.accepted, segments.accepted, rejected.length);
   if (!syncRunId) return unauthorized();
-  return reply(200, { syncRunId, acceptedCount: accepted.length, rejected });
+  return reply(200, { syncRunId, acceptedCount: metrics.accepted.length + segments.accepted.length, rejected });
 }
 
 /** Liest höchstens MAX_BYTES. Die Größenangabe im Kopf der Anfrage kann fehlen oder falsch sein. */

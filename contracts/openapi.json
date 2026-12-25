@@ -120,7 +120,7 @@
         "properties": {
           "list": { "enum": ["dailyMetrics", "sleepSegments"] },
           "index": { "type": "integer", "minimum": 0, "description": "Position in der gesendeten Liste, ab 0." },
-          "code": { "enum": ["OUT_OF_RANGE", "FUTURE_DATE", "END_BEFORE_START"] }
+          "code": { "enum": ["OUT_OF_RANGE", "FUTURE_DATE", "END_BEFORE_START", "NIGHT_INCOMPLETE"] }
         }
       },
       "Error": {

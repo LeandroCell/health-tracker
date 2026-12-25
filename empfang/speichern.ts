@@ -1,7 +1,7 @@
 // Bricht den Build ab, falls diese Datei je in den Browser gelangen würde.
 import "server-only";
 import type { SavedRow } from "./faellig";
-import type { DailyMetric } from "./pruefen";
+import type { DailyMetric, SleepSegment } from "./pruefen";
 
 /** Fehler mit selbst geschriebenem Text. Nur solche Texte dürfen ins Protokoll. */
 export class StorageError extends Error {}
@@ -12,8 +12,8 @@ export function findPerson(keyHash: string) {
 }
 
 /** Kennung der Übertragung, oder null, wenn der Schlüssel inzwischen gesperrt ist. */
-export function saveIngest(keyHash: string, timeZone: string, metrics: DailyMetric[], rejectedCount: number) {
-  return callDatabase("save_ingest", { p_key_hash: keyHash, p_time_zone: timeZone, p_metrics: metrics, p_rejected_count: rejectedCount });
+export function saveIngest(keyHash: string, timeZone: string, metrics: DailyMetric[], segments: SleepSegment[], rejectedCount: number) {
+  return callDatabase("save_ingest", { p_key_hash: keyHash, p_time_zone: timeZone, p_metrics: metrics, p_sleep_segments: segments, p_rejected_count: rejectedCount });
 }
 
 const LIMIT = 60;

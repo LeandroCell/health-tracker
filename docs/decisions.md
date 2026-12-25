@@ -38,6 +38,7 @@
 | Mond für den Schlaf | Der Mond ist voll, wenn eine Nacht so lang war wie der eigene Schnitt der 30 Nächte davor. Vor 14 Nächten zählt die längste. Alles steht auch als Text da, ohne Grafikkarte erscheint ein einfacher Mond. Er steht still, sobald er seine Phase erreicht hat. | Vorschlag von Justin, 25.12.2026 |
 | Schlafkonto | Sieben Nächte gegen den eigenen Schnitt der 30 Nächte davor, kein allgemeiner Richtwert. Eine fehlende Nacht zählt nicht als Minus. | Vorschlag von Justin, 25.12.2026 |
 | Gesendete Nacht ersetzt die alte | Apple berichtigt Schlafphasen nachträglich. Würden wir nur ergänzen, blieben falsche Phasen stehen. Dafür darf der Server Zeilen in `sleep_segments` löschen, sonst nirgends | entschieden von beiden, 25.12.2026 |
+| Unmögliche Phase lehnt die ganze Nacht ab | Der Rest würde sonst die gespeicherte Nacht ersetzen, und Schlaf ginge verloren. So bleibt die alte Nacht stehen, bis eine vollständige ankommt | Vorschlag von Justin, 25.12.2026, Leandro prüft |
 | Garmin-Daten | Genutzt wird, was die Schnittstelle liefert. Der Rest gilt für Garmin als nicht verfügbar | entschieden, 22.12.2026 |
 | Quelle `manual` | Weight Tracker und eigene Trainings kommen von keiner Uhr | entschieden von Leandro, Justin bestätigt in 1.1 |
 | Quelle gehört zur Eindeutigkeit von `daily_metrics` | **Erweitert den Vorschlag.** Sonst überschreibt ein Wert den anderen, je nachdem, welcher später ankommt. Angezeigt wird von Hand vor Uhr. Wird der Handwert gelöscht, gilt wieder der Uhrwert | entschieden von Leandro, Justin bestätigt in 1.1 |
