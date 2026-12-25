@@ -13,8 +13,12 @@ import { localTime } from "./zeit";
 
 const OFFLINE = "Keine Verbindung. Deine Eingaben stehen noch hier, versuch es gleich noch einmal. Hilft das nicht, lade die Seite neu.";
 
-/** Richtwerte der EU-Behörde für Lebensmittelsicherheit (EFSA, 2015) für übliche Portionen. */
-const drinks = [["Kaffee", 90], ["Espresso", 80], ["Schwarztee", 50], ["Cola", 40], ["Energydrink", 80]] as const;
+/** Richtwerte der EU-Behörde für Lebensmittelsicherheit (EFSA, 2015) für übliche Portionen. Marken nach Packungsangabe, siehe docs/decisions.md. */
+const drinks = [
+  ["Kaffee", 90], ["Espresso", 80], ["Schwarztee", 50], ["Cola", 40], ["Energydrink", 80],
+  ["LevlUp 8 g", 200], ["Monster 0,5 l", 160], ["Red Bull 0,25 l", 80],
+  ["Kong Strong 0,33 l", 106], ["Kong Strong 0,5 l", 160], ["Effect 0,33 l", 106],
+] as const;
 
 type State = { error?: string; saved?: boolean };
 type Form = Omit<Draft, "before" | "timeZone">;

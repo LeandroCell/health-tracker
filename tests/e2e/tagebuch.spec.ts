@@ -25,6 +25,17 @@ async function addField(page: Page, name: string, type: string) {
   await expect(page.getByText(`„${name}“ ist angelegt.`)).toBeVisible();
 }
 
+test("Marken rechnen ihr Koffein dazu", async ({ page }) => {
+  await openDiary(page);
+  const drinks = page.getByRole("group", { name: "Koffein dazurechnen, ungefähre Werte" });
+  let sum = 0;
+  for (const [name, amount] of [["LevlUp 8 g", 200], ["Monster 0,5 l", 160], ["Red Bull 0,25 l", 80], ["Kong Strong 0,33 l", 106], ["Kong Strong 0,5 l", 160], ["Effect 0,33 l", 106]] as const) {
+    await drinks.getByRole("button", { name: `${name} +${amount}`, exact: true }).click();
+    sum += amount;
+    await expect(page.getByLabel("Koffein in mg")).toHaveValue(String(sum));
+  }
+});
+
 test("Eintrag anlegen, ändern und löschen", async ({ page }) => {
   await openDiary(page);
   await expect(page.getByText("Noch kein Eintrag.")).toBeVisible();
