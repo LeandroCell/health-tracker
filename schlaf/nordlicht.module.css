@@ -203,11 +203,15 @@
   content: "";
 }
 
-.skyFoot [data-phase="rem"]::before {
+.skyFoot [data-phase="r"]::before {
   background: #6a71e8;
 }
 
-.skyFoot [data-phase="deep"]::before {
+.skyFoot [data-phase="u"]::before {
+  background: #8fa3c4;
+}
+
+.skyFoot [data-phase="d"]::before {
   background: #f3d6ff;
 }
 

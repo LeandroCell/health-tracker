@@ -54,7 +54,7 @@ test("wählen, prüfen, laden: Erst der Knopf schickt etwas ab", async ({ page }
 
   await upload(page).click();
   await expect(heading(page, "Alles da")).toBeVisible();
-  await expect(page.getByText("50 Werte sind in deinem Konto, darunter die Phasen aus 10 Nächten.")).toBeVisible();
+  await expect(page.getByText("50 Werte sind in deinem Konto, darunter 10 Nächte.")).toBeVisible();
   expect(sent).toHaveLength(2);
   expect(await segments(page)).toHaveLength(10);
   const values = await stored(page);
@@ -62,7 +62,7 @@ test("wählen, prüfen, laden: Erst der Knopf schickt etwas ab", async ({ page }
   expect(values).toContainEqual(expect.objectContaining({ day: "2024-01-04", metric: "steps", value: 8503 }));
   await expect(page.getByRole("link", { name: "Zu Heute" })).toBeVisible();
   await page.getByRole("link", { name: "Nächte ansehen" }).click();
-  await expect(page.getByRole("region", { name: "Nächte mit Phasen" })).toContainText("10 Nächte mit Phasen");
+  await expect(page.getByRole("region", { name: "Nächte im Überblick" })).toContainText("10 Nächte");
 });
 
 test("Internet weg mitten im Laden: danach geht es an derselben Stelle weiter", async ({ page }) => {
@@ -104,6 +104,7 @@ test("Abbrechen hält an, und zweimal laden ergibt dasselbe", async ({ page }) =
     await expect(heading(page, "Alles da")).toBeVisible();
     expect(await stored(page)).toHaveLength(12);
     expect(await segments(page)).toHaveLength(3);
+    await expect(page.getByText("3 Nächte waren schon da und bleiben unverändert.")).toHaveCount(round);
     await page.getByRole("button", { name: "Noch eine Datei" }).click();
     await picker(page).setInputFiles(zipFile(days(3)));
   }

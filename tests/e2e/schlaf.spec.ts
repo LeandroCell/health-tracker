@@ -245,12 +245,12 @@ for (const [state, values, segments] of [["mit Phasen", month, 14], ["mit Schnit
   }
 }
 
-const aurora = (page: Page) => page.getByRole("region", { name: "Nächte mit Phasen" });
+const aurora = (page: Page) => page.getByRole("region", { name: "Nächte im Überblick" });
 const old = "?ansicht=jahr&tag=2024-12-31";
 
 test("Nordlicht: ein altes Jahr ansehen, eine Nacht wählen und öffnen", async ({ page, request, isMobile }) => {
   await open(page, request, nights(same(10), "2024-12-31"), old, phases(10, "2024-12-31"));
-  await expect(aurora(page)).toContainText("10 Nächte mit Phasen");
+  await expect(aurora(page)).toContainText("10 Nächte");
   await expect(aurora(page)).toContainText("Meist von 23:00 bis 6:20 Uhr");
 
   const sky = page.getByTestId("nordlicht");
@@ -288,9 +288,10 @@ test("Nordlicht: noch einmal tippen oder Escape hebt die Auswahl auf", async ({ 
     await page.mouse.move(0, 0);
     await expect(link).toHaveCount(shown);
   }
+  // Die erste Taste wählt die neueste Nacht, auch „nach rechts“.
   await aurora(page).getByRole("slider").focus();
-  await page.keyboard.press("ArrowLeft");
-  await expect(link).toHaveCount(1);
+  await page.keyboard.press("ArrowRight");
+  await expect(link).toHaveAttribute("href", /2024-12-29$/);
   await page.keyboard.press("Escape");
   await expect(link).toHaveCount(0);
 });
@@ -305,7 +306,7 @@ test("Nordlicht: ein volles Jahr kommt ganz an, auch über 6000 Phasen", async (
   const key = await createKey(page);
   for (const part of [long.slice(0, 3600), long.slice(3600)]) await sendNights(request, key, nights(same(1), "2024-12-31"), part);
   await page.goto(`/trends/schlaf${old}`);
-  await expect(aurora(page)).toContainText("300 Nächte mit Phasen");
+  await expect(aurora(page)).toContainText("300 Nächte");
 });
 
 test("Nordlicht: fehlt ohne Phasen und in einem leeren Zeitraum", async ({ page, request }) => {
@@ -324,4 +325,16 @@ test("Nordlicht: gut lesbar, mit größter Schrift und bei ruhigem Bild", async 
   await page.keyboard.press("ArrowLeft");
   await expect(aurora(page).getByRole("link")).toBeVisible();
   await expectReadable(page, 10);
+});
+
+test("Nordlicht: bleibt beim Zurückkehren stehen, und Nächte ohne Phase heißen „Schlaf“", async ({ page, request }) => {
+  const plain = phases(3, "2024-12-29").filter(({ phase }) => phase === "core").map((segment) => ({ ...segment, phase: "unspecified" }));
+  await open(page, request, nights(same(3), "2024-12-29"), "?ansicht=woche&tag=2024-12-29", plain);
+  await expect(aurora(page).getByRole("listitem")).toHaveText(["Schlaf"]);
+  const canvas = aurora(page).locator("canvas").first();
+  await canvas.evaluate((element) => { element.dataset.same = ""; });
+  const refreshed = page.waitForResponse((response) => response.url().includes("/trends/schlaf") && response.request().method() === "GET");
+  await page.evaluate(() => { window.dispatchEvent(new Event("focus")); document.dispatchEvent(new Event("visibilitychange")); });
+  await (await refreshed).finished();
+  await expect(canvas).toHaveAttribute("data-same", "");
 });

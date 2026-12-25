@@ -19,7 +19,7 @@ const PAGES = 5;
 
 /**
  * Ergänzt fehlende Nächte. Hat eine schon Phasen, bleibt sie, wie sie ist: Das iPhone hat sie geschickt, oder ein früherer Import.
- * Alles steht in einer Anweisung. Bricht sie ab, fehlt das ganze Paket und nie ein Teil einer Nacht.
+ * Zurück kommt, wie viele Nächte das betrifft. Alles steht in einer Anweisung. Bricht sie ab, fehlt das ganze Paket und nie ein Teil einer Nacht.
  */
 export async function saveNights(personId: string, segments: SleepSegment[]) {
   const starts = segments.map(({ start }) => start).sort();
@@ -29,16 +29,17 @@ export async function saveNights(personId: string, segments: SleepSegment[]) {
     ["select", "start_at"], ["person_id", `eq.${personId}`], ["start_at", `gte.${edge(starts[0]!, -1)}`], ["start_at", `lte.${edge(starts.at(-1)!, 1)}`], ["order", "start_at"], ["limit", String(PAGE)],
   ]);
   const rows: { start_at: string }[] = [];
+  let from: number;
   do {
-    const from = rows.length;
+    from = rows.length;
     rows.push(...(await Promise.all(Array.from({ length: PAGES }, (_, index) => request(`sleep_segments?${query}&offset=${from + index * PAGE}`)))).flat());
-  } while (rows.length && rows.length % (PAGE * PAGES) === 0);
+  } while (rows.length - from === PAGE * PAGES);
   const saved = new Set(nightsOf(rows.map(({ start_at }) => ({ start: start_at })), TIME_ZONE));
   const nights = nightsOf(segments, TIME_ZONE);
   const missing = segments.filter((_, index) => !saved.has(nights[index]!));
-  if (!missing.length) return;
-  await request("sleep_segments?on_conflict=person_id,start_at,phase", "resolution=ignore-duplicates,return=minimal",
+  if (missing.length) await request("sleep_segments?on_conflict=person_id,start_at,phase", "resolution=ignore-duplicates,return=minimal",
     missing.map(({ start, end, phase }) => ({ person_id: personId, start_at: start, end_at: end, phase, source: "apple", time_zone: TIME_ZONE })));
+  return new Set(nights.filter((night) => saved.has(night))).size;
 }
 
 /** Mit `rows` wird geschrieben, ohne wird gelesen. */

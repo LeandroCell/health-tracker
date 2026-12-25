@@ -17,7 +17,7 @@ describe("lightOf", () => {
 
   it("setzt jede Nacht an ihren Tag und ihre Uhrzeit", () => {
     const { rays, slots, height, hours, ticks, ...texts } = light(rows, "woche")!;
-    expect(texts).toEqual({ title: "2 Nächte mit Phasen", text: "Meist von 0:30 bis 7:10 Uhr" });
+    expect(texts).toEqual({ title: "2 Nächte", text: "Meist von 0:30 bis 7:10 Uhr" });
     expect([slots, height]).toEqual([7, 9 * 60]);
     expect(rays.map(({ day, slot, from, code }) => [day, slot, from, code])).toEqual([
       ["2026-01-13", 1, 0, "c120d60a5-15r220"], ["2026-01-15", 3, 90, "u400"],
@@ -30,13 +30,14 @@ describe("lightOf", () => {
 
   it("zeigt ein ganzes Jahr mit Monaten und Schalttag", () => {
     const year = light(night("2028-12-30T22:00:00Z", ["core", 0, 60]), "jahr", "2028-02-29")!;
-    expect([year.slots, year.rays[0]!.slot, year.title, year.text]).toEqual([366, 365, "1 Nacht mit Phasen", "Von 23:00 bis 0:00 Uhr"]);
+    expect([year.slots, year.rays[0]!.slot, year.title, year.text]).toEqual([366, 365, "1 Nacht", "Von 23:00 bis 0:00 Uhr"]);
     expect(year.ticks).toHaveLength(12);
   });
 
   it("lässt eine einzelne Ausnahme das Bild nicht zusammendrücken", () => {
     const usual = Array.from({ length: 60 }, (_, index) => night(new Date(Date.UTC(2026, 0, 2 + index, 22)).toISOString(), ["core", 0, 420])).flat();
     expect(light([...usual, ...night("2026-05-01T06:00:00Z", ["core", 0, 420])], "jahr")!.height).toBe(7 * 60);
+    expect(light([...usual.slice(0, 10), ...night("2026-01-20T12:00:00Z", ["core", 0, 420])], "monat")!.height).toBe(7 * 60);
   });
 
   it("fehlt ohne Phasen, außerhalb des Zeitraums und für einen einzelnen Tag", () => {

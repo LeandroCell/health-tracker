@@ -34,8 +34,8 @@ export async function POST(request: Request) {
       const parsed = parseIngest({ schemaVersion: 1, source: "apple", timeZone: TIME_ZONE, dailyMetrics: [], sleepSegments: segments });
       if ("error" in parsed || !parsed.data.sleepSegments!.length) return reply(422, { error: "Falsche Form." });
       const { accepted, rejected } = splitSegments(parsed.data, new Date());
-      if (accepted.length) await saveNights(personId, accepted);
-      return reply(200, { saved: accepted.length, refused: rejected.length });
+      const kept = accepted.length ? await saveNights(personId, accepted) : 0;
+      return reply(200, { saved: accepted.length, refused: rejected.length, kept });
     }
     if (!Array.isArray(values) || !values.length || values.length > PACKET) return reply(422, { error: "Falsche Form." });
     const accepted: DailyMetric[] = [];

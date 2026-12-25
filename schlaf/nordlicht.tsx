@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { prepare } from "../ui/grafik";
 import styles from "./nordlicht.module.css";
 import { type Light, type Ray, piecesOf } from "./strahlen";
 
 /** Farbe und Leuchtkraft je Phase, dieselben Farben wie im Meer unter dem Mond. Wach und ohne Messung bleibt es dunkel. */
-const shine: Record<string, [color: string, strength: number]> = { d: ["#f3d6ff", 1], c: ["#a596ff", 0.74], u: ["#a596ff", 0.74], r: ["#4f58e0", 0.82] };
+const shine: Record<string, [color: string, strength: number]> = { d: ["#f3d6ff", 1], c: ["#a596ff", 0.74], u: ["#8fa3c4", 0.7], r: ["#4f58e0", 0.82] };
+const names = [["r", "REM"], ["c", "Kern"], ["d", "Tief"], ["u", "Schlaf"]] as const;
 const ROWS = 256;
 /** Was zum Zeichnen nötig ist, ohne Texte. */
 export type Curtain = Pick<Light, "slots" | "height"> & { rays: Pick<Ray, "slot" | "from" | "code">[] };
@@ -86,8 +87,16 @@ function sketch(canvas: HTMLCanvasElement, { rays, slots, height }: Curtain) {
 /** Sekunden, die der Wind nach dem Öffnen oder Berühren weht. Danach steht das Bild still und braucht keinen Strom. */
 const WIND = 9;
 
-/** `share` ist der Teil von links, der leuchtet. */
-export function Sky({ light, chosen = null, share = 1 }: { light: Curtain; chosen?: number | null; share?: number }) {
+type SkyProps = { light: Curtain; chosen?: number | null; /** Der Teil von links, der leuchtet. */ share?: number };
+
+/** Kommt man in die App zurück, lädt sie die Werte neu. Sind sie gleich geblieben, bleibt auch das Bild stehen. */
+export function Sky(props: SkyProps) {
+  const { slots, height, rays } = props.light;
+  return <Painting key={`${slots} ${height} ${rays.map(({ slot, from, code }) => `${slot} ${from} ${code}`).join()}`} {...props} />;
+}
+
+function Painting({ light: given, chosen = null, share = 1 }: SkyProps) {
+  const [light] = useState(given);
   const plain = useRef<HTMLCanvasElement>(null);
   const glow = useRef<HTMLCanvasElement>(null);
   const target = useRef({ chosen, share });
@@ -174,6 +183,8 @@ export function Sky({ light, chosen = null, share = 1 }: { light: Curtain; chose
       watch.disconnect();
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", start);
+      // Browser erlauben nur wenige Zeichenflächen zugleich. Beim Blättern verlöre sonst irgendwann der Mond seine.
+      setTimeout(() => canvas.isConnected || canvas.getContext("webgl")?.getExtension("WEBGL_lose_context")?.loseContext());
     };
   }, [light]);
 
@@ -185,9 +196,10 @@ export function Aurora({ light }: { light: Light }) {
   const { rays, slots } = light;
   const [pinned, setPinned] = useState<number | null>(null);
   const [pointed, setPointed] = useState<number | null>(null);
-  const before = useRef<number | null>(null);
-  const chosen = pointed ?? pinned;
-  const ray = chosen === null ? null : rays[chosen]!;
+  const start = useRef<{ pinned: number | null; at: number; moved: boolean }>(undefined);
+  const index = pointed ?? pinned;
+  const ray = index === null ? null : (rays[index] ?? null);
+  const chosen = ray && index;
 
   const nearest = (event: PointerEvent<HTMLElement>) => {
     const { left, width } = event.currentTarget.getBoundingClientRect();
@@ -196,20 +208,30 @@ export function Aurora({ light }: { light: Light }) {
   };
   // Wie im Meer unter dem Mond: tippen oder ziehen, noch einmal tippen hebt auf. Mit der Maus reicht Zeigen, ein Klick hält die Nacht fest.
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
-    before.current = pinned;
+    start.current = { pinned, at: nearest(event), moved: false };
     setPointed(null);
     setPinned(nearest(event));
   };
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
-    if (event.buttons) setPinned(nearest(event));
-    else if (event.pointerType === "mouse") setPointed(nearest(event));
+    if (event.buttons) {
+      if (start.current && nearest(event) !== start.current.at) start.current.moved = true;
+      setPinned(nearest(event));
+    } else if (event.pointerType === "mouse") setPointed(nearest(event));
   };
-  const onPointerUp = (event: PointerEvent<HTMLElement>) => {
-    if (nearest(event) === before.current) setPinned(null);
+  const onPointerUp = () => {
+    if (start.current && !start.current.moved && start.current.at === start.current.pinned) setPinned(null);
   };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Escape") return setPinned(null);
+    // Der Regler steht ohne Auswahl schon auf der neuesten Nacht. Die erste Taste wählt sie, sonst täte „nach rechts“ nichts.
+    if (ray || !/^(Arrow|Page|Home|End)/.test(event.key)) return;
+    event.preventDefault();
+    setPinned(event.key === "Home" ? 0 : rays.length - 1);
+  };
+  const legend = names.filter(([letter]) => rays.some(({ code }) => code.includes(letter)));
 
   return (
-    <section className={styles.sky} aria-label="Nächte mit Phasen">
+    <section className={styles.sky} aria-label="Nächte im Überblick">
       <div className={styles.skyText}>
         <h3>{ray ? ray.title : light.title}</h3>
         <p>{ray ? ray.text : light.text}</p>
@@ -219,7 +241,7 @@ export function Aurora({ light }: { light: Light }) {
         <div
           className={styles.curtain} data-testid="nordlicht" data-chosen={ray ? "" : undefined}
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
-          onPointerCancel={() => setPinned(before.current)} onPointerLeave={() => setPointed(null)}
+          onPointerCancel={() => setPinned(start.current?.pinned ?? null)} onPointerLeave={() => setPointed(null)}
         >
           {light.hours.map(({ at }) => <hr key={at} aria-hidden="true" style={{ top: `${at}%` }} />)}
           <Sky light={light} chosen={chosen} />
@@ -228,7 +250,7 @@ export function Aurora({ light }: { light: Light }) {
             type="range" min={0} max={rays.length - 1} step={1} value={chosen ?? rays.length - 1} aria-label="Nacht wählen"
             aria-valuetext={ray ? `${ray.title}: ${ray.text}` : `${light.title}. ${light.text}`}
             onChange={(event) => setPinned(Number(event.target.value))}
-            onKeyDown={(event) => event.key === "Escape" && setPinned(null)}
+            onKeyDown={onKeyDown}
           />
         </div>
         <div className={styles.calendarLine} aria-hidden="true">{light.ticks.map(({ at, text, minor }) => <span key={at} data-minor={minor ? "" : undefined} style={{ left: `${at}%` }}>{text}</span>)}</div>
@@ -236,7 +258,7 @@ export function Aurora({ light }: { light: Light }) {
       <div className={styles.skyFoot}>
         {ray
           ? <Link href={`?ansicht=tag&tag=${ray.day}`} scroll={false}>Diese Nacht ansehen</Link>
-          : <ul>{([["rem", "REM"], ["core", "Kern"], ["deep", "Tief"]] as const).map(([phase, name]) => <li key={phase} data-phase={phase}>{name}</li>)}</ul>}
+          : <ul>{legend.map(([letter, name]) => <li key={letter} data-phase={letter}>{name}</li>)}</ul>}
       </div>
     </section>
   );

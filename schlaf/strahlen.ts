@@ -2,6 +2,7 @@
 import { type Period, bounds, slotsOf } from "../diagramme/zeitraum";
 import { valueText } from "../heute/texte";
 import type { Phase, PhaseNight } from "./phasen";
+import { middleHalf } from "./rechnen";
 import { nightName } from "./texte";
 
 /** `slot`: Platz von links. `from`: Minuten nach dem oberen Rand. `code`: Phasen hintereinander mit ihrer Dauer in Minuten, siehe `piecesOf`. */
@@ -25,7 +26,15 @@ const DAY_MS = 86_400_000;
 const round = (value: number) => Math.round(value * 100) / 100;
 const clock = (minutes: number) => valueText("sleep", (minutes + EVENING) % DAY);
 
-/** Der Zeitraum als Nordlicht. `null`, wenn keine Nacht darin Phasen hat oder es nur um einen Tag geht. */
+/** Ohne einzelne Ausreißer, etwa Schlaf am Tag nach einer durchgemachten Nacht. Sie würden das Bild zusammendrücken. */
+function usual(values: number[]) {
+  if (values.length < 5) return values;
+  const [low, high] = middleHalf(values);
+  const apart = (high - low) * 1.5 + 90;
+  return values.filter((value) => value >= low - apart && value <= high + apart);
+}
+
+/** Der Zeitraum als Nordlicht. `null`, wenn von keiner Nacht darin die Uhrzeiten da sind oder es nur um einen Tag geht. */
 export function lightOf(nights: Iterable<PhaseNight>, period: Period, today: string, timeZone: string): Light | null {
   const { first, last } = bounds(period);
   const list = [...nights].filter(({ day }) => day >= first && day <= last);
@@ -33,11 +42,9 @@ export function lightOf(nights: Iterable<PhaseNight>, period: Period, today: str
 
   const placeOf = (day: string) => Math.round((Date.parse(day) - Date.parse(first)) / DAY_MS);
   const slots = placeOf(last) + 1;
-  // Einzelne Ausreißer, etwa nach einer durchgemachten Nacht, dürfen das Bild nicht zusammendrücken.
   const [beds, rises] = [list.map(({ bed }) => bed), list.map(({ rise }) => rise)].map((values) => values.sort((a, b) => a - b)) as [number[], number[]];
-  const aside = Math.floor(list.length * 0.02);
-  const top = Math.floor(beds[aside]! / 60) * 60;
-  const bottom = Math.ceil(rises.at(-1 - aside)! / 60) * 60;
+  const top = Math.floor(Math.min(...usual(beds)) / 60) * 60;
+  const bottom = Math.ceil(Math.max(...usual(rises)) / 60) * 60;
   const height = bottom - top;
   const middle = (values: number[]) => clock(Math.round(values[Math.floor(values.length / 2)]! / 10) * 10);
 
@@ -45,7 +52,7 @@ export function lightOf(nights: Iterable<PhaseNight>, period: Period, today: str
   const firstHour = Math.ceil((top + EVENING) / step) * step - EVENING;
   const hours = Array.from({ length: Math.floor((bottom - firstHour) / step) + 1 }, (_, index) => firstHour + index * step);
   return {
-    title: list.length === 1 ? "1 Nacht mit Phasen" : `${list.length} Nächte mit Phasen`,
+    title: list.length === 1 ? "1 Nacht" : `${list.length} Nächte`,
     text: list.length === 1 ? `Von ${list[0]!.asleep} bis ${list[0]!.awake} Uhr` : `Meist von ${middle(beds)} bis ${middle(rises)} Uhr`,
     slots,
     height,
