@@ -68,10 +68,10 @@ export const page = `<!DOCTYPE html>
 <section id="verlauf">
   <h2 id="hV"></h2><p class="lead" id="lV"></p>
   <div class="g2 wide first">
-    <figure class="card"><h3>Gewicht in kg, mit BMI-Schwellen</h3><svg class="ch" id="cW" height="380" tabindex="0" role="img" aria-label="Gewichtskurve. Alle Werte stehen im Protokoll."></svg></figure>
+    <figure class="card"><h3>Gewicht in kg, mit BMI-Schwellen</h3><div class="seg" id="span" role="group" aria-label="Zeitraum" style="margin-top:14px" hidden></div><svg class="ch" id="cW" height="380" tabindex="0" role="img" aria-label="Gewichtskurve. Alle Werte stehen im Protokoll."></svg></figure>
     <figure class="card"><h3>Tempo in kg pro Woche</h3><div class="bars" id="cT"></div></figure>
   </div>
-  <h2 id="hP" style="margin-top:56px"></h2><p class="lead">Gerechnet mit dem Tempo seit der vorletzten Messung. Beim Abnehmen wird es meist langsamer, die Daten sind also eher optimistisch.</p>
+  <h2 id="hP" style="margin-top:56px"></h2><p class="lead">Gerechnet mit dem Tempo <span id="lP">seit der vorletzten Messung</span>. Beim Abnehmen wird es meist langsamer, die Daten sind also eher optimistisch.</p>
   <div class="g2 first"><div class="card"><h3>Nächste Etappen</h3><div class="scroll"><table id="goals"></table></div></div>
   <div class="card"><h3>Energie</h3><div class="scroll"><table id="energy"></table></div></div></div>
 </section>
@@ -103,7 +103,7 @@ export const page = `<!DOCTYPE html>
 
 <section id="daten">
   <h2>Protokoll</h2>
-  <div class="card first"><div class="scroll" style="margin:0"><table id="table"></table></div></div>
+  <div class="card first"><div class="scroll" style="margin:0"><table id="table"></table></div><button id="more" style="margin-top:14px" hidden></button></div>
   <div class="g2">
     <div id="profHome"><form class="card" id="prof"><h3>Profil</h3><div class="rows">
       <label>Größe in cm<input id="pH" type="number" min="120" max="230" step="0.5" required></label>
@@ -122,11 +122,12 @@ export const page = `<!DOCTYPE html>
 
 <dialog id="dlg" aria-labelledby="dT"><form id="form">
   <h2 id="dT">Neue Messung</h2>
-  <div class="g3" style="grid-template-columns:1fr 1fr"><label>Datum<input id="fD" type="date" required></label><label>Gewicht in kg<input id="fW" type="number" min="30" max="350" step="0.1" required></label></div>
+  <div class="g3" style="grid-template-columns:1fr 1fr"><label>Datum<input id="fD" type="date" required></label><label>Gewicht in kg<input id="fW" type="number" min="30" max="350" step="0.1" inputmode="decimal" required></label></div>
+  <details id="extra"><summary>Fotos und Umfänge</summary>
   <div class="g3" id="ups"></div>
   <div class="row"><h3>Umfänge in cm</h3></div>
   <p class="sm" style="margin-top:4px">Leere Felder werden aus deinem Gewicht hochgerechnet, sobald du einmal gemessen hast.</p>
-  <div class="g4" id="fM"></div>
+  <div class="g4" id="fM"></div></details>
   <label style="display:block;margin-top:16px">Notiz<textarea id="fN" rows="2"></textarea></label>
   <p class="msg" id="fMsg" role="status"></p>
   <div class="row" style="margin-top:8px"><button type="button" id="del" hidden>Messung löschen</button><span style="display:flex;gap:10px;margin-left:auto"><button type="button" id="cancel">Abbrechen</button><button class="main" id="save">Speichern</button></span></div>
