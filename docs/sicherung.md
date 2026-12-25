@@ -2,7 +2,7 @@
 
 Für Leandro. Der Gratis-Tarif von Supabase sichert nicht selbst. Deshalb holt ein Skript einmal pro Woche alle Werte aus `health-echt` und legt sie verschlüsselt auf Leandros PC ab.
 
-- **Enthalten:** Tageswerte, Schlafphasen, Übertragungen, Tagebuch, Gewicht mit Umfängen und Fotos, gewählte Uhr, dazu Kennung und E-Mail der Konten. Daten von beiden Personen.
+- **Enthalten:** Tageswerte, Schlafphasen, Übertragungen, Tagebuch, Gewicht mit Umfängen und Fotos, gewählte Uhr, Gewohnheiten mit ihren Haken, dazu Kennung und E-Mail der Konten. Daten von beiden Personen.
 - **Nicht enthalten:** Passwörter der Konten und Schlüssel, weder für den Kurzbefehl noch für den Lesezugang. Nach einem Verlust legt sie jeder neu an.
 - **Ohne das Passwort der Sicherung sind die Dateien wertlos, auch für uns.** Es gehört in den Passwortmanager, nicht nur auf diesen PC.
 
