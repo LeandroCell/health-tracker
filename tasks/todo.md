@@ -6,7 +6,7 @@ Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für
 
 Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Stand“, ist sie gebaut, und die Abnahme fehlt noch. Die Roadmap im README zählt beides als gebaut.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.5, 1.7, 1.8, 1.12, 2.1, 2.3, 2.5 und 2.7. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Leandro: 3.3 oder 5.1, dazu 1.11, sobald die Uhr da ist.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.5, 1.7, 1.8, 1.12, 2.1, 2.3, 2.5, 2.7 und 3.2. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Leandro: 3.3 oder 5.1, dazu 1.11, sobald die Uhr da ist.
 
 ## Stufe 0: Techniktest
 
@@ -132,7 +132,7 @@ Alles erfassen, was die Watch nicht messen kann.
 - [x] **3.1 · Leandro · Schnelle Eingabe.** Stimmung, Energie, Stress, Koffein, Alkohol, Notiz und eigene Felder. *Braucht: 2.2*
   - Erledigt am 23.12.2026, vorgezogen: Justin hat den Tabellen zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet. Die wöchentliche Sicherung enthält das Tagebuch. Die Kachel unter „Eintragen“ führt dorthin.
 - [ ] **3.2 · Justin · Gewohnheiten und Ziele.** Serien, Wochenziele und Meilensteine. *Braucht: 2.5*
-  - Zwischenstand 25.12.2026: Vorgezogen, bevor 2.5 abgenommen ist. Die Berechnung der Serien und Jahresringe ist gebaut und getestet. Es fehlen die Seite und das Speichern. Als Nächstes prüft Leandro den Tabellenvorschlag, siehe `gewohnheiten/plan-3.2.md`, Aufgabe 0.
+  - Stand 25.12.2026: Vorgezogen, bevor 2.5 abgenommen ist. Die Seite mit Jahresringen, Serien und Meilensteinen und der Abschnitt „Heute abhaken“ sind gebaut und gegen den Tabellenvorschlag getestet. Offen: Leandro prüft den Vorschlag und legt die Tabellen an, siehe `gewohnheiten/plan-3.2.md`, Aufgabe 0. Vorher darf die Seite nicht online gehen. Danach Test auf dem iPhone.
   - Beachten: Die Nummern bis `20270101000000` sind vergeben, die Tabellen brauchen eine spätere. Der Vorschlag baut seit dem 25.12.2026 auf der Fassung von 1.13 auf, „Alles löschen“ entfernt also auch Leseschlüssel und Uhr.
 - [ ] **3.3 · Leandro · Mitteilungen.** Erinnerungen, die jeder einzeln an- und abschaltet. *Braucht: 3.1*
 - [ ] **3.4 · Justin · Morgen und Abend.** Morgenbericht und kurzer Rückblick am Abend. *Braucht: 3.1, 3.2*

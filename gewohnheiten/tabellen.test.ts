@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { createDatabase, queryAs } from "../tests/support/supabase";
+import { addHabits, createDatabase, queryAs } from "../tests/support/supabase";
 
 // Erfundene Personen und Werte, nur für diese Tests.
 const A = "00000000-0000-4000-8000-00000000000a";
@@ -16,9 +15,7 @@ const habitsOf = async (person: string) => (await as(person, "select public.my_h
 
 beforeAll(async () => {
   db = await createDatabase();
-  // Solange es noch keine Migration gibt, gilt der Vorschlag.
-  const { rows } = await db.query<{ there: boolean }>("select to_regclass('public.habits') is not null as there");
-  if (!rows[0]!.there) await db.exec(readFileSync(new URL("tabellen-vorschlag.sql", import.meta.url), "utf8"));
+  await addHabits(db);
 });
 afterAll(() => db.close());
 

@@ -148,7 +148,9 @@ export function progress(habit: Pick<Habit, "goal" | "days">, today: string): Pr
 
 - [x] Umsetzen, `npx vitest run gewohnheiten` ist grün, Commit
 
-### Aufgabe 2: Laden und Speichern (Justin, nach Aufgabe 0)
+### Aufgabe 2: Laden und Speichern (Justin, gebaut am 25.12.2026)
+
+Gebaut gegen den Tabellenvorschlag im Testserver. Online gehen darf es erst nach Aufgabe 0.
 
 **Dateien:** `gewohnheiten/daten.ts`, `gewohnheiten/aktionen.ts`, `gewohnheiten/eingabe.ts`, `gewohnheiten/eingabe.test.ts`
 
@@ -165,7 +167,7 @@ export function parseHabit(draft: unknown): { habit: { id: string; name: string;
 export function parseCheck(input: unknown, now: Date): { habitId: string; day: string; done: boolean } | { error: string };
 // aktionen.ts
 type Result = { error: string } | { done: true };
-export async function saveHabit(draft: HabitDraft): Promise<Result>; // legt an, bei bekannter Kennung ändert es
+export async function saveHabit(draft: HabitDraft, isNew: boolean): Promise<Result>; // legt an, bei bekannter Kennung ändert es
 export async function setCheck(input: { habitId: string; day: string; done: boolean; timeZone: string }): Promise<Result>;
 export async function setArchived(id: string, archived: boolean): Promise<Result>;
 export async function deleteHabit(id: string): Promise<Result>;
@@ -173,19 +175,19 @@ export async function deleteHabit(id: string): Promise<Result>;
 
 `setCheck` schickt immer den gewünschten Stand, nie „umschalten“. Doppelt gesendet (`23505`) gilt als Erfolg. Fehlt die Gewohnheit (`23503`), heißt es: „Diese Gewohnheit gibt es nicht mehr.“
 
-- [ ] Tests für `parseHabit`: Name aufgeräumt, leer, 40 und 41 Zeichen, Ziel 0, 1, 7, 8 und 2,5, unbekanntes Symbol
-- [ ] Tests für `parseCheck`: heute, vor sechs Tagen, vor sieben Tagen (abgelehnt), morgen (abgelehnt), 23:30 Uhr in Berlin gegen Tokio, unbekannte Zeitzone, kein gültiges Datum
-- [ ] Umsetzen, grün, Commit
+- [x] Tests für `parseHabit`: Name aufgeräumt, leer, 40 und 41 Zeichen, Ziel 0, 1, 7, 8 und 2,5, unbekanntes Symbol
+- [x] Tests für `parseCheck`: heute, vor sechs Tagen, vor sieben Tagen (abgelehnt), morgen (abgelehnt), 23:30 Uhr in Berlin gegen Tokio, unbekannte Zeitzone, kein gültiges Datum
+- [x] Umsetzen, grün, Commit
 
-### Aufgabe 3: Seite „Gewohnheiten“ (Justin)
+### Aufgabe 3: Seite „Gewohnheiten“ (Justin, gebaut am 25.12.2026)
 
-**Dateien:** `app/eintragen/gewohnheiten/page.tsx`, `app/eintragen/gewohnheiten/loading.tsx`, `gewohnheiten/ansicht.tsx`, `gewohnheiten/ringe.tsx` (Canvas), `gewohnheiten/formular.tsx`, `gewohnheiten/meilensteine.tsx`, `gewohnheiten/gewohnheiten.module.css`, `ui/bereiche.ts` (`href` ergänzen), `ui/symbole.tsx` (fehlende Symbole), `tests/e2e/gewohnheiten.spec.ts`
+**Dateien:** `app/eintragen/gewohnheiten/page.tsx`, `gewohnheiten/ansicht.tsx`, `gewohnheiten/zeichnen.ts` (Canvas), `gewohnheiten/scheibe.tsx` (große und kleine Scheibe), `gewohnheiten/haken.ts` (Tag und Haken im Browser), `gewohnheiten/texte.ts`, `gewohnheiten/formular.tsx`, `gewohnheiten/meilensteine.tsx`, `gewohnheiten/gewohnheiten.module.css`, `ui/bereiche.ts` (`href` ergänzen), `ui/symbole.tsx` (fehlende Symbole), `tests/e2e/gewohnheiten.spec.ts`
 
 **Benutzt:** `Page`, `Section`, `Empty`, `Button`, `Notice` aus `ui/bausteine.tsx`, das Blatt aus `ui/blatt.tsx`
 
 Abhaken läuft über `useOptimistic`: Der Tag füllt sich sofort. Scheitert das Speichern, springt er zurück und ein Hinweis erklärt es. Jeder Tag ist ein Knopf mit `aria-pressed` und einem Namen wie „Dehnen, Montag, 12. Januar“.
 
-- [ ] Browser-Tests schreiben, auf `iphone` und `pc`:
+- [x] Browser-Tests schreiben, auf `iphone` und `pc`:
   - leeres Konto zeigt eine Einladung und drei Vorschläge zum Antippen
   - anlegen, abhaken, neu laden: Haken und Wochenstand sind noch da
   - gestern nachtragen verlängert die Serie
@@ -200,21 +202,21 @@ Abhaken läuft über `useOptimistic`: Der Tag füllt sich sofort. Scheitert das 
   - ohne Anmeldung führt die Seite zur Anmeldung
   - lesbar in Hell und Dunkel bei 320 Pixeln und größter Schrift, bedienbar mit der Tastatur
   - „Bewegung reduzieren“ zeigt die Ringe ohne Bewegung: Zwei Bilder im Abstand sind gleich
-- [ ] Umsetzen, Bilder ansehen, grün, Commit
+- [x] Umsetzen, Bilder ansehen, grün, Commit
 
-### Aufgabe 4: „Heute abhaken“ (Justin)
+### Aufgabe 4: „Heute abhaken“ (Justin, gebaut am 25.12.2026)
 
-**Dateien:** `gewohnheiten/heute.tsx`, `heute/uebersicht.tsx`, `app/page.tsx`, `tests/e2e/gewohnheiten.spec.ts`
+**Dateien:** `gewohnheiten/heute.tsx`, `gewohnheiten/abhaken.tsx`, `heute/uebersicht.tsx`, `app/page.tsx`, `tests/e2e/gewohnheiten.spec.ts`
 
 Der Abschnitt steht unter dem Hinweis für ungewöhnliche Werte und vor den Messwerten. `Overview` bekommt dafür `children`, `app/page.tsx` übergibt den Abschnitt in einem eigenen `Suspense`. Scheitert das Laden, fängt er den Fehler selbst ab und zeigt einen Hinweis, der Rest von „Heute“ bleibt stehen.
 
-- [ ] Browser-Tests: Haken in „Heute“ erscheint auch auf der Seite „Gewohnheiten“ und umgekehrt. Ohne laufende Gewohnheit fehlt der Abschnitt. Bei einer Störung bleibt „Heute“ benutzbar
-- [ ] Umsetzen, grün, Commit
+- [x] Browser-Tests: Haken in „Heute“ erscheint auch auf der Seite „Gewohnheiten“ und umgekehrt. Ohne laufende Gewohnheit fehlt der Abschnitt. Bei einer Störung bleibt „Heute“ benutzbar
+- [x] Umsetzen, grün, Commit
 
 ### Aufgabe 5: Abschluss (Justin)
 
-- [ ] `npm run build`, dann Vitest, ESLint, TypeScript und Playwright vollständig
-- [ ] `tasks/todo.md`, README und Roadmap-Bild (`node docs/bilder/erzeugen.mjs`) nachziehen
+- [x] `npm run build`, dann Vitest, ESLint, TypeScript und Playwright vollständig
+- [x] `tasks/todo.md`, README und Roadmap-Bild (`node docs/bilder/erzeugen.mjs`) nachziehen
 - [ ] Pull Request, Leandro prüft, Test auf dem iPhone
 
 ## Nicht dabei

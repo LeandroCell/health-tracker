@@ -1,0 +1,637 @@
+/* Sechs Farben nach der Reihenfolge des Anlegens. --on ist die Schrift auf der Farbe. Neben jeder steht immer ein Name. */
+.hue[data-hue="0"] { --c: light-dark(#087f5c, #2fe6a8); --on: light-dark(#ffffff, #00291c); }
+.hue[data-hue="1"] { --c: light-dark(#5856d6, #a5a3ff); --on: light-dark(#ffffff, #12103d); }
+.hue[data-hue="2"] { --c: light-dark(#b84500, #ff9d45); --on: light-dark(#ffffff, #331400); }
+.hue[data-hue="3"] { --c: light-dark(#0b72a8, #52c8ff); --on: light-dark(#ffffff, #00243a); }
+.hue[data-hue="4"] { --c: light-dark(#c2185b, #ff7fb0); --on: light-dark(#ffffff, #3d0019); }
+.hue[data-hue="5"] { --c: light-dark(#806000, #ffd54a); --on: light-dark(#ffffff, #2e2200); }
+
+.view {
+  /* So viel wie im Entwurf mit 390 Punkten Breite. Auf schmaleren Geräten schrumpft die Scheibe als Ganzes. */
+  --size: min(390px, 100vw);
+}
+
+/* Reicht bis hinter die Uhrzeit, deshalb hängt der Schein an der Seite und nicht am Abschnitt. */
+.wash {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: calc(env(safe-area-inset-top) + 720px);
+  background: radial-gradient(min(120vw, 900px) 60% at 50% 42%, color-mix(in srgb, var(--c) 24%, var(--bg)), var(--bg) 76%);
+}
+
+/* Scheibe */
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: calc(var(--size) * 0.95);
+  margin: 0 calc(-1 * var(--gutter));
+  /* Funken dürfen bis zum Rand fliegen, aber nicht darüber hinaus. */
+  overflow-x: clip;
+}
+
+.rings {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--size) * 460 / 390);
+  height: calc(var(--size) * 460 / 390);
+  transform: translate(-50%, -50%);
+  color: var(--c);
+  pointer-events: none;
+}
+
+/* Die Schrift in der Mitte wächst nur so weit mit, wie sie hineinpasst. Alles steht darunter noch einmal. */
+.center {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: calc(var(--size) * 122 / 390);
+  height: calc(var(--size) * 122 / 390);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--label);
+  font: inherit;
+  hyphens: none;
+  overflow-wrap: normal;
+  touch-action: manipulation;
+}
+
+button.center {
+  cursor: pointer;
+  transition: transform 0.4s cubic-bezier(0.3, 1.7, 0.5, 1), background-color 0.25s, color 0.25s;
+}
+
+button.center:active {
+  transform: scale(0.88);
+}
+
+.center[aria-pressed="true"] {
+  background: var(--c);
+  color: var(--on);
+}
+
+.center b {
+  font-size: min(3.5rem, calc(var(--size) * 0.144));
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+
+.center span {
+  max-width: 5em;
+  font-size: min(0.875rem, calc(var(--size) * 0.036));
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.center svg {
+  width: calc(var(--size) * 0.12);
+  height: calc(var(--size) * 0.12);
+  color: var(--c);
+}
+
+/* Bearbeiten links, neu rechts: In den Ecken neben den Ringen ist Platz. */
+.edit,
+.add {
+  position: absolute;
+  top: 6px;
+}
+
+.edit button,
+.add button {
+  background: var(--surface);
+}
+
+.edit { left: var(--gutter); }
+.add { right: var(--gutter); }
+
+.name {
+  font-size: min(1.75rem, 56px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.view .status {
+  padding: 4px 0 2px;
+  color: var(--label-2);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.note {
+  color: var(--label-2);
+  text-align: center;
+}
+
+.view .note:not(:empty) {
+  padding-top: 12px;
+}
+
+/* Die letzten sieben Tage. Auf 320 Punkten Breite passen sieben Flächen zu 44 nur mit schmalerem Rand. */
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  max-width: 420px;
+  margin: 16px auto 20px;
+}
+
+.days button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--label-2);
+  font: inherit;
+  font-size: min(0.8125rem, 15px);
+  font-weight: 600;
+  hyphens: none;
+  overflow-wrap: normal;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.days span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--label) 9%, transparent);
+  color: transparent;
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1), background-color 0.2s;
+}
+
+.days svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 2.6;
+}
+
+.days button:active span {
+  transform: scale(0.84);
+}
+
+.days [aria-pressed="true"] span {
+  background: var(--c);
+  color: var(--on);
+}
+
+.days button:last-child {
+  color: var(--label);
+}
+
+.days button:last-child span {
+  outline: 2px solid var(--c);
+  outline-offset: 2px;
+}
+
+/* Meilensteine */
+
+.goal {
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: var(--surface);
+}
+
+.goalHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.goal h3 {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.012em;
+}
+
+.goal p {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.medals {
+  display: flex;
+  justify-content: space-between;
+  max-width: 420px;
+  margin: 14px auto 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.medals li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: conic-gradient(var(--c) calc(var(--share) * 1turn), var(--fill) 0);
+  color: var(--label);
+  font-size: min(1.1875rem, 24px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Die Fläche in der Mitte macht aus dem Kreis einen Ring. */
+.medals li::before {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--surface);
+  content: "";
+}
+
+.medals li > span:first-child {
+  position: relative;
+}
+
+.medals [data-reached] {
+  background: var(--c);
+  color: var(--on);
+}
+
+.medals [data-reached]::before {
+  background: var(--c);
+}
+
+@media (max-width: 351px) {
+  .days {
+    margin-inline: calc(-1 * var(--gutter) + 6px);
+  }
+
+  /* Die Fläche zum Tippen bleibt 44 Punkte breit, nur der Kreis darin schrumpft. */
+  .days span {
+    width: 38px;
+    margin: 3px 0;
+    height: 38px;
+  }
+
+  .medals li {
+    width: 54px;
+    height: 54px;
+  }
+}
+
+/* Kleine Scheiben: hier zum Wechseln, auf „Heute“ zum Abhaken */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(6.5rem, 104px)), 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 12px 8px 14px;
+  border: 2px solid transparent;
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--label);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.tile:active {
+  transform: scale(0.95);
+}
+
+.tile[aria-pressed="true"] {
+  border-color: var(--c);
+}
+
+.tile strong {
+  font-weight: 650;
+}
+
+.tile > span:last-child {
+  padding-top: 2px;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+  hyphens: none;
+}
+
+.small {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin-bottom: 8px;
+  color: var(--c);
+}
+
+.disc {
+  position: absolute;
+  inset: 0;
+}
+
+.small > svg:last-child {
+  position: relative;
+  width: 20px;
+  height: 20px;
+}
+
+/* Vorschläge und beendete Gewohnheiten */
+
+.suggestions,
+.ended ul {
+  margin: 16px 0 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+  list-style: none;
+}
+
+.suggestions button,
+.ended li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px var(--space);
+  border: 0;
+  background: none;
+  color: var(--label);
+  font: inherit;
+  text-align: left;
+}
+
+.suggestions button {
+  cursor: pointer;
+}
+
+.suggestions button:active {
+  background: var(--fill);
+}
+
+.suggestions li + li,
+.ended li + li {
+  border-top: 1px solid var(--line);
+}
+
+.suggestions i,
+.ended i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--on);
+}
+
+.suggestions button > span,
+.ended li > span:not(:last-child) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.suggestions strong,
+.ended strong {
+  display: block;
+  font-weight: 600;
+}
+
+.suggestions button > span span,
+.ended li > span:not(:last-child) span {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.suggestions button > svg {
+  flex: none;
+  color: var(--c);
+}
+
+.own {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.ended h2 {
+  margin-top: 28px;
+  font-size: min(1.375rem, 48px);
+  font-weight: 700;
+  letter-spacing: -0.012em;
+}
+
+.ended ul {
+  margin-top: 10px;
+}
+
+.ended li {
+  flex-wrap: wrap;
+}
+
+.ended li > span:not(:last-child) {
+  flex-basis: 7rem;
+}
+
+/* Formular im Blatt */
+
+.form {
+  display: grid;
+  gap: 20px;
+}
+
+.form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.form p {
+  margin: 0;
+  padding-top: 8px;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.goals,
+.symbols {
+  display: grid;
+  gap: 6px;
+}
+
+.goals { grid-template-columns: repeat(7, 1fr); }
+.symbols { grid-template-columns: repeat(5, 1fr); }
+
+@media (max-width: 380px) {
+  .goals { grid-template-columns: repeat(4, 1fr); }
+}
+
+.form fieldset label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--label);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.form fieldset label:has(:checked) {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.form fieldset label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.form fieldset input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.leave {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.leave p {
+  flex-basis: 100%;
+  padding-top: 0;
+}
+
+/* „Heute“ */
+
+.todayHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.today {
+  margin-top: 28px;
+}
+
+.today h2 {
+  font-size: min(1.375rem, 48px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+
+.today .todayHead p {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.today .tiles {
+  margin-top: 10px;
+}
+
+.today .tile[aria-pressed="true"] {
+  border-color: transparent;
+}
+
+/* Abgehakt füllt sich die Mitte, wie auf der großen Scheibe. */
+.today .small > svg:last-child {
+  box-sizing: content-box;
+  padding: 5px;
+  border-radius: 50%;
+  transition: background-color 0.25s;
+}
+
+.today [aria-pressed="true"] .small > svg:last-child {
+  background: var(--c);
+  color: var(--on);
+}
+
+.today a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view *,
+  .today * {
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .center,
+  .days span,
+  .medals li,
+  .tile,
+  .form fieldset label {
+    border: 1px solid CanvasText;
+  }
+
+  .center[aria-pressed="true"],
+  .days [aria-pressed="true"] span,
+  .medals [data-reached],
+  .form fieldset label:has(:checked) {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

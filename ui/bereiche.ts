@@ -66,7 +66,7 @@ export const areas: Area[] = [
         points: ["Stimmung, Energie und Stress", "Koffein und Alkohol", "Notiz und eigene Felder"],
       },
       {
-        slug: "gewohnheiten", name: "Gewohnheiten", short: "Serien und Wochenziele", icon: "check", color: "#1a7f44", stage: 3, source: "Von Hand eingetragen",
+        slug: "gewohnheiten", name: "Gewohnheiten", short: "Serien und Wochenziele", icon: "check", color: "#1a7f44", stage: 3, source: "Von Hand eingetragen", href: "/eintragen/gewohnheiten",
         points: ["Serien, die zeigen, wie lange du dranbleibst", "Ziele für die Woche", "Meilensteine"],
       },
       {
