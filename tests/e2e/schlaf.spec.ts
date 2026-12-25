@@ -139,6 +139,7 @@ for (const [state, values] of [["mit Schnitt", month], ["am Anfang", [400, 480]]
         await signIn(page);
         await page.goto("/trends/schlaf");
         await expect(page.getByRole("heading", { name: "Noch keine Nacht" })).toBeVisible();
+        await expect(page.getByRole("region", { name: "Schlafdauer" })).toBeVisible();
       }
       await expectReadable(page, 5);
       await page.addStyleTag({ content: "html { font-size: 51px !important; }" });
