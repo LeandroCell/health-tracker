@@ -38,6 +38,10 @@ export const NEEDED = 14;
 const SPREAD = 1.25;
 /** Darunter ist ein Unterschied nie der Rede wert: Minuten, Schläge, Millisekunden, Schritte. */
 const smallest: Record<MetricName, number> = { sleep: 15, pulse: 1, hrv: 3, steps: 500 };
+/** Ungewöhnlich ist erst, was so viele Grenzen weit weg liegt. Mit 1,25 von oben sind das zwei Standardabweichungen. */
+const FAR = 1.6;
+/** Und mindestens so viele der kleinsten Unterschiede: 45 Minuten, 3 Schläge, 9 Millisekunden. */
+const FAR_SMALLEST = 3;
 /** Beim Ruhepuls ist weniger besser. */
 const direction: Record<MetricName, 1 | -1> = { sleep: 1, pulse: -1, hrv: 1, steps: 1 };
 
@@ -84,6 +88,16 @@ function recover(readings: Record<MetricName, Reading>, old: boolean): Recovery 
   if (usable.length < 2) return { state: "tooFew" };
   const sum = usable.reduce((total, { effect }) => total + effect, 0);
   return { state: "rated", level: sum > 0 ? "good" : sum < 0 ? "low" : "normal" };
+}
+
+/** Die Werte weit außerhalb des eigenen Bereichs, egal in welche Richtung. Leer, solange es nicht mindestens zwei sind. */
+export function unusual(judged: Judged): MetricName[] {
+  if (judged.recovery.state !== "rated") return [];
+  const found = rated.filter((name) => {
+    const { value, usual } = judged[name];
+    return value !== null && usual !== null && Math.abs(value - usual.average) >= Math.max(FAR * usual.limit, FAR_SMALLEST * smallest[name]);
+  });
+  return found.length < 2 ? [] : found;
 }
 
 /** Wie weit die Form an der Stelle dieses Werts nach außen (1) oder innen (-1) reicht. */

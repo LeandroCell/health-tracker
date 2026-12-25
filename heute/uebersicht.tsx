@@ -1,6 +1,7 @@
 import { localDay } from "../diagramme/zeitraum";
 import { Loading, Skeleton } from "../ui/bausteine";
 import { Recovery } from "./erholung";
+import { Hint } from "./hinweis";
 import { Metrics } from "./karten";
 import { judge } from "./rechnen";
 import { getValues } from "./werte";
@@ -12,6 +13,7 @@ export async function Overview() {
   return (
     <>
       <Recovery judged={judged} today={today} />
+      {judged && <Hint judged={judged} today={today} />}
       {judged && <Metrics judged={judged} today={today} />}
     </>
   );

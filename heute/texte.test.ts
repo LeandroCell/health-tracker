@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { type Values, judge, shiftDay } from "./rechnen";
-import { changeText, dayName, headline, valueText } from "./texte";
+import { changeText, dayName, headline, rangeText, unusualTitle, valueText } from "./texte";
 
 const TODAY = "2026-12-26";
 const day = (index: number) => shiftDay("2026-12-25", index - 20);
@@ -56,6 +56,17 @@ test("der Abstand steht in Worten da", () => {
 
 test("Werte in deutscher Schreibweise", () => {
   expect([valueText("sleep", 490), valueText("sleep", 425.6), valueText("sleep", 59.7), valueText("pulse", 54.4), valueText("steps", 8240)]).toEqual(["8:10", "7:06", "1:00", "54", "8.240"]);
+});
+
+test("der Hinweis nennt Anzahl und Tag", () => {
+  expect(unusualTitle(2, "2026-12-25", TODAY)).toBe("Gestern waren zwei Werte ungewöhnlich");
+  expect(unusualTitle(3, TODAY, TODAY)).toBe("Heute sind drei Werte ungewöhnlich");
+});
+
+test("der übliche Bereich in Worten", () => {
+  const { sleep, pulse } = make(300, 65, 60);
+  expect(rangeText("sleep", sleep.usual!)).toBe("Sonst 6:45 bis 7:15");
+  expect(rangeText("pulse", pulse.usual!)).toBe("Sonst 54 bis 56");
 });
 
 test("der Tag über den Werten", () => {
