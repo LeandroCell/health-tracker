@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { prepare, toRgb } from "../ui/grafik";
 import styles from "./heute.module.css";
 
 /** Innen, Mitte, Rand. Innen ist es dunkel genug für weiße Schrift. Die mittlere Farbe steht auch in heute.module.css. */
@@ -74,31 +75,6 @@ void main() {
   gl_FragColor = vec4(color * inside + mix(middle, edge, 0.25) * (1.0 - inside) * glow, inside + (1.0 - inside) * glow);
 }`;
 
-const toRgb = (hex: string) => [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255);
-
-/** Bereitet das Zeichnen vor. Ohne WebGL kommt nichts zurück, dann bleibt die einfarbige Scheibe stehen. */
-function prepare(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext("webgl", { antialias: false, powerPreference: "low-power" });
-  if (!gl || gl.isContextLost()) return null;
-  const program = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, "attribute vec2 a; void main() { gl_Position = vec4(a, 0, 1); }"], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const corner = gl.getAttribLocation(program, "a");
-  gl.enableVertexAttribArray(corner);
-  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-  gl.viewport(0, 0, canvas.width, canvas.height);
-  return { gl, at: (name: string) => gl.getUniformLocation(program, name) };
-}
-
 /**
  * Die leuchtende Form. Alles, was sie zeigt, steht daneben auch als Text, deshalb wird sie nicht vorgelesen.
  * `sleep`, `pulse` und `hrv` ziehen sie von -1 (innen) bis 1 (außen). Sie schlägt im Ruhepuls `bpm`, ohne Wert fließt sie nur.
@@ -129,7 +105,7 @@ export function Form({ look, sleep, pulse, hrv, bpm, shift, still = false, small
       if (!frame) frame = requestAnimationFrame(draw);
     };
     const start = () => {
-      const ready = prepare(canvas);
+      const ready = prepare(canvas, FRAGMENT);
       if (!ready) return;
       const { gl, at } = ready;
       const [inner, middle, edge] = looks[look].map(toRgb);

@@ -48,12 +48,16 @@ export async function restAs(db: PGlite, claims: object, method: string, url: UR
   const table = `public.${name(url.pathname.replace("/rest/v1/", ""))}`;
   const params: unknown[] = [];
   const place = (value: unknown) => `$${params.push(value)}`;
-  const { select, order, limit, offset, ...filters } = Object.fromEntries(url.searchParams);
+  const { select, order, limit, offset } = Object.fromEntries(url.searchParams);
+  // Ein Zeitraum nennt dieselbe Spalte zweimal, mit gte und lte.
+  const filters = [...url.searchParams].filter(([key]) => !["select", "order", "limit", "offset"].includes(key));
   const columns = () => (select ?? "").split(",").map(name).join(", ");
   const assignments = method === "PATCH" ? Object.entries(body).map(([key, value]) => `${name(key)} = ${place(value)}`).join(", ") : "";
-  const conditions = Object.entries(filters).map(([key, value]) => {
+  const conditions = filters.map(([key, value]) => {
     const list = value.match(/^in\.\((.+)\)$/)?.[1];
     if (list) return `${name(key)} in (${list.split(",").map(place).join(", ")})`;
+    const range = value.match(/^([gl])te\.(.+)$/);
+    if (range) return `${name(key)} ${range[1] === "g" ? ">=" : "<="} ${place(range[2])}`;
     return value === "is.null" ? `${name(key)} is null` : `${name(key)} = ${place(value.replace(/^eq\./, ""))}`;
   });
   const where = conditions.length ? `where ${conditions.join(" and ")}` : "";

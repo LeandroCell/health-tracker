@@ -50,7 +50,7 @@ export function shiftDay(day: string, days: number): string {
 
 const countOf = (values: (number | null)[]) => values.filter((value) => value !== null).length;
 
-function read(name: MetricName, list: DayValue[], day: string): Reading {
+export function read(name: MetricName, list: DayValue[], day: string): Reading {
   const byDay = new Map(list.map((entry) => [entry.day, entry.value]));
   const value = byDay.get(day) ?? null;
   const history = Array.from({ length: WINDOW }, (_, index) => byDay.get(shiftDay(day, index - WINDOW)) ?? null);
