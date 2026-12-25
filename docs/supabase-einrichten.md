@@ -99,7 +99,7 @@ select cmd, roles from pg_policies where tablename = 'ingest_keys' order by cmd;
 
 Danach erstellt und sperrt jeder seine Schlüssel auf der Seite „Konto“. `supabase/neuer-schluessel.mjs` braucht nur noch, wer ohne Konto testet.
 
-Schlüssel aus Stufe 0 gehören noch zu keinem Konto. Bis Schritt 1 unter „Nach Stufe 0“ erledigt ist, fehlen sie und ihre Übertragungen auf der Seite „Konto“, obwohl der Kurzbefehl sendet.
+Der Schlüssel aus Stufe 0 gehört seit dem 25.12.2026 zu Justins Konto, siehe „Nach Stufe 0“.
 
 ## 9. Herunterladen und Löschen (2.6)
 
@@ -111,7 +111,7 @@ Kontrolle, erwartet werden vier Zeilen mit `{authenticated}`:
 select tablename, roles from pg_policies where schemaname = 'public' and cmd = 'DELETE' order by tablename;
 ```
 
-**Werte aus Stufe 0** gehören noch zu keinem Konto und fehlen deshalb in der Datei. Auch das Löschen erreicht sie nicht. Für Justin gilt „Daten herunterladen“ und „löschen“ also erst richtig, wenn die Schritte unter „Nach Stufe 0“ erledigt sind.
+**Werte aus Stufe 0** gehören seit dem 25.12.2026 zu Justins Konto. Herunterladen und Löschen erfassen sie damit auch.
 
 **Jede neue Tabelle mit persönlichen Daten** gehört in `export_my_data()` und `delete_my_data()`. Fehlt sie dort, scheitert `tests/unit/zugriffsrechte.test.ts`.
 
@@ -142,16 +142,12 @@ Die Sicherung nimmt die Spalten von selbst mit und muss nicht neu eingerichtet w
 
 ## Nach Stufe 0
 
-Erst wenn Stufe 0 bestanden ist **und** beide Konten bestehen (1.3). Die Reihenfolge ist wichtig: Wer zuerst löscht, bekommt danach noch Werte unter der alten Person, die in keinem Konto erscheinen.
+**Erledigt am 25.12.2026 in `health-echt`.** Justins Schlüssel, die Werte und die Übertragungen aus Stufe 0 gehören jetzt zu Justins Konto. Sie wurden übernommen und nicht gelöscht.
 
-1. Schlüssel aus Stufe 0 gehören zu einer frei erzeugten Person. Jeder bekommt die Kennung des richtigen Kontos (Authentication > Users), der Kurzbefehl bleibt gleich:
+**In `health-echt` nie `truncate` ausführen.** Dort liegen ab jetzt echte Werte. Der Löschbefehl, der hier stand, ist deshalb entfernt.
 
-   `update public.ingest_keys set person_id = '<Kennung des Kontos>' where key_hash = '…';`
+Kontrolle, jede Zeile muss die richtige E-Mail zeigen:
 
-2. Kontrollieren. Jede Zeile muss die richtige E-Mail zeigen. Ist sie leer oder die des anderen, zuerst korrigieren:
+`select left(k.key_hash, 8) as schluessel, k.revoked_at, u.email from public.ingest_keys k left join auth.users u on u.id = k.person_id;`
 
-   `select left(k.key_hash, 8) as schluessel, k.revoked_at, u.email from public.ingest_keys k left join auth.users u on u.id = k.person_id;`
-
-3. Testdaten löschen. **Nur dieses eine Mal**, der Befehl löscht alle Werte ohne Rückfrage. Danach in `health-echt` nie wieder ausführen:
-
-   `truncate public.daily_metrics, public.sync_runs, public.sleep_segments;`
+Neue Schlüssel entstehen auf der Seite „Konto“ und gehören dort von Anfang an zum richtigen Konto.

@@ -28,8 +28,8 @@ Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
 - [x] **0.5 · Leandro · Empfang bauen.** Adresse nimmt erfundene Testwerte an und lehnt Anfragen ohne Schlüssel ab. *Braucht: 0.2, 0.3*
   - Erledigt am 22.12.2026: automatische Tests grün, lokal gegen `health-test` geprüft. Online mit erfundenen Werten: gültiger Schlüssel 200 mit vier Werten, ohne und mit falschem Schlüssel 401.
   - Prüfen: Automatische Tests mit den Dateien aus `contracts/fixtures`: gültig 200, ohne Schlüssel 401, falsche Form 422, unmöglicher Wert abgelehnt und gemeldet.
-- [ ] **0.6 · Justin · Kurzbefehl senden lassen.** Echte Werte kommen an, drei Tage lang mit Apple Health vergleichen. *Braucht: 0.4, 0.5*
-  - Stand: Gebaut, die Werte kommen an. Offen: der Vergleich über drei Tage.
+- [x] **0.6 · Justin · Kurzbefehl senden lassen.** Echte Werte kommen an, drei Tage lang mit Apple Health vergleichen. *Braucht: 0.4, 0.5*
+  - Erledigt am 25.12.2026, von Justin vorzeitig beendet: Ruhepuls, HRV und Schlaf haben den Vergleich bestanden. Die Schritte haben nach der Korrektur an zwei Tagen gepasst, der dritte Vergleich entfällt.
   - Prüfen: Protokoll nach `docs/pruefprotokoll-0.6.md`, ausgefüllt außerhalb des Repos.
 - [x] **0.7 · Beide · Zusammenarbeit testen.** Jeder ändert eine Kleinigkeit, der andere prüft sie, danach geht sie online. *Braucht: 0.2*
   - Erledigt am 22.12.2026 mit den Pull Requests 2, 4 und 7, siehe „Weg einer Änderung“ in `docs/decisions.md`.
@@ -39,6 +39,7 @@ Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
 **Stopp-Regel:** Fehlt ein Wert, planen wir ihn über den Komplettexport ein, bevor es weitergeht.
 
 - [ ] **Stufe 0 bestanden**, Testdaten gelöscht
+  - Stand 25.12.2026: Statt sie zu löschen, haben wir die Werte in Justins Konto übernommen. Leandro bestätigt noch.
 
 ## Stufe 1: Fundament
 
@@ -90,7 +91,7 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
 
 - [ ] **2.1 · Justin · Import des Health-Exports.** Der PC liest die ZIP-Datei und lädt nur Tages- und Stundenwerte hoch. *Braucht: 1.10*
   - Stand: Vorgezogen, die Tageswerte sind gebaut (Schlaf, Ruhepuls, HRV, Schritte), unter Trends > Archiv. Gelesen wird die Datei im Browser. Offen: der Vergleich mit Justins echtem Export und die Stundenwerte, für sie fehlt die Tabelle `hourly_metrics`.
-  - Beachten: Erst in der echten App hochladen, wenn die Testwerte aus Stufe 0 gelöscht sind, sonst stört es den Vergleich von 0.6 und wird mit gelöscht. Alle Tage zählen nach deutscher Zeit, auf Reisen kann ein Wert am falschen Tag landen. Gewicht kommt mit 2.7.
+  - Beachten: Seit dem 25.12.2026 darf Justin den Export in der echten App hochladen. Alle Tage zählen nach deutscher Zeit, auf Reisen kann ein Wert am falschen Tag landen. Gewicht kommt mit 2.7.
   - Prüfen: Die fünf Tage aus der Vorschau stimmen mit Apple Health überein. Zweimal hochladen ändert nichts.
 - [x] **2.2 · Leandro · Diagramm-Bausteine.** Tag, Woche, Monat und Jahr. Gut lesbar auf iPhone und PC. *Braucht: 1.10*
   - Erledigt am 23.12.2026, vorgezogen vor 1.4 und 1.10: mit erfundenen Werten, auf dem iPhone getestet. Ansehen in der Vorschau unter `/diagramme`, in der echten App gibt es die Seite nicht. Nach 1.4 Farben und Abstände angleichen, sie stehen am Anfang von `diagramme/diagramme.module.css`.
