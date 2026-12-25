@@ -97,6 +97,32 @@ test("die Zeitzone der Übertragung bestimmt den Tag", async () => {
   expect(await minutes()).toEqual({ "2026-01-15": 480, "2026-01-16": 420 });
 });
 
+test("ersetzt auch auf Reisen genau die gesendete Nacht", async () => {
+  // Die Nickerchen um 15 Uhr in New York lägen nach Berliner Zeit schon in der nächsten Nacht.
+  const timeZone = "America/New_York";
+  await save([
+    ["2026-01-14T20:00:00Z", "2026-01-14T20:30:00Z", "core"],
+    ["2026-01-15T04:00:00Z", "2026-01-15T11:00:00Z", "core"],
+    ["2026-01-15T20:00:00Z", "2026-01-15T20:30:00Z", "rem"],
+    ["2026-01-16T04:00:00Z", "2026-01-16T10:00:00Z", "core"],
+  ], { timeZone });
+  expect(await minutes()).toEqual({ "2026-01-14": 30, "2026-01-15": 450, "2026-01-16": 360 });
+  await save([["2026-01-15T05:00:00Z", "2026-01-15T10:00:00Z", "deep"]], { timeZone });
+  expect(await segments()).toEqual(["14 20:00-20:30 core apple", "15 05:00-10:00 deep apple", "16 04:00-10:00 core apple"]);
+  expect(await minutes()).toEqual({ "2026-01-14": 30, "2026-01-15": 300, "2026-01-16": 360 });
+  expect((await db.query("select distinct time_zone from sleep_segments")).rows).toEqual([{ time_zone: timeZone }]);
+});
+
+test.each([
+  ["rundet ab 30 Sekunden auf", "2026-01-15T05:00:30Z", { "2026-01-15": 421 }],
+  ["rundet darunter ab", "2026-01-15T05:00:29Z", { "2026-01-15": 420 }],
+  ["genau 24 Stunden gehen noch", "2026-01-15T22:00:00Z", { "2026-01-15": 1440 }],
+  ["eine Minute mehr nicht", "2026-01-15T22:01:00Z", {}],
+])("Schlafdauer: %s", async (_, end, expected) => {
+  await save([["2026-01-14T22:00:00Z", end, "core"]]);
+  expect(await minutes()).toEqual(expected);
+});
+
 test.each([
   ["Sommerzeit beginnt", "2026-03-28T22:00:00Z", "2026-03-29T05:00:00Z", "2026-03-29", "2026-03-28T17:00:00Z", "2026-03-29T16:00:00Z"],
   ["Sommerzeit endet", "2026-10-24T21:00:00Z", "2026-10-25T06:00:00Z", "2026-10-25", "2026-10-24T16:00:00Z", "2026-10-25T17:00:00Z"],
@@ -193,11 +219,13 @@ test("die jetzige App sendet ohne Phasen weiter wie bisher", async () => {
 
 test("eine Übertragung mit Phasen sperrt die Schlafdaten der Person bis zum Ende", async () => {
   // Der Nachbau hat nur eine Verbindung. Geprüft wird deshalb die Sperre, nicht zwei echte gleichzeitige Übertragungen.
-  const locks = async (sent: object[]) => db.transaction(async (tx) => {
-    await tx.query("select save_ingest($1, 'Europe/Berlin', '[]', 0, $2)", [KEYS[PERSON_A], JSON.stringify(sent)]);
+  const locks = async (sent: object[], people = [PERSON_A]) => db.transaction(async (tx) => {
+    for (const person of people) await tx.query("select save_ingest($1, 'Europe/Berlin', '[]', 0, $2)", [KEYS[person], JSON.stringify(sent)]);
     return (await tx.query("select 1 from pg_locks where locktype = 'advisory' and mode = 'ExclusiveLock'")).rows.length;
   });
-  expect(await locks([{ start: "2026-01-14T22:00:00Z", end: "2026-01-15T04:00:00Z", phase: "core" }])).toBe(1);
+  const night = [{ start: "2026-01-14T22:00:00Z", end: "2026-01-15T04:00:00Z", phase: "core" }];
+  expect(await locks(night)).toBe(1);
+  expect(await locks(night, [PERSON_A, PERSON_B])).toBe(2);
   expect(await locks([])).toBe(0);
 });
 
