@@ -1,6 +1,6 @@
 # Aufgaben
 
-60 Aufgaben: 27 Justin, 28 Leandro, 5 gemeinsam. „Braucht“ nennt Aufgaben, die vorher fertig sein müssen. Zusätzlich muss die vorige Stufe bestanden sein; nur 4 und 5 starten gemeinsam nach Stufe 3.
+61 Aufgaben: 27 Justin, 29 Leandro, 5 gemeinsam. „Braucht“ nennt Aufgaben, die vorher fertig sein müssen. Zusätzlich muss die vorige Stufe bestanden sein; nur 4 und 5 starten gemeinsam nach Stufe 3.
 
 Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
 
@@ -81,11 +81,15 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Beachten: Vor dem Erstellen des Schlüssels Garmins Zusatzbedingungen lesen. Zusätzlich zum täglichen Lauf beim Öffnen der App abrufen.
   - Prüfen: Liste, welche Werte Garmin liefert, steht in `contracts/README.md`. Drei Tage mit Garmin Connect vergleichen. Fehlende Werte zeigt die App als nicht verfügbar. Schlüssel liegt verschlüsselt und steht in keinem Protokoll.
 - [ ] **1.12 · Leandro · Lesezugang.** Ein eigenes Programm, etwa ein Dashboard, liest die eigenen Werte. Eigener Schlüssel, nur lesen, sperrbar. *Braucht: 1.6 und 1.5, Teil 2 von Leandro*
-  - Stand 25.12.2026: Neu dazugekommen, Justin ist einverstanden. Gebaut und automatisch getestet: `GET /api/read`, Schlüssel auf der Seite „Konto“, Format in `contracts/README.md`. Offen: Prüfung durch Justin, die SQL-Datei in beiden Projekten (`docs/supabase-einrichten.md`, Schritt 13), Test auf dem iPhone und mit dem Dashboard.
+  - Stand 25.12.2026: Neu dazugekommen, Justin ist einverstanden. Gebaut, veröffentlicht und auf dem iPhone getestet: `GET /api/read`, Schlüssel auf der Seite „Konto“, Format in `contracts/README.md`. Die SQL-Datei ist in beiden Projekten ausgeführt, nicht noch einmal ausführen. Offen: Test mit dem Dashboard.
   - Beachten: 9.3 kann dieselbe Grundlage nutzen, braucht aber einen Schlüssel mit weniger Werten. Neue Messwerte erscheinen erst, wenn sie jemand in `read_values` und im Vertrag einträgt.
   - Prüfen: Nur eigene Werte, auch wenn beide am selben Tag welche haben. Der Schlüssel des Kurzbefehls kann nicht lesen, der Leseschlüssel nicht senden. Gesperrt heißt sofort gesperrt. Fotos, Notizen, Größe, Alter und geschätzte Umfänge kommen nirgends vor.
+- [ ] **1.13 · Leandro · Uhr im Konto wählen.** Apple Watch oder Garmin, danach richten sich die Hinweise in der App. Dazu bekommt die Seite „Konto“ das Design der übrigen App. *Braucht: 1.6*
+  - Stand 25.12.2026: Gebaut und automatisch getestet. Offen: die SQL-Datei in beiden Projekten (`docs/supabase-einrichten.md`, Schritt 14), Test auf dem iPhone, Sicherung auf dem PC neu einrichten.
+  - Beachten: Neue Hinweise auf den Kurzbefehl fragen vorher `getWatch()`. Mit 1.11 ändern sich die Hinweise für Garmin.
+  - Prüfen: Ohne Auswahl ist alles wie vorher. Mit Garmin nennt die App den Kurzbefehl nur noch bei einem aktiven Schlüssel. Werte und Übertragungen bleiben immer sichtbar. Der andere merkt nichts von der Auswahl.
 
-**Fertig, wenn:** Sieben Tage lang fehlt kein Tag und nichts ist doppelt. Eine Sicherung wurde erfolgreich zurückgespielt. 1.11 beginnt, sobald die Uhr da ist. 1.11 und 1.12 halten keine Stufe auf.
+**Fertig, wenn:** Sieben Tage lang fehlt kein Tag und nichts ist doppelt. Eine Sicherung wurde erfolgreich zurückgespielt. 1.11 beginnt, sobald die Uhr da ist. 1.11 bis 1.13 halten keine Stufe auf.
 **Stopp-Regel:** Sieht einer Daten des anderen, wird nichts Neues gebaut, bis das behoben ist.
 
 - [ ] **Stufe 1 bestanden**, Rest geschätzt
@@ -127,6 +131,8 @@ Alles erfassen, was die Watch nicht messen kann.
 - [x] **3.1 · Leandro · Schnelle Eingabe.** Stimmung, Energie, Stress, Koffein, Alkohol, Notiz und eigene Felder. *Braucht: 2.2*
   - Erledigt am 23.12.2026, vorgezogen: Justin hat den Tabellen zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet. Die wöchentliche Sicherung enthält das Tagebuch. Die Kachel unter „Eintragen“ führt dorthin.
 - [ ] **3.2 · Justin · Gewohnheiten und Ziele.** Serien, Wochenziele und Meilensteine. *Braucht: 2.5*
+  - Zwischenstand 25.12.2026: Vorgezogen, bevor 2.5 abgenommen ist. Die Berechnung der Serien und Jahresringe ist gebaut und getestet. Es fehlen die Seite und das Speichern. Als Nächstes prüft Leandro den Tabellenvorschlag, siehe `gewohnheiten/plan-3.2.md`, Aufgabe 0.
+  - Beachten: Die Nummern bis `20270101000000` sind vergeben, zuletzt an die gewählte Uhr (1.13). Die Tabellen brauchen eine spätere, und `export_my_data` und `delete_my_data` müssen auf der Fassung von 1.13 aufbauen. Sonst löscht „Alles löschen“ die Leseschlüssel und die Uhr nicht mehr. Erst nach 1.13 ausführen.
 - [ ] **3.3 · Leandro · Mitteilungen.** Erinnerungen, die jeder einzeln an- und abschaltet. *Braucht: 3.1*
 - [ ] **3.4 · Justin · Morgen und Abend.** Morgenbericht und kurzer Rückblick am Abend. *Braucht: 3.1, 3.2*
   - Beachten: Tagebucheinträge nach Mitternacht zählen zum neuen Tag.

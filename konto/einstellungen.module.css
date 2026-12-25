@@ -1,0 +1,43 @@
+/* Nur, was die gemeinsamen Bausteine aus ui/ nicht haben. */
+
+.stack {
+  display: grid;
+  gap: 12px;
+}
+
+.stack > * {
+  min-width: 0;
+}
+
+.person {
+  margin-top: 16px;
+}
+
+.address {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9375rem;
+  hyphens: none;
+}
+
+.note {
+  padding: 0 4px;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.note:focus {
+  outline: none;
+}
+
+.points {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.points li + li {
+  margin-top: 6px;
+}
+
+.signOut button {
+  width: 100%;
+}
