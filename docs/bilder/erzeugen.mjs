@@ -10,7 +10,7 @@ const stages = [...todo.matchAll(/^## Stufe (\d): (.+?)\r?$/gm)].map(([, nr, nam
 const count = (list) => list.filter((task) => task.built).length;
 const done = count(tasks);
 const total = tasks.length;
-if (stages.length !== 10 || total !== 59) throw new Error(`todo.md anders als erwartet: ${stages.length} Stufen, ${total} Aufgaben`);
+if (stages.length !== 10 || total !== 60) throw new Error(`todo.md anders als erwartet: ${stages.length} Stufen, ${total} Aufgaben`);
 const isBuilt = (stage) => count(stage.tasks) === stage.tasks.length;
 const current = stages.find((stage) => !isBuilt(stage))?.nr;
 const isTaskBuilt = (id) => {

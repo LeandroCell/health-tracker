@@ -152,6 +152,22 @@ select pronargs, has_function_privilege('service_role', oid, 'execute') as serve
 from pg_proc where proname = 'save_ingest';
 ```
 
+## 13. Lesezugang (1.12)
+
+**Vor dem Zusammenführen der App**, sonst zeigt die Seite „Konto“ nur eine Störung. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261231000000_lesezugang.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `false`, `false`, `true`, `4`:
+
+```sql
+select has_function_privilege('service_role', oid, 'execute') as server,
+  has_function_privilege('authenticated', oid, 'execute') as konto, has_function_privilege('anon', oid, 'execute') as offen,
+  (select relrowsecurity from pg_class where oid = 'public.read_keys'::regclass) as regeln,
+  (select count(*) from pg_policies where tablename = 'read_keys') as anzahl
+from pg_proc where proname = 'read_values';
+```
+
+Die Sicherung lässt Leseschlüssel absichtlich aus und muss nicht neu eingerichtet werden.
+
 ## Nach Stufe 0
 
 **Erledigt am 25.12.2026 in `health-echt`.** Justins Schlüssel, die Werte und die Übertragungen aus Stufe 0 gehören jetzt zu Justins Konto. Sie wurden übernommen und nicht gelöscht.
