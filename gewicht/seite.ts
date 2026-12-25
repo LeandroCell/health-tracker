@@ -109,7 +109,7 @@ export const page = `<!DOCTYPE html>
       <label>Größe in cm<input id="pH" type="number" min="120" max="230" step="0.5" required></label>
       <label>Alter<input id="pA" type="number" min="14" max="100" required></label>
       <label>Ziel ist Normalgewicht<input class="sw" id="pN" type="checkbox" role="switch" checked></label>
-      <label>Zielgewicht in kg<input id="pG" type="number" min="40" max="250" step="0.5" required disabled></label></div>
+      <label>Zielgewicht in kg<input id="pG" type="number" min="40" max="250" step="0.1" required disabled></label></div>
       <p class="sm" id="profText" style="margin-top:10px"></p><div class="row" style="justify-content:flex-end"><button>Profil speichern</button></div></form></div>
     <div class="card"><h3>So sind die Schätzungen entstanden</h3><div class="rows">
       <details><summary>Umfänge</summary><p>Was du einträgst, bleibt genau so stehen. Fehlt ein Umfang, rechnet ihn die Seite aus deinem Gewicht und deinen anderen Messungen hoch. In übernommenen Messungen stammen Umfänge aus Fotos: Breite von vorn und Tiefe von der Seite ergeben eine Ellipse und daraus den Umfang.</p></details>
