@@ -28,12 +28,6 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
         <WatchChoice watch={watch} />
       </Section>
 
-      {publicKey && reminder && (
-        <Section title="Erinnerung" footnote="Sie kommt bis zu 30 Minuten nach der Uhrzeit, und nur, wenn an dem Tag noch nichts im Tagebuch steht. Auf dem Sperrbildschirm stehen keine Werte. Beim Abmelden endet sie auf diesem Gerät.">
-          <ReminderSetting publicKey={publicKey} {...reminder} />
-        </Section>
-      )}
-
       <Section title="Letzte Übertragungen">
         {transfers.length === 0 ? <Card><p>Noch keine Übertragung.</p></Card> : (
           <List label="Letzte Übertragungen">
@@ -65,6 +59,13 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
       <Section title="Dieses Gerät" footnote="Andere Geräte bleiben angemeldet.">
         <SignOut className={styles.signOut} />
       </Section>
+
+      {/* Ganz unten: Was hier geht, weiß erst der Browser. Der Hinweis dazu würde alles darunter verschieben, während man tippt. */}
+      {publicKey && reminder && (
+        <Section title="Erinnerung" footnote="Sie kommt bis zu 30 Minuten nach der Uhrzeit, und nur, wenn an dem Tag noch nichts im Tagebuch steht. Auf dem Sperrbildschirm stehen keine Werte. Beim Abmelden endet sie auf diesem Gerät.">
+          <ReminderSetting publicKey={publicKey} {...reminder} />
+        </Section>
+      )}
     </Page>
   );
 }
