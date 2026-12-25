@@ -7,7 +7,7 @@ const transfers = (page: Page) => page.getByRole("list", { name: "Letzte Übertr
 
 test("Schlüssel erstellen, damit senden, sperren: danach lehnt der Empfang ihn sofort ab", async ({ page, request }) => {
   await signIn(page);
-  await expect(page.getByText("Noch kein Schlüssel.")).toBeVisible();
+  await expect(page.getByText("Noch kein Schlüssel")).toBeVisible();
   await expect(page.getByText("Noch keine Übertragung.")).toBeVisible();
 
   const key = await createKey(page);
@@ -22,7 +22,7 @@ test("Schlüssel erstellen, damit senden, sperren: danach lehnt der Empfang ihn 
 
   page.once("dialog", (dialog) => dialog.accept());
   await keys(page).getByRole("button", { name: /sperren/ }).click();
-  await expect(page.getByText("Noch kein Schlüssel.")).toBeVisible();
+  await expect(page.getByText("Noch kein Schlüssel")).toBeVisible();
   await expect(page.getByRole("status")).toBeFocused();
   expect((await send(request, key)).status()).toBe(401);
 });
@@ -67,7 +67,7 @@ test("der andere sieht weder Schlüssel noch Übertragungen und kann nichts davo
 
   const other = await (await browser.newContext({ baseURL })).newPage();
   await signIn(other);
-  await expect(other.getByText("Noch kein Schlüssel.")).toBeVisible();
+  await expect(other.getByText("Noch kein Schlüssel")).toBeVisible();
   await expect(other.getByText("Noch keine Übertragung.")).toBeVisible();
   await createKey(other);
   await keys(other).locator("input[name=key]").evaluate((field: HTMLInputElement, value) => (field.value = value), hash);

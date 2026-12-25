@@ -36,6 +36,11 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, key_hash: person_id.slice(-1).repeat(64) }),
     change: "last_read_at = now()", // Das Sperren prüft ein eigener Test.
   },
+  settings: {
+    readable: true,
+    row: (person_id) => ({ person_id, watch: "garmin" }),
+    change: "person_id = person_id", // Das Ändern der eigenen Uhr prüft ein eigener Test.
+  },
   sleep_segments: {
     readable: true,
     row: (person_id) => ({ person_id, start_at: "2026-01-14T22:00:00Z", end_at: "2026-01-14T23:00:00Z", phase: "deep", source: "apple", time_zone: "Europe/Berlin" }),
@@ -105,6 +110,7 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     entry_fields: "INSERT SELECT",
     ingest_keys: "SELECT",
     read_keys: "SELECT",
+    settings: "INSERT SELECT",
     sleep_segments: "DELETE INSERT SELECT UPDATE",
     sync_runs: "INSERT SELECT",
     weight_entries: "INSERT SELECT",
@@ -151,6 +157,8 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated ingest_keys UPDATE", columns: "revoked_at" },
     { right: "authenticated read_keys INSERT", columns: "key_hash" },
     { right: "authenticated read_keys UPDATE", columns: "revoked_at" },
+    { right: "authenticated settings INSERT", columns: "watch" },
+    { right: "authenticated settings UPDATE", columns: "watch" },
     { right: "authenticated weight_entries INSERT", columns: "day details note weight" },
     { right: "authenticated weight_entries UPDATE", columns: "day details note weight" },
     { right: "authenticated weight_photos INSERT", columns: "content id" },
@@ -268,6 +276,29 @@ describe("eigene Einträge im Tagebuch", () => {
   test.each(["breathing_minutes", "meditation_minutes"])("ein Eintrag darf nur aus Minuten bestehen: %s", async (column) => {
     await as(PERSON_A, `insert into public.entries (id, occurred_at, time_zone, ${column}) values ($1, '2026-01-16T07:00:00Z', 'Europe/Berlin', 5)`, [NEW_ID]);
     expect((await db.query(`select person_id, ${column} as minutes from public.entries where id = $1`, [NEW_ID])).rows).toEqual([{ person_id: PERSON_A, minutes: 5 }]);
+  });
+});
+
+describe("eigene Uhr", () => {
+  const as = (person: string, sql: string) => queryAs(db, "authenticated", signedIn(person), sql);
+
+  test("anlegen: die Person kommt aus der Anmeldung, und es bleibt bei einer Zeile", async () => {
+    await db.exec("truncate settings");
+    await as(PERSON_A, "insert into public.settings (watch) values ('apple')");
+    expect(await everything("settings")).toEqual([{ person_id: PERSON_A, watch: "apple" }]);
+    await expect(as(PERSON_A, "insert into public.settings (watch) values ('garmin')")).rejects.toThrow("duplicate key");
+  });
+
+  test("anlegen geht nicht ohne Person", async () => {
+    await expect(queryAs(db, "authenticated", { role: "authenticated" }, "insert into public.settings (watch) values ('apple')")).rejects.toThrow("row-level security");
+  });
+
+  test("ändern trifft nur die eigene Zeile, und nur bekannte Uhren gelten", async () => {
+    await as(PERSON_A, "update public.settings set watch = 'apple'");
+    const changed = await everything("settings");
+    expect(changed).toEqual([{ person_id: PERSON_A, watch: "apple" }, { person_id: PERSON_B, watch: "garmin" }]);
+    await expect(as(PERSON_A, "update public.settings set watch = 'sonnenuhr'")).rejects.toThrow("violates check constraint");
+    expect(await everything("settings")).toEqual(changed);
   });
 });
 
