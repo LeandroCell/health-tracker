@@ -4,16 +4,18 @@ import Link from "next/link";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { prepare } from "../ui/grafik";
 import styles from "./schlaf.module.css";
-import { type Light, piecesOf } from "./strahlen";
+import { type Light, type Ray, piecesOf } from "./strahlen";
 
 /** Farbe und Leuchtkraft je Phase, dieselben Farben wie im Meer unter dem Mond. Wach und ohne Messung bleibt es dunkel. */
 const shine: Record<string, [color: string, strength: number]> = { d: ["#f3d6ff", 1], c: ["#a596ff", 0.74], u: ["#a596ff", 0.74], r: ["#4f58e0", 0.82] };
 const ROWS = 256;
+/** Was zum Zeichnen nötig ist, ohne Texte. */
+export type Curtain = Pick<Light, "slots" | "height"> & { rays: Pick<Ray, "slot" | "from" | "code">[] };
 
 const FRAGMENT = `precision highp float;
 uniform sampler2D nights;
 uniform vec2 size;
-uniform float seconds, wind, open, chosen, reach;
+uniform float seconds, wind, open, chosen, reach, filled;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -54,6 +56,9 @@ void main() {
   color *= smoothstep(0.0, 0.5, edge) * (1.0 + 0.8 * (1.0 - smoothstep(0.3, 1.0, edge)));
   if (chosen >= 0.0) color *= mix(1.05, 0.32, smoothstep(reach, reach * 1.25, abs(p.x - chosen)));
 
+  // Beim Import leuchtet nur, was schon geladen ist, mit einer hellen Kante davor.
+  color *= mix(1.0, 0.16, smoothstep(filled - 0.01, filled + 0.01, p.x)) + 1.4 * exp(-abs(p.x - filled) * 60.0) * step(filled, 0.999);
+
   vec2 cell = gl_FragCoord.xy / (size.x / 46.0);
   float seed = hash(floor(cell));
   float star = step(0.94, seed) * (1.0 - smoothstep(0.03, 0.12, length(fract(cell) - 0.3 - 0.4 * hash(floor(cell) + 7.0))));
@@ -62,7 +67,7 @@ void main() {
 }`;
 
 /** Zeichnet die Nächte ohne Grafikkarte. Das Bild ist zugleich die Vorlage für das leuchtende. */
-function sketch(canvas: HTMLCanvasElement, { rays, slots, height }: Light) {
+function sketch(canvas: HTMLCanvasElement, { rays, slots, height }: Curtain) {
   const wide = slots > 40 ? 1 : 12;
   canvas.width = slots * wide;
   canvas.height = ROWS;
@@ -81,16 +86,17 @@ function sketch(canvas: HTMLCanvasElement, { rays, slots, height }: Light) {
 /** Sekunden, die der Wind nach dem Öffnen oder Berühren weht. Danach steht das Bild still und braucht keinen Strom. */
 const WIND = 9;
 
-function Sky({ light, chosen }: { light: Light; chosen: number | null }) {
+/** `share` ist der Teil von links, der leuchtet. */
+export function Sky({ light, chosen = null, share = 1 }: { light: Curtain; chosen?: number | null; share?: number }) {
   const plain = useRef<HTMLCanvasElement>(null);
   const glow = useRef<HTMLCanvasElement>(null);
-  const target = useRef(chosen);
+  const target = useRef({ chosen, share });
   const wake = useRef(() => {});
 
   useEffect(() => {
-    target.current = chosen;
+    target.current = { chosen, share };
     wake.current();
-  }, [chosen]);
+  }, [chosen, share]);
 
   useEffect(() => {
     const [template, canvas] = [plain.current!, glow.current!];
@@ -99,17 +105,20 @@ function Sky({ light, chosen }: { light: Light; chosen: number | null }) {
     canvas.width = Math.round(canvas.offsetWidth * Math.min(devicePixelRatio, 2));
     canvas.height = Math.round(canvas.offsetHeight * Math.min(devicePixelRatio, 2));
     let paint: ((wind: number) => void) | null = null;
-    let [frame, before, seconds, left, open] = [0, 0, 0, 0, 0];
+    let [frame, before, seconds, left, open, filled] = [0, 0, 0, 0, 0, target.current.share];
 
     const draw = (now: number) => {
       frame = 0;
       if (!paint) return;
       const passed = before ? Math.min((now - before) / 1000, 0.05) : 0;
       before = now;
-      if (calm.matches) [left, open] = [0, 1];
+      filled += (target.current.share - filled) * (1 - Math.exp(-3 * passed));
+      if (calm.matches) [left, open, filled] = [0, 1, target.current.share];
       seconds += passed;
       left = Math.max(0, left - passed);
       open = Math.min(1, open + passed / 1.8);
+      // Am Ende steht genau das Ziel da.
+      if (!left) filled = target.current.share;
       paint(Math.min(1, left / 3));
       canvas.dataset.drawn = "";
       if (left > 0 || open < 1) frame = requestAnimationFrame(draw);
@@ -131,12 +140,13 @@ function Sky({ light, chosen }: { light: Light; chosen: number | null }) {
       gl.uniform2f(at("size"), canvas.width, canvas.height);
       // Im Jahr ist eine Nacht nur einen Punkt breit, die Auswahl zeigt deshalb auch die Nachbarn.
       gl.uniform1f(at("reach"), Math.max(0.5 / light.slots, 0.008));
-      const [time, wind, opened, place] = ["seconds", "wind", "open", "chosen"].map(at);
+      const [time, wind, opened, place, lit] = ["seconds", "wind", "open", "chosen", "filled"].map(at);
       paint = (strength) => {
         gl.uniform1f(time!, seconds);
         gl.uniform1f(wind!, strength);
         gl.uniform1f(opened!, open);
-        gl.uniform1f(place!, target.current === null ? -1 : (light.rays[target.current]!.slot + 0.5) / light.slots);
+        gl.uniform1f(place!, target.current.chosen === null ? -1 : (light.rays[target.current.chosen]!.slot + 0.5) / light.slots);
+        gl.uniform1f(lit!, filled);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       };
       if (seen) wake.current();

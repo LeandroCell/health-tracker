@@ -847,7 +847,7 @@
   place-items: center;
   min-height: 44px;
   border-radius: var(--radius-control);
-  background: rgba(207, 208, 242, 0.16);
+  background: #3b3d85;
   color: #ffffff;
   font-weight: 600;
   text-align: center;

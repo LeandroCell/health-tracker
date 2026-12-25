@@ -17,14 +17,14 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 ### Für jeden Tag
 
 - **Erholung:** Schlaf, Ruhepuls und HRV ziehen je an einer Seite der Form. Verglichen wird mit deinen letzten 30 Tagen, los geht es nach 14. Liegen mehrere Werte weit außerhalb deines üblichen Bereichs, steht das dabei.
-- **Schlaf:** Jede Nacht zum Antippen, mit Wach, REM, Kern und Tief. Dazu Schlafkonto, Regelmäßigkeit und deine üblichen Zeiten fürs Einschlafen und Aufwachen.
+- **Schlaf:** Jede Nacht zum Antippen, mit Wach, REM, Kern und Tief. Ein ganzes Jahr leuchtet als Nordlicht, jede Nacht ist ein Strahl vom Einschlafen bis zum Aufwachen. Dazu Schlafkonto, Regelmäßigkeit und deine üblichen Zeiten.
 - **Gewicht:** Wiegen dauert ein paar Sekunden, Fotos und Umfänge sind freiwillig. Fotos verschlüsselt der Server, bevor er sie speichert.
 - **Tagebuch:** Stimmung, Energie, Stress, Alkohol und eigene Felder. Koffein kommt per Tipp dazu, auch für Energydrinks.
 
 ### Im Hintergrund
 
 - **Automatik:** Beim Öffnen einer App fragt der Kurzbefehl den Server, was fehlt, und holt bis zu sieben Tage nach. Er kennt 166 Messwerte aus Apple Health. Was er liest, bestimmt der Server, deshalb brauchen neue Funktionen keinen neuen Kurzbefehl.
-- **Archiv:** Der Export aus Apple Health bringt die alten Werte in die App.
+- **Archiv:** Der Export aus Apple Health bringt die alten Werte in die App, auch die Schlafphasen früherer Nächte.
 - **Deine Daten:** Alles lässt sich herunterladen oder löschen. Eigene Programme lesen mit einem Schlüssel, der nichts ändern kann. Einmal pro Woche entsteht eine verschlüsselte Sicherung.
 - **Home-Bildschirm:** Die Web-App startet wie eine normale App, in Hell und Dunkel.
 

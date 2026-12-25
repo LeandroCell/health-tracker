@@ -1,9 +1,10 @@
 "use client";
 
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { names } from "../heute/texte";
+import { Sky } from "../schlaf/nordlicht";
 import { Actions, Badge, Button, ButtonLink, Card, List, Notice, Row, Section } from "../ui/bausteine";
-import { compareDays, shown } from "./anzeige";
+import { compareDays, curtainOf, shown } from "./anzeige";
 import type { Message } from "./arbeiter";
 import styles from "./import.module.css";
 import { packetsOf, sizeOf } from "./paket";
@@ -15,7 +16,7 @@ type State =
   | { step: "read"; percent: number }
   | { step: "check"; found: Found; done: number; refused: number; problem?: string }
   | { step: "send"; found: Found; done: number }
-  | { step: "ready"; saved: number; nights: number; refused: number };
+  | { step: "ready"; found: Found; saved: number; refused: number };
 
 const problems: Record<number, string> = {
   401: "Du bist nicht mehr angemeldet. Melde dich in einem zweiten Tab an und lade dann hier weiter.",
@@ -109,7 +110,7 @@ export function Import({ person }: { person: { id: string; email: string } }) {
       }
       done += 1;
     }
-    setState({ step: "ready", saved: sizeOfAll(packets) - refused, nights: found.nights.length, refused });
+    setState({ step: "ready", saved: sizeOfAll(packets) - refused, found, refused });
   }
 
   switch (state.step) {
@@ -138,16 +139,23 @@ export function Import({ person }: { person: { id: string; email: string } }) {
     case "read":
       return (
         <Stage ref={stage} name="Datei wird gelesen">
-          <Progress title="Datei wird gelesen" percent={state.percent} detail="Lass die Seite so lange offen." onCancel={() => { stop(); setState({ step: "choose" }); }} />
+          <div className={styles.drop}>
+            <Progress title="Datei wird gelesen" percent={state.percent} detail="Lass die Seite so lange offen." />
+            <Button onClick={() => { stop(); setState({ step: "choose" }); }}>Abbrechen</Button>
+          </div>
         </Stage>
       );
 
     case "send": {
       const packets = packetsOf(state.found);
       const [done, all] = [sizeOfAll(packets.slice(0, state.done)), sizeOfAll(packets)];
+      const percent = Math.floor((done / all) * 100);
       return (
         <Stage ref={stage} name="Werte werden geladen">
-          <Progress title="Werte werden geladen" percent={Math.floor((done / all) * 100)} detail={`${done.toLocaleString("de-DE")} von ${count(all, "Wert", "Werten")}`} onCancel={stop} />
+          <Night found={state.found} share={done / all}>
+            <Progress title="Werte werden geladen" percent={percent} detail={`${done.toLocaleString("de-DE")} von ${count(all, "Wert", "Werten")}`} />
+          </Night>
+          <Actions><Button onClick={stop}>Abbrechen</Button></Actions>
         </Stage>
       );
     }
@@ -168,13 +176,16 @@ export function Import({ person }: { person: { id: string; email: string } }) {
         </Section>
       );
       // Nach einer Unterbrechung steht das Weiterladen oben, sonst übersieht man die Meldung.
-      const paused = done > 0 || problem;
+      const paused = done > 0 || problem !== undefined;
+      const packets = packetsOf(found);
       return (
         <Stage ref={stage} name={`${days} gefunden`}>
-          <div className={styles.hero}>
-            <h2>{days} gefunden</h2>
-            <p>{longDate(found.from)} bis {longDate(found.to)}</p>
-          </div>
+          <Night found={found} paused={paused} share={paused ? sizeOfAll(packets.slice(0, done)) / sizeOfAll(packets) : 1}>
+            <div className={styles.hero}>
+              <h2>{days} gefunden</h2>
+              <p>{longDate(found.from)} bis {longDate(found.to)}</p>
+            </div>
+          </Night>
           {paused && <div className={styles.paused}>{load}</div>}
           <List label="Gefunden">
             {shown.map(({ metric, name }) => (
@@ -199,31 +210,43 @@ export function Import({ person }: { person: { id: string; email: string } }) {
     case "ready":
       return (
         <Stage ref={stage} name="Alles da">
-          <div className={styles.drop}>
-            <Badge icon="check" color="#1a7a37" large />
-            <h2>Alles da</h2>
-            <p>{count(state.saved, "Wert ist", "Werte sind")} in deinem Konto{state.nights > 0 && `, darunter die Phasen aus ${count(state.nights, "Nacht", "Nächten")}`}.</p>
-            {state.refused > 0 && <p>{count(state.refused, "Wert war", "Werte waren")} unmöglich und {state.refused === 1 ? "fehlt" : "fehlen"}.</p>}
-            <Actions>
-              <ButtonLink look="primary" href="/">Zu Heute</ButtonLink>
-              <Button onClick={() => setState({ step: "choose" })}>Noch eine Datei</Button>
-            </Actions>
-          </div>
+          <Night found={state.found}>
+            <div className={styles.hero}>
+              <h2>Alles da</h2>
+              <p>{count(state.saved, "Wert ist", "Werte sind")} in deinem Konto{state.found.nights.length > 0 && `, darunter die Phasen aus ${count(state.found.nights.length, "Nacht", "Nächten")}`}.</p>
+              {state.refused > 0 && <p>{count(state.refused, "Wert war", "Werte waren")} unmöglich und {state.refused === 1 ? "fehlt" : "fehlen"}.</p>}
+            </div>
+          </Night>
+          <Actions>
+            {state.found.nights.length > 0 && <ButtonLink look="primary" href={`/trends/schlaf?ansicht=jahr&tag=${state.found.nights.at(-1)!.day}`}>Nächte ansehen</ButtonLink>}
+            <ButtonLink look={state.found.nights.length ? "secondary" : "primary"} href="/">Zu Heute</ButtonLink>
+            <Button onClick={() => setState({ step: "choose" })}>Noch eine Datei</Button>
+          </Actions>
         </Stage>
       );
   }
+}
+
+/** Alle Nächte der Datei als Nordlicht. `share` ist der Anteil, der schon geladen ist. Ohne Phasen bleibt nur der Inhalt. */
+function Night({ found, share = 1, paused, children }: { found: Found; share?: number; paused?: boolean; children: ReactNode }) {
+  const curtain = useMemo(() => curtainOf(found.nights), [found]);
+  return (
+    <div className={styles.night} data-plain={curtain ? undefined : ""} data-paused={paused ? "" : undefined}>
+      {curtain && <div className={styles.lights}><Sky light={curtain} share={share} /></div>}
+      {children}
+    </div>
+  );
 }
 
 const Stage = ({ ref, name, children }: { ref: React.Ref<HTMLDivElement>; name: string; children: ReactNode }) => (
   <div ref={ref} className={styles.stage} role="group" aria-label={name} tabIndex={-1}>{children}</div>
 );
 
-const Progress = ({ title, percent, detail, onCancel }: { title: string; percent: number; detail: string; onCancel: () => void }) => (
-  <div className={styles.drop}>
+const Progress = ({ title, percent, detail }: { title: string; percent: number; detail: string }) => (
+  <>
     <span className={styles.percent} aria-hidden="true">{percent}<small>%</small></span>
     <div className={styles.bar} role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{ transform: `scaleX(${percent / 100})` }} /></div>
     <h2>{title}</h2>
     <p>{detail}</p>
-    <Button onClick={onCancel}>Abbrechen</Button>
-  </div>
+  </>
 );
