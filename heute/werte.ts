@@ -14,15 +14,18 @@ const ENOUGH = 31 * METRICS.length * 3;
  * Die einzige Stelle, die zwischen zwei Quellen wählt (contracts/README.md): von Hand vor der Uhr.
  * Zwischen zwei Uhren gibt es keine Regel, dann gilt immer dieselbe, damit die Anzeige nicht springt.
  */
-export function pick(rows: StoredValue[], metric: string): DayValue[] {
+export function choose(rows: StoredValue[], metric: string): StoredValue[] {
   const rank = ["manual", "apple", "garmin"];
   const best = new Map<string, StoredValue>();
   for (const row of rows) {
     const other = best.get(row.day);
     if (row.metric === metric && (!other || rank.indexOf(row.source) < rank.indexOf(other.source))) best.set(row.day, row);
   }
-  return [...best.values()].map(({ day, value }) => ({ day, value }));
+  return [...best.values()];
 }
+
+/** Dieselbe Auswahl ohne die Quelle, für die Anzeige. */
+export const pick = (rows: StoredValue[], metric: string): DayValue[] => choose(rows, metric).map(({ day, value }) => ({ day, value }));
 
 export function valuesFrom(rows: StoredValue[]): Values {
   const latest = (list: DayValue[]) => list.reduce((last, { day }) => (day > last ? day : last), "");
