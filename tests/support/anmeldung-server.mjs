@@ -45,10 +45,12 @@ const server = createServer(async (request, response) => {
     users.get(body.email).broken = body.broken;
     return send(200, {});
   }
-  // Der Empfang ruft Funktionen mit dem Schlüssel des Servers auf, die Seite „Konto“ mit der Anmeldung der Person.
-  if (url.pathname.startsWith("/rest/v1/rpc/") && !request.headers.authorization) {
-    const answer = await asServer(url, { method: request.method, headers: { apikey: request.headers.apikey ?? "" }, body: JSON.stringify(body), signal: AbortSignal.timeout(5_000) });
-    return send(answer.status, answer.status === 401 ? {} : await answer.json());
+  // Empfang und Import schreiben mit dem Schlüssel des Servers, die Seite „Konto“ mit der Anmeldung der Person.
+  if (url.pathname.startsWith("/rest/v1/") && !request.headers.authorization) {
+    const { apikey = "", prefer = "" } = request.headers;
+    const answer = await asServer(url, { method: request.method, headers: { apikey, prefer }, body: JSON.stringify(body), signal: AbortSignal.timeout(5_000) });
+    const text = await answer.text();
+    return send(answer.status, text ? JSON.parse(text) : undefined);
   }
   if (request.headers.apikey !== "sb_publishable_test") return fail(401, "no_authorization");
 

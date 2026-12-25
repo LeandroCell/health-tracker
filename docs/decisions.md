@@ -47,6 +47,7 @@
 | Ordner `contracts/` statt `shared/` | Gleicher Zweck wie `shared` im Vorschlag, Aufbau wie in unserem Projekt `chess-coach` | Entwurf |
 | Empfang nimmt Teilmengen an | Ein unmöglicher Wert blockiert nicht die übrigen. Er wird abgelehnt und in der Antwort genannt | Entwurf |
 | Person kommt aus dem Schlüssel | Das Datenpaket nennt keine Person, so kann niemand unter fremdem Namen senden | Entwurf |
+| Import über eine eigene Adresse | Alte Health-Daten kommen über `/api/import`, nicht über den Empfang: Die Person kommt dort aus der Anmeldung, ein Schlüssel ist nicht nötig. Der Server schreibt mit `SUPABASE_SECRET_KEY`, weil angemeldete Personen Messwerte nur lesen dürfen. Ein Paket hat bis zu 2.000 Werte, damit die Bremse der Firewall reicht | Vorschlag, Leandro prüft |
 
 ## Weg einer Änderung (0.7)
 

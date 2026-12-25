@@ -87,6 +87,9 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 Die komplette Vergangenheit importieren und Trends sichtbar machen.
 
 - [ ] **2.1 · Justin · Import des Health-Exports.** Der PC liest die ZIP-Datei und lädt nur Tages- und Stundenwerte hoch. *Braucht: 1.10*
+  - Stand: Vorgezogen, die Tageswerte sind gebaut (Schlaf, Ruhepuls, HRV, Schritte), unter Trends > Archiv. Gelesen wird die Datei im Browser. Offen: der Vergleich mit Justins echtem Export und die Stundenwerte, für sie fehlt die Tabelle `hourly_metrics`.
+  - Beachten: Erst in der echten App hochladen, wenn die Testwerte aus Stufe 0 gelöscht sind, sonst stört es den Vergleich von 0.6 und wird mit gelöscht. Alle Tage zählen nach deutscher Zeit, auf Reisen kann ein Wert am falschen Tag landen. Gewicht kommt mit 2.7.
+  - Prüfen: Die fünf Tage aus der Vorschau stimmen mit Apple Health überein. Zweimal hochladen ändert nichts.
 - [x] **2.2 · Leandro · Diagramm-Bausteine.** Tag, Woche, Monat und Jahr. Gut lesbar auf iPhone und PC. *Braucht: 1.10*
   - Erledigt am 23.12.2026, vorgezogen vor 1.4 und 1.10: mit erfundenen Werten, auf dem iPhone getestet. Ansehen in der Vorschau unter `/diagramme`, in der echten App gibt es die Seite nicht. Nach 1.4 Farben und Abstände angleichen, sie stehen am Anfang von `diagramme/diagramme.module.css`.
   - Beachten: Die Bausteine laden keine Daten. Wer sie benutzt, übergibt höchstens einen Wert pro Tag, die Auswahl „von Hand vor Uhr“ passiert vorher. Die Stundenwerte brauchen noch ihre Tabelle. Ein anderer Zeitraum lässt sich nur mit Internet öffnen. Prozentwerte brauchen in 2.4 eine Obergrenze von 100 auf der Achse. Bei der Farbanpassung auch den schwachen Kontrast der Spanne prüfen (`--series-soft`).

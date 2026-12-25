@@ -48,7 +48,7 @@ export const areas: Area[] = [
         points: ["Der fertige Weight Tracker mit gleichem Aussehen", "Fotos und Körpermaße"],
       },
       {
-        slug: "archiv", name: "Archiv", short: "Alle alten Health-Daten", icon: "archive", color: "#6e6e73", stage: 2, source: "Komplettexport aus Apple Health",
+        slug: "archiv", href: "/trends/archiv", name: "Archiv", short: "Alle alten Health-Daten", icon: "archive", color: "#6e6e73", stage: 2, source: "Komplettexport aus Apple Health",
         points: ["Tages- und Stundenwerte aus allen Jahren", "In denselben Diagrammen wie die neuen Werte"],
       },
       {
