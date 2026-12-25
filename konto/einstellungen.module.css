@@ -41,3 +41,13 @@
 .signOut button {
   width: 100%;
 }
+
+/* Der Schalter zeigt keine Schrift, die Prüfung auf Kontrast liest trotzdem seine Farbe. Ohne Angabe nimmt der Browser
+   Schwarz auf der Akzentfarbe oder, gesperrt, ein Grau in einem Format, das die Prüfung nicht kennt. */
+.stack [role="switch"] {
+  color: var(--label);
+}
+
+.stack [role="switch"]:checked {
+  color: #ffffff;
+}

@@ -18,3 +18,18 @@ self.addEventListener("fetch", (event) => {
   if (event.request.mode !== "navigate" || new URL(event.request.url).pathname === "/konto/export") return;
   event.respondWith(fetch(event.request).catch(() => caches.match(PAGE)));
 });
+
+// Tägliche Erinnerung. Der Server schickt nie Inhalt mit, deshalb stehen auch auf dem Sperrbildschirm keine Werte.
+self.addEventListener("push", (event) => {
+  event.waitUntil(self.registration.showNotification("Zeit für deinen Eintrag", { body: "Tippe hier, um dein Tagebuch zu öffnen.", icon: "/symbole/app-192.png", tag: "erinnerung" }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: "window" }).then(async ([open]) => {
+    if (!open) return self.clients.openWindow("/tagebuch");
+    // Zuerst nach vorn: Nur solange die Mitteilung frisch angetippt ist, darf der Service Worker das.
+    await open.focus();
+    return open.navigate("/tagebuch");
+  }));
+});

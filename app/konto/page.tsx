@@ -7,13 +7,17 @@ import { requirePerson } from "../../konto/sitzung";
 import { getOverview } from "../../konto/uebersicht";
 import { getWatch } from "../../konto/uhr";
 import { WatchChoice } from "../../konto/uhr-auswahl";
+import { getPublicKey, getReminder } from "../../mitteilungen/erinnerung";
+import { ReminderSetting } from "../../mitteilungen/einstellung";
 import { Button, Card, List, Notice, Page, Row, Section } from "../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Konto – Health Tracker" };
 
 export default async function AccountPage({ searchParams }: PageProps<"/konto">) {
   const { email } = await requirePerson();
-  const [{ keys, readKeys, transfers }, watch] = await Promise.all([getOverview(), getWatch()]);
+  // Ohne Schlüssel für Mitteilungen gibt es keine Erinnerung.
+  const publicKey = getPublicKey();
+  const [{ keys, readKeys, transfers }, watch, reminder] = await Promise.all([getOverview(), getWatch(), publicKey ? getReminder() : undefined]);
   const host = (await headers()).get("host");
   const downloadFailed = (await searchParams).download === "fehler";
   return (
@@ -23,6 +27,12 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
       <Section title="Deine Uhr" footnote={`Danach richten sich nur die Hinweise in der App, nicht deine Werte.${watch === "garmin" ? " Verbunden ist Garmin noch nicht." : ""}`}>
         <WatchChoice watch={watch} />
       </Section>
+
+      {publicKey && reminder && (
+        <Section title="Erinnerung" footnote="Sie kommt bis zu 30 Minuten nach der Uhrzeit, und nur, wenn an dem Tag noch nichts im Tagebuch steht. Auf dem Sperrbildschirm stehen keine Werte.">
+          <ReminderSetting publicKey={publicKey} {...reminder} />
+        </Section>
+      )}
 
       <Section title="Letzte Übertragungen">
         {transfers.length === 0 ? <Card><p>Noch keine Übertragung.</p></Card> : (

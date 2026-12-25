@@ -22,7 +22,7 @@ function readKeys() {
 export const getPublicKey = () => readKeys()?.publicKey ?? null;
 
 /**
- * Weckt ein Gerät, ohne Inhalt: Was dort steht, weiß nur die App auf dem Gerät (public/mitteilungen.js).
+ * Weckt ein Gerät, ohne Inhalt: Was dort steht, weiß nur die App auf dem Gerät (public/sw.js).
  * „gone“ heißt, dass der Anbieter das Gerät nicht mehr kennt. Der Ausweis folgt RFC 8292.
  */
 export async function notify(endpoint: string): Promise<"sent" | "gone" | "failed"> {

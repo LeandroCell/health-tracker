@@ -41,10 +41,20 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, key_hash: person_id.slice(-1).repeat(64) }),
     change: "created_at = now()", // Das Sperren prüft ein eigener Test.
   },
+  push_devices: {
+    readable: true,
+    row: (person_id) => ({ person_id, endpoint: `https://web.push.apple.com/${person_id}` }),
+    change: "created_at = now()",
+  },
   read_keys: {
     readable: true,
     row: (person_id) => ({ person_id, key_hash: person_id.slice(-1).repeat(64) }),
     change: "last_read_at = now()", // Das Sperren prüft ein eigener Test.
+  },
+  reminders: {
+    readable: true,
+    row: (person_id) => ({ person_id, remind_at: "20:00", time_zone: "Europe/Berlin" }),
+    change: "last_day = '2026-01-15'", // Uhrzeit und Zeitzone ändern prüft ein eigener Test.
   },
   settings: {
     readable: true,
@@ -121,7 +131,9 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     habit_checks: "INSERT SELECT",
     habits: "INSERT SELECT",
     ingest_keys: "SELECT",
+    push_devices: "DELETE SELECT",
     read_keys: "SELECT",
+    reminders: "INSERT SELECT",
     settings: "INSERT SELECT",
     sleep_segments: "DELETE INSERT SELECT UPDATE",
     sync_runs: "INSERT SELECT",
@@ -149,10 +161,12 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "current_person", ...person },
     { name: "delete_my_data", ...person },
     { name: "export_my_data", ...person },
+    { name: "forget_push_devices", ...server },
     { name: "ingest_person", ...server },
     { name: "my_habits", ...person },
     { name: "read_values", ...server },
     { name: "save_ingest", ...server },
+    { name: "take_due_reminders", ...server },
   ]);
 });
 
@@ -171,8 +185,11 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated habits UPDATE", columns: "archived_at name symbol weekly_goal" },
     { right: "authenticated ingest_keys INSERT", columns: "key_hash" },
     { right: "authenticated ingest_keys UPDATE", columns: "revoked_at" },
+    { right: "authenticated push_devices INSERT", columns: "endpoint" },
     { right: "authenticated read_keys INSERT", columns: "key_hash" },
     { right: "authenticated read_keys UPDATE", columns: "revoked_at" },
+    { right: "authenticated reminders INSERT", columns: "remind_at time_zone" },
+    { right: "authenticated reminders UPDATE", columns: "remind_at time_zone" },
     { right: "authenticated settings INSERT", columns: "watch" },
     { right: "authenticated settings UPDATE", columns: "watch" },
     { right: "authenticated weight_entries INSERT", columns: "day details note weight" },
@@ -188,6 +205,13 @@ test("der Server darf an Leseschlüsseln nur den Abruf vermerken", async () => {
     select string_agg(column_name, ' ' order by column_name) as columns from information_schema.column_privileges
     where table_schema = 'public' and table_name = 'read_keys' and grantee = 'service_role' and privilege_type <> 'SELECT'`);
   expect(rows).toEqual([{ columns: "last_read_at window_count window_start" }]);
+});
+
+test("der Server darf an Erinnerungen nur den Tag vermerken", async () => {
+  const { rows } = await db.query(`
+    select string_agg(column_name, ' ' order by column_name) as columns from information_schema.column_privileges
+    where table_schema = 'public' and table_name = 'reminders' and grantee = 'service_role' and privilege_type = 'UPDATE'`);
+  expect(rows).toEqual([{ columns: "last_day" }]);
 });
 
 test("keine Funktion läuft mit den Rechten ihres Besitzers", async () => {
@@ -315,6 +339,39 @@ describe("eigene Uhr", () => {
     expect(changed).toEqual([{ person_id: PERSON_A, watch: "apple" }, { person_id: PERSON_B, watch: "garmin" }]);
     await expect(as(PERSON_A, "update public.settings set watch = 'sonnenuhr'")).rejects.toThrow("violates check constraint");
     expect(await everything("settings")).toEqual(changed);
+  });
+});
+
+describe("eigene Erinnerung und Geräte", () => {
+  const as = (person: string, sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(person), sql, params);
+
+  test("anlegen: die Person kommt aus der Anmeldung, und es bleibt bei einer Erinnerung", async () => {
+    await db.exec("truncate reminders, push_devices");
+    await as(PERSON_A, "insert into public.reminders (remind_at, time_zone) values ('21:15', 'Europe/Berlin')");
+    await as(PERSON_A, "insert into public.push_devices (endpoint) values ('https://web.push.apple.com/neu')");
+    expect(await everything("reminders")).toEqual([{ person_id: PERSON_A, remind_at: "21:15:00", time_zone: "Europe/Berlin", last_day: null }]);
+    expect(await everything("push_devices")).toMatchObject([{ person_id: PERSON_A, endpoint: "https://web.push.apple.com/neu" }]);
+    await expect(as(PERSON_A, "insert into public.reminders (remind_at, time_zone) values ('20:00', 'Europe/Berlin')")).rejects.toThrow("duplicate key");
+  });
+
+  test("anlegen geht nicht ohne Person", async () => {
+    const nobody = (sql: string) => queryAs(db, "authenticated", { role: "authenticated" }, sql);
+    await expect(nobody("insert into public.reminders (remind_at, time_zone) values ('20:00', 'Europe/Berlin')")).rejects.toThrow(/row-level security|null value/);
+    await expect(nobody("insert into public.push_devices (endpoint) values ('https://web.push.apple.com/neu')")).rejects.toThrow(/row-level security|null value/);
+  });
+
+  test("ändern trifft nur die eigene Erinnerung", async () => {
+    await as(PERSON_A, "update public.reminders set remind_at = '07:30', time_zone = 'America/New_York'");
+    expect(await everything("reminders")).toMatchObject([
+      { person_id: PERSON_A, remind_at: "07:30:00", time_zone: "America/New_York" },
+      { person_id: PERSON_B, remind_at: "20:00:00", time_zone: "Europe/Berlin" },
+    ]);
+  });
+
+  test("ein Gerät gehört nie zu zwei Konten", async () => {
+    const before = await everything("push_devices");
+    await expect(as(PERSON_A, "insert into public.push_devices (endpoint) values ($1)", [`https://web.push.apple.com/${PERSON_B}`])).rejects.toThrow("duplicate key");
+    expect(await everything("push_devices")).toEqual(before);
   });
 });
 
