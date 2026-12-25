@@ -11,7 +11,7 @@
       "post": {
         "operationId": "ingest",
         "summary": "Messwerte vom iPhone-Kurzbefehl annehmen",
-        "description": "Gefahrlos wiederholbar: Derselbe Datensatz wird überschrieben.",
+        "description": "Gefahrlos wiederholbar: Derselbe Datensatz wird überschrieben. Schlafphasen ersetzen die ganze Nacht.",
         "security": [{ "ingestKey": [] }],
         "requestBody": {
           "required": true,

@@ -99,7 +99,7 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     entries: "INSERT SELECT",
     entry_fields: "INSERT SELECT",
     ingest_keys: "SELECT",
-    sleep_segments: "INSERT SELECT UPDATE",
+    sleep_segments: "DELETE INSERT SELECT UPDATE",
     sync_runs: "INSERT SELECT",
     weight_entries: "INSERT SELECT",
     weight_photos: "INSERT SELECT",
