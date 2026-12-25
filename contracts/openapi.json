@@ -138,7 +138,6 @@
       },
       "ReadResponse": {
         "type": "object",
-        "additionalProperties": false,
         "required": ["schemaVersion", "from", "to", "dailyMetrics", "sleepSegments", "weightEntries", "weightGoal"],
         "properties": {
           "schemaVersion": { "const": 1, "description": "Steigt nur, wenn sich ein vorhandenes Feld ändert. Neue Felder können jederzeit dazukommen." },

@@ -54,6 +54,8 @@ async function read(from = DAY, to = from, key = KEY_A) {
   const body = await response.json();
   expect(response.status).toBe(200);
   expect(matches("ReadResponse", body), JSON.stringify(ajv.errors)).toBe(true);
+  // Der Vertrag lässt neue Felder zu, damit Programme daran nicht scheitern. Hier fällt jedes auf, das niemand eingetragen hat.
+  expect(Object.keys(body).sort()).toEqual(Object.keys(openapi.components.schemas.ReadResponse.properties).sort());
   return body;
 }
 
@@ -234,6 +236,11 @@ describe("Schlüssel", () => {
     expect((await send(SENDING_KEY)).status).toBe(200);
   });
 
+  test("der Schlüssel des Kurzbefehls kann nichts lesen, auch wenn seine Prüfsumme hier stünde", async () => {
+    await db.query("insert into read_keys (key_hash, person_id) values ($1, $2)", [hash(SENDING_KEY), PERSON_A]);
+    await expectError(await call(query, SENDING_KEY), 401, "UNAUTHORIZED");
+  });
+
   test("nach „Alles löschen“ ist auch der Leseschlüssel weg, der andere bleibt", async () => {
     await queryAs(db, "authenticated", { sub: PERSON_A, role: "authenticated", aal: "aal1" }, "select public.delete_my_data()");
     await expectError(await call(query), 401, "UNAUTHORIZED");
@@ -261,11 +268,23 @@ describe("Bremse", () => {
     expect((await call(query, KEY_B)).status).toBe(200);
   });
 
+  test("ein Abruf verschiebt den Beginn der zehn Minuten nicht, sonst käme ein regelmäßiges Programm nie wieder frei", async () => {
+    await db.exec("update read_keys set window_start = now() - interval '9 minutes', window_count = 5");
+    await read();
+    expect((await db.query("select window_count, window_start < now() - interval '8 minutes' as same from read_keys where key_hash = $1", [hash(KEY_A)])).rows).toEqual([{ window_count: 6, same: true }]);
+  });
+
   test("nach zehn Minuten geht es weiter, und die Zählung beginnt neu", async () => {
     await db.exec("update read_keys set window_start = now() - interval '10 minutes', window_count = 61");
     await read();
     expect((await db.query("select window_count, window_start > now() - interval '1 minute' as fresh from read_keys where key_hash = $1", [hash(KEY_A)])).rows).toEqual([{ window_count: 1, fresh: true }]);
   });
+});
+
+test("die Antwort kommt als Datenstrom ohne feste Länge, denn fertige Antworten begrenzt Vercel", async () => {
+  const response = await call(`?from=${DAY}&to=${DAY}`);
+  expect(response.headers.get("content-length")).toBeNull();
+  expect(response.headers.get("content-type")).toBe("application/json");
 });
 
 test("nichts wird zwischengespeichert, und fremde Webseiten dürfen nicht mitlesen", async () => {

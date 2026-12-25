@@ -79,7 +79,7 @@ Schützenswert sind die Gesundheitsdaten beider, Fotos, Schlüssel und Sicherung
 | Empfang | Daten landen beim Falschen | Person kommt nur aus dem Schlüssel | 0.5, 1.5 |
 | Empfang | Überlastung | Höchstgröße und Begrenzung pro Schlüssel | 1.5 |
 | Kurzbefehl | Schlüssel steckt im geteilten Kurzbefehl | Vor dem Teilen entfernen, bei Verdacht sperren | 1.7 |
-| Lesezugang | Leseschlüssel wird gestohlen | Nur lesen, ohne Fotos und Notizen, nur als Hash gespeichert, sofort sperrbar. „Zuletzt gelesen“ macht fremde Abrufe sichtbar | 1.12 |
+| Lesezugang | Leseschlüssel wird gestohlen | Nur lesen, ohne Fotos und Notizen, nur als Hash gespeichert, sofort sperrbar. „Zuletzt gelesen“ zeigt fremde Abrufe nur, wenn das eigene Programm gerade nicht liest | 1.12 |
 | Lesezugang | Ein Fehler gibt Werte des anderen oder Privates heraus | Person kommt nur aus dem Schlüssel. Die Funktion nennt jedes Feld einzeln, Neues ist zunächst nicht dabei | 1.12 |
 | Datenbank | Einer sieht Daten des anderen | Zugriffsregeln je Zeile, Tests mit falschem Konto | 1.2, 6.2 |
 | Anmeldung | Fremder registriert sich oder rät das Passwort | Registrierung gesperrt, lange Passwörter empfohlen, begrenzte Versuche | 1.3 |

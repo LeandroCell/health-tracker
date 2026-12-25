@@ -37,6 +37,7 @@ declare
   v_count integer;
 begin
   -- Das Ändern sperrt die Zeile: Gleichzeitige Abrufe zählen richtig, Sperren und Löschen warten oder gelten schon.
+  -- Kein automatischer Test: PGlite kennt nur eine Verbindung. Von Hand mit Postgres 15 und 17 geprüft.
   update public.read_keys set
     window_start = case when window_start > now() - interval '10 minutes' then window_start else now() end,
     window_count = case when window_start > now() - interval '10 minutes' then least(window_count, 60) + 1 else 1 end,
