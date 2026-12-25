@@ -48,6 +48,7 @@
 | Bremse im Empfang | Höchstens 60 gespeicherte Übertragungen pro Person in 10 Minuten, danach Antwort 429. Ein Lauf des Kurzbefehls braucht zwei. Gezählt wird in `sync_runs`, dafür ändert sich keine Tabelle | entschieden von Justin, 25.12.2026 |
 | Empfang nimmt Teilmengen an | Ein unmöglicher Wert blockiert nicht die übrigen. Er wird abgelehnt und in der Antwort genannt | Entwurf |
 | Person kommt aus dem Schlüssel | Das Datenpaket nennt keine Person, so kann niemand unter fremdem Namen senden | Entwurf |
+| Import über eine eigene Adresse | Alte Health-Daten kommen über `/api/import`, nicht über den Empfang: Die Person kommt dort aus der Anmeldung, ein Schlüssel ist nicht nötig. Der Server schreibt mit `SUPABASE_SECRET_KEY`, weil angemeldete Personen Messwerte nur lesen dürfen. Ein Paket hat bis zu 2.000 Werte, damit die Bremse der Firewall reicht | Vorschlag, Leandro prüft |
 
 ## Weg einer Änderung (0.7)
 

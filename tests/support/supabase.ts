@@ -100,13 +100,13 @@ export function tableFetch(db: PGlite, secretKey: string, users: object[]): type
   };
 }
 
-/** Nimmt Aufrufe des Empfangs wie Supabase entgegen: Funktionen (POST /rest/v1/rpc/<Funktion>) und die letzten Übertragungen. */
+/** Nimmt Aufrufe des Servers wie Supabase entgegen: POST /rest/v1/rpc/<Funktion>, Tageswerte mit Überschreiben und die letzten Übertragungen. */
 export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
   return async (input, init) => {
     const { pathname, searchParams } = new URL(String(input));
     const name = pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/)?.[1];
     const counts = pathname === "/rest/v1/sync_runs" && (init?.method ?? "GET") === "GET";
-    if (!counts && (!name || init?.method !== "POST")) return new Response(null, { status: 404 });
+    if (!counts && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
     const headers = new Headers(init?.headers);
     // Die neuen Schlüssel (sb_secret_…) gehören laut Supabase nur in „apikey“.
     if (headers.get("apikey") !== secretKey || headers.has("authorization")) return new Response(null, { status: 401 });
@@ -119,6 +119,21 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
         return Response.json(rows);
       });
     }
+    const refused = (error: Error) => Response.json({ message: error.message }, { status: 400 });
+    if (!name) {
+      if (!headers.get("prefer")?.includes("resolution=merge-duplicates")) return new Response(null, { status: 409 });
+      const [first] = JSON.parse(String(init.body)) as object[];
+      const columns = Object.keys(first!).join(", ");
+      return db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        await tx.query(
+          `insert into public.daily_metrics (${columns}) select ${columns} from jsonb_populate_recordset(null::public.daily_metrics, $1::jsonb)
+           on conflict (${searchParams.get("on_conflict")}) do update set ${Object.keys(first!).map((column) => `${column} = excluded.${column}`).join(", ")}`,
+          [init.body],
+        );
+        return new Response(null, { status: 201 });
+      }).catch(refused);
+    }
     const args = Object.entries(JSON.parse(String(init.body)) as Record<string, unknown>);
     const list = args.map(([key], index) => `${key} => $${index + 1}`).join(", ");
     const run = db.transaction(async (tx) => {
@@ -127,6 +142,6 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
       return Response.json(rows[0]?.result ?? null);
     });
     // Lehnt die Datenbank ab, antwortet Supabase mit einem Fehlerstatus und dem Text der Datenbank.
-    return run.catch((error: Error) => Response.json({ message: error.message }, { status: 400 }));
+    return run.catch(refused);
   };
 }
