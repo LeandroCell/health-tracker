@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useActionState } from "react";
-import { signIn, signOut } from "./aktionen";
+import { signIn } from "./aktionen";
 import styles from "./konto.module.css";
 
 export const Problem = ({ children }: { children?: string }) => (children ? <p id="problem" className={styles.problem} role="alert">{children}</p> : null);
@@ -25,14 +25,6 @@ export function SignInForm() {
       <input id="password" name="password" type="password" autoComplete="current-password" required {...fieldState(error)} />
       <Problem>{error}</Problem>
       <SubmitButton pending={pending}>Anmelden</SubmitButton>
-    </form>
-  );
-}
-
-export function SignOutForm() {
-  return (
-    <form className={styles.form} action={signOut}>
-      <button className={styles.secondary}>Abmelden</button>
     </form>
   );
 }

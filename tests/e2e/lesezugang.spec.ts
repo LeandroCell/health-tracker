@@ -15,7 +15,7 @@ async function createAccess(page: Page) {
 
 test("Lesezugang erstellen, damit lesen, sperren: danach kommt sofort nichts mehr", async ({ page, request }) => {
   await signIn(page);
-  await expect(page.getByText("Noch kein Lesezugang.")).toBeVisible();
+  await expect(page.getByText("Noch kein Lesezugang")).toBeVisible();
   await expect(page.getByText(/\/api\/read$/)).toBeVisible();
   await send(request, await createKey(page));
   const key = await createAccess(page);
@@ -34,7 +34,7 @@ test("Lesezugang erstellen, damit lesen, sperren: danach kommt sofort nichts meh
 
   page.once("dialog", (dialog) => dialog.accept());
   await accesses(page).getByRole("button", { name: /sperren/ }).click();
-  await expect(page.getByText("Noch kein Lesezugang.")).toBeVisible();
+  await expect(page.getByText("Noch kein Lesezugang")).toBeVisible();
   await expect(page.getByRole("status")).toBeFocused();
   expect((await read(request, key)).status()).toBe(401);
   await expect(page.getByRole("list", { name: "Schlüssel" }).getByRole("listitem")).toHaveCount(1);
@@ -57,7 +57,7 @@ test("der andere sieht den Lesezugang nicht, kann ihn nicht sperren und liest nu
 
   const other = await (await browser.newContext({ baseURL })).newPage();
   await signIn(other);
-  await expect(other.getByText("Noch kein Lesezugang.")).toBeVisible();
+  await expect(other.getByText("Noch kein Lesezugang")).toBeVisible();
   const otherKey = await createAccess(other);
   expect((await (await read(request, otherKey)).json()).dailyMetrics).toEqual([]);
   await accesses(other).locator("input[name=key]").evaluate((input: HTMLInputElement, value) => (input.value = value), hash);

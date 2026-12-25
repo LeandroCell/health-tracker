@@ -2,25 +2,25 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Problem, SubmitButton } from "./formulare";
-import styles from "./konto.module.css";
+import { Actions, Button, Card, Field, List, Notice, Row } from "../ui/bausteine";
+import styles from "./einstellungen.module.css";
 import { createKey, createReadKey, revokeKey, revokeReadKey } from "./schluessel-aktionen";
 import type { Key } from "./uebersicht";
 
 const kinds = {
   send: {
-    create: createKey, revoke: revokeKey, id: "new-key", word: "Schlüssel", list: "Schlüssel",
-    empty: "Noch kein Schlüssel.", first: "Schlüssel erstellen", more: "Weiteren Schlüssel erstellen", field: "Dein neuer Schlüssel",
+    create: createKey, revoke: revokeKey, word: "Schlüssel", list: "Schlüssel",
+    icon: "sync", empty: "Noch kein Schlüssel", about: "Mit einem Schlüssel sendet der Kurzbefehl Werte in dein Konto.", first: "Schlüssel erstellen", more: "Weiteren Schlüssel erstellen", field: "Dein neuer Schlüssel",
     warning: "Schlüssel sperren? Der Kurzbefehl, in dem er steckt, kann danach nichts mehr senden. Das lässt sich nicht rückgängig machen.",
     hint: "Er erscheint nur dieses eine Mal. Füge ihn jetzt im Kurzbefehl und im Passwortmanager ein.",
   },
   read: {
-    create: createReadKey, revoke: revokeReadKey, id: "new-read-key", word: "Lesezugang", list: "Lesezugänge",
-    empty: "Noch kein Lesezugang.", first: "Lesezugang erstellen", more: "Weiteren Lesezugang erstellen", field: "Dein neuer API-Schlüssel zum Lesen",
+    create: createReadKey, revoke: revokeReadKey, word: "Lesezugang", list: "Lesezugänge",
+    icon: "lock", empty: "Noch kein Lesezugang", about: "Mit einem API-Schlüssel liest ein eigenes Programm deine Werte, etwa ein Dashboard. Ändern kann es nichts.", first: "Lesezugang erstellen", more: "Weiteren Lesezugang erstellen", field: "Dein neuer API-Schlüssel zum Lesen",
     warning: "Lesezugang sperren? Das Programm, in dem er steckt, bekommt danach keine Werte mehr. Was es schon gespeichert hat, bleibt dort. Das lässt sich nicht rückgängig machen.",
     hint: "Er erscheint nur dieses eine Mal. Trage ihn jetzt in dein Programm und in den Passwortmanager ein. Wer ihn hat, kann deine Werte lesen.",
   },
-};
+} as const;
 type Kind = keyof typeof kinds;
 
 /** So beginnt auch die Prüfsumme, die der Kurzbefehl bei einer Absage nennt. */
@@ -59,35 +59,36 @@ export function Keys({ keys, kind }: { keys: Key[]; kind: Kind }) {
   }, [state]);
 
   return (
-    <>
-      {keys.length === 0 ? <p>{texts.empty}</p> : (
-        <ul role="list" className={styles.list} aria-label={texts.list}>
+    <div className={styles.stack}>
+      {keys.length > 0 && (
+        <List label={texts.list}>
           {keys.map(({ hash, created, used }) => (
-            <li key={hash}>
-              <div>
-                <span>Erstellt am {created}</span>
-                {used && <span>{used}</span>}
-                <span className={styles.detail}>Prüfsumme beginnt mit {short(hash)}</span>
-              </div>
-              <form className={styles.form} action={action} onSubmit={(event) => busy && event.preventDefault()}>
+            <Row key={hash} name={`${texts.word} ${short(hash)}`} detail={`${used ? `${used}. ` : ""}Erstellt am ${created}`} badge={{ icon: texts.icon, color: "#5856d6" }} value={
+              <form action={action} onSubmit={(event) => busy && event.preventDefault()}>
                 <input type="hidden" name="key" value={hash} />
-                <button className={styles.secondary} aria-disabled={busy} aria-label={`${texts.word} ${short(hash)} sperren`}>Sperren</button>
+                <Button type="submit" look="danger" aria-disabled={busy || undefined} aria-label={`${texts.word} ${short(hash)} sperren`}>Sperren</Button>
               </form>
-            </li>
+            } />
           ))}
-        </ul>
+        </List>
       )}
       {state.revoked && !busy && <p ref={revokedNote} role="status" tabIndex={-1} className={styles.note}>{texts.word} {short(state.revoked)} ist gesperrt.</p>}
-      {state.error && !busy && <div className={styles.form}><Problem>{state.error}</Problem></div>}
-      {fresh && <NewKey key={fresh.hash} value={fresh.key} {...texts} />}
-      <form className={styles.form} action={action}>
-        <SubmitButton pending={busy} look={keys.length ? "secondary" : "primary"}>{keys.length ? texts.more : texts.first}</SubmitButton>
-      </form>
-    </>
+      {state.error && !busy && <Notice tone="bad">{state.error}</Notice>}
+      {fresh && <NewKey key={fresh.hash} value={fresh.key} label={texts.field} hint={texts.hint} />}
+      {keys.length > 0
+        ? <form action={action}><Button type="submit" icon="plus" pending={busy}>{texts.more}</Button></form>
+        : (
+          <Card>
+            <h3>{texts.empty}</h3>
+            <p>{texts.about}</p>
+            <form action={action}><Actions><Button type="submit" icon="plus" pending={busy}>{texts.first}</Button></Actions></form>
+          </Card>
+        )}
+    </div>
   );
 }
 
-function NewKey({ value, id, field: label, hint }: { value: string; id: string; field: string; hint: string }) {
+function NewKey({ value, label, hint }: { value: string; label: string; hint: string }) {
   const field = useRef<HTMLInputElement>(null);
   const [note, setNote] = useState("");
   useEffect(() => field.current?.focus(), []);
@@ -103,12 +104,10 @@ function NewKey({ value, id, field: label, hint }: { value: string; id: string; 
   }
 
   return (
-    <div className={styles.form}>
-      <label htmlFor={id}>{label}</label>
-      <input id={id} ref={field} readOnly value={value} autoComplete="off" spellCheck={false} aria-describedby={`${id}-hint`} onFocus={(event) => event.target.select()} />
-      <p id={`${id}-hint`}>{hint}</p>
-      <button type="button" className={styles.primary} onClick={copy}>Kopieren</button>
+    <Card>
+      <Field label={label} hint={hint} ref={field} readOnly value={value} autoComplete="off" spellCheck={false} onFocus={(event) => event.target.select()} />
+      <Actions><Button look="primary" icon="copy" onClick={copy}>Kopieren</Button></Actions>
       <p role="status" className={styles.note}>{note}</p>
-    </div>
+    </Card>
   );
 }

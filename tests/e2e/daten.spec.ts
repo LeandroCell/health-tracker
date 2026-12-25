@@ -79,8 +79,8 @@ test("Löschen: erst mit dem richtigen Wort, dann ist alles Eigene weg und nicht
   await expect(page.getByRole("status")).toHaveText("Alle deine Daten sind gelöscht.");
   await expect(page.getByRole("status")).toBeFocused();
   expect((await send(request, key)).status()).toBe(401);
-  await page.getByRole("link", { name: "Zurück zum Konto" }).click();
-  await expect(page.getByText("Noch kein Schlüssel.")).toBeVisible();
+  await page.getByRole("link", { name: "Zurück zu Konto" }).click();
+  await expect(page.getByText("Noch kein Schlüssel")).toBeVisible();
   await expect(page.getByText("Noch keine Übertragung.")).toBeVisible();
   expect((await download(page)).content.daten.daily_metrics).toEqual([]);
 
@@ -117,7 +117,7 @@ test("nach dem Löschen zeigt auch die Zurück-Taste nichts Altes", async ({ pag
   await confirm(page).click();
   await expect(page.getByRole("status")).toHaveText("Alle deine Daten sind gelöscht.");
   await page.goBack();
-  await expect(page.getByText("Noch kein Schlüssel.")).toBeVisible();
+  await expect(page.getByText("Noch kein Schlüssel")).toBeVisible();
 });
 
 test("ohne Anmeldung führen Seite und Löschen zur Anmeldung", async ({ page, context }) => {
