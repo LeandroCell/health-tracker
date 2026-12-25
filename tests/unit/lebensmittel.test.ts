@@ -16,7 +16,7 @@ vi.mock("../../konto/sitzung", () => ({
     return { id: "00000000-0000-4000-8000-00000000000a", email: "a@example.test" };
   },
   // Keine eigenen Produkte. Den eigenen Bestand prüft eigene-aktionen.test.ts.
-  getAuthClient: async () => ({ from: () => ({ select: () => ({ eq: async () => ({ data: [], error: null }) }) }) }),
+  getAuthClient: async () => ({ from: () => ({ select: () => ({ order: () => ({ order: async () => ({ data: [], error: null }) }) }) }) }),
 }));
 
 const nutrients = {
@@ -138,6 +138,18 @@ test("Zucker über den Kohlenhydraten: beide Werte sind unsicher und werden leer
 test("gesättigte Fette über dem Fett: beide Werte werden leer", () => {
   const food = toFood(CODE, only({ fat: { value: 3 }, "saturated-fat": { value: 4 }, proteins: { value: 2 } }));
   expect(food.nutrients).toMatchObject({ fat: null, saturatedFat: null, protein: 2 });
+});
+
+test("aus Zutaten geschätzte Werte und Grenzen wie „<0,5“ sind keine Angabe", () => {
+  const food = toFood(CODE, only({
+    carbohydrates: { value: 5, unit: "g", source: "packaging" },
+    sugars: { value: 6.2, unit: "g", source: "estimate", modifier: "~" },
+    fiber: { value: 0, unit: "g", source: "estimate", modifier: "~" },
+    fat: { value: 0.5, unit: "g", source: "packaging", modifier: "<" },
+    proteins: { value: 20, unit: "g", source: "packaging", modifier: ">" },
+    salt: { value: 1.25, unit: "g", source: "packaging", modifier: "~" },
+  }));
+  expect(food.nutrients).toEqual({ kcal: null, fat: null, saturatedFat: null, carbohydrates: 5, sugars: null, fiber: null, protein: null, salt: 1.25 });
 });
 
 test("Teilwert gleich dem Ganzen ist möglich", () => {

@@ -22,8 +22,14 @@ const overrides = { locateFile: (path: string, prefix: string) => (path.endsWith
 
 /** Lädt den Leser erst beim Scannen. */
 async function loadReader() {
-  const { prepareZXingModule, readBarcodes } = await import("zxing-wasm/reader");
-  await prepareZXingModule({ overrides, fireImmediately: true });
+  const { prepareZXingModule, purgeZXingModule, readBarcodes } = await import("zxing-wasm/reader");
+  try {
+    await prepareZXingModule({ overrides, fireImmediately: true });
+  } catch (error) {
+    // Der Leser merkt sich auch ein gescheitertes Laden. Ohne das hier schlüge jeder weitere Versuch fehl.
+    purgeZXingModule();
+    throw error;
+  }
   return (image: ImageData) => readBarcodes(image, { formats: ["EAN13", "EAN8", "UPCA", "ITF14"], tryHarder: true, maxNumberOfSymbols: 1 });
 }
 
@@ -75,7 +81,8 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
       stopped = true;
       clearTimeout(timer);
       for (const track of stream?.getTracks() ?? []) track.stop();
-      element.srcObject = null;
+      // Eine spät erlaubte alte Kamera darf einer neuen nicht das Bild wegnehmen.
+      if (stream && element.srcObject === stream) element.srcObject = null;
     };
     session.current?.();
     session.current = end;
@@ -88,10 +95,10 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
       reader.catch(() => {}); // Fehler kommen beim Warten unten an.
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
       if (stopped) return end();
-      const read = await reader;
-      if (stopped) return;
       element.srcObject = stream;
       await element.play();
+      const read = await reader;
+      if (stopped) return;
 
       const canvas = document.createElement("canvas");
       const context = canvas.getContext("2d", { willReadFrequently: true })!;
@@ -139,7 +146,7 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
       {running
         ? <Button onClick={stop}>Abbrechen</Button>
         : <Button look="primary" onClick={start}>Barcode scannen</Button>}
-      <p className={styles.hint}>{running ? "Halte den Barcode ins Bild. " : ""}Bilder der Kamera verlassen dein Gerät nie. Nur die erkannte Nummer geht an den Server der App.</p>
+      <p className={styles.hint}>{running ? "Halte den Barcode ins Bild. " : ""}Bilder der Kamera verlassen dein Gerät nie. Nur die Nummer geht an den Server der App. Ist es kein eigenes Produkt, fragt er damit bei Open Food Facts nach.</p>
       {problem && <Notice tone={problem === "paused" ? "info" : problem === "failed" ? "bad" : "low"}>{problems[problem]}</Notice>}
     </div>
   );
