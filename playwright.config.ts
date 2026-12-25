@@ -21,9 +21,9 @@ export default defineConfig({
       command: `npm run start -- --port ${port}`,
       port,
       reuseExistingServer: false,
-      // Gilt vor .env.local: Browsertests erreichen nie ein echtes Projekt.
+      // Gilt vor .env.local: Browsertests erreichen nie ein echtes Projekt und nie Open Food Facts.
       // Vercel rechnet in UTC, der Rechner zu Hause nicht.
-      env: { TZ: "UTC", SUPABASE_URL: `http://localhost:${authPort}`, SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test", SUPABASE_SECRET_KEY: "sb_secret_test", FOTO_SCHLUESSEL: Buffer.alloc(32, "test").toString("base64") },
+      env: { TZ: "UTC", SUPABASE_URL: `http://localhost:${authPort}`, SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test", SUPABASE_SECRET_KEY: "sb_secret_test", OPEN_FOOD_FACTS_URL: `http://localhost:${authPort}`, FOTO_SCHLUESSEL: Buffer.alloc(32, "test").toString("base64") },
     },
   ],
 });

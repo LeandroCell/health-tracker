@@ -78,7 +78,7 @@ export const areas: Area[] = [
         points: ["Eigene Pläne mit Übungsliste", "Sätze, Gewichte und Pausentimer, auch ohne Internet", "Bestleistungen und Volumen pro Muskelgruppe"],
       },
       {
-        slug: "ernaehrung", name: "Ernährung", short: "Essen, Wasser, Rezepte", icon: "fork", color: "#33801a", stage: 5, source: "Open Food Facts und eigene Einträge",
+        slug: "ernaehrung", name: "Ernährung", short: "Essen, Wasser, Rezepte", icon: "fork", color: "#33801a", stage: 5, source: "Open Food Facts und eigene Einträge", href: "/eintragen/ernaehrung",
         points: ["Barcode scannen statt suchen", "Kalorien, Makros und Wasser mit eigenen Zielen", "Rezepte und Einkaufsliste"],
       },
     ],
