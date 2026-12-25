@@ -15,6 +15,9 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 </picture>
 
 - **Erholung:** Schlaf, Ruhepuls und HRV ziehen je an einer Seite der Form. Verglichen wird mit deinen letzten 30 Tagen, los geht es nach 14.
+- **Gewicht:** Täglich wiegen in ein paar Sekunden, dazu Fotos und Umfänge. Die Linie bleibt ruhig, auch wenn die Waage schwankt. Fotos verschlüsselt der Server, bevor er sie speichert.
+- **Schlaf:** Dauer, Regelmäßigkeit und Schlafkonto, Nacht für Nacht.
+- **Automatik:** Der Kurzbefehl fragt den Server, was fehlt, und holt bis zu sieben Tage von selbst nach.
 - **Deine Daten:** Alles lässt sich herunterladen oder löschen. Eine verschlüsselte Sicherung läuft jede Woche.
 - **Auf dem Home-Bildschirm:** Die Web-App startet wie eine normale App, in Hell und Dunkel.
 
@@ -27,7 +30,7 @@ Alle Werte in den Bildern sind erfunden.
   <img src="docs/bilder/roadmap-hell.svg" width="100%" alt="Roadmap mit zehn Stufen: 0 Techniktest, 1 Fundament, 2 Schlaf, Herz und Archiv, 3 Tagebuch und Gewohnheiten, 4 Training, 5 Ernährung, 6 Zu zweit, 7 Claude als Coach, 8 Labor und Gesundheitsakte, 9 Ausbau. Der Fortschritt steht in tasks/todo.md.">
 </picture>
 
-**Als Nächstes:** das gemeinsame Datenformat beschließen, den Empfang fertigstellen und den Kurzbefehl ganz ohne Zutun laufen lassen. Garmin kommt dazu, sobald die Uhr da ist.
+**Als Nächstes:** das gemeinsame Datenformat beschließen, die Schlafphasen empfangen und sieben Tage ohne Zutun durchlaufen. Garmin kommt dazu, sobald die Uhr da ist.
 
 Gezählt wird, was gebaut ist. Welche Abnahme noch fehlt, steht bei der [Aufgabe](tasks/todo.md).
 
@@ -71,6 +74,7 @@ npm run dev
 | [docs/pruefprotokoll-0.6.md](docs/pruefprotokoll-0.6.md) | Vorlage für den Drei-Tage-Vergleich |
 | [docs/supabase-einrichten.md](docs/supabase-einrichten.md) | Datenbank anlegen und verbinden |
 | [docs/anmeldung-einrichten.md](docs/anmeldung-einrichten.md) | Konten und was bei einem verlorenen Handy zu tun ist |
+| [gewicht/anleitung.md](gewicht/anleitung.md) | Gewichts-Tracker einrichten und benutzen |
 | [docs/sicherung.md](docs/sicherung.md) | Daten sichern und zurückspielen |
 | [CLAUDE.md](CLAUDE.md) | Regeln für die Arbeit mit Claude |
 

@@ -58,6 +58,18 @@ test("vom ersten Öffnen bis zur zweiten Messung, und alles ist nach dem Neulade
   expect(errors).toEqual([]);
 });
 
+test("ein eigenes Ziel darf eine Nachkommastelle haben", async ({ page }) => {
+  await signIn(page);
+  await setUp(page);
+  await measure(page, "90", 0);
+  await page.getByLabel("Ziel ist Normalgewicht").uncheck();
+  await page.getByLabel("Zielgewicht in kg").fill("77.7");
+  await page.getByRole("button", { name: "Profil speichern" }).click();
+  await expect(page.locator("#gS")).toContainText("bis 77,7 kg.");
+  await page.reload();
+  await expect(page.getByLabel("Zielgewicht in kg")).toHaveValue("77.7");
+});
+
 test("Fotos: hochladen, ansehen, ersetzen und mit der Messung löschen", async ({ page }) => {
   await signIn(page);
   await setUp(page);
