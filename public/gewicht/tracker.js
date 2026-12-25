@@ -201,7 +201,14 @@ $('del').onclick=async()=>{if(!armed){armed=true;$('del').textContent='Wirklich 
 $('cancel').onclick=()=>$('dlg').close();$('zClose').onclick=()=>$('zoom').close();$('add').onclick=()=>openForm();
 $('prof').onsubmit=async e=>{e.preventDefault();const b=$('prof').querySelector('button'),auto=$('pN').checked,h=+$('pH').value,p={height:h,age:+$('pA').value,goal:auto?healthy(h):+$('pG').value,auto};b.disabled=true;let t='Gespeichert';try{await send('PATCH','daten',p);P=p;render()}catch(x){t='Nicht gespeichert';$('profText').textContent=x?.t||'Versuch es noch einmal.'}b.textContent=t;b.disabled=false;setTimeout(()=>b.textContent='Profil speichern',2000)};
 $('pN').onchange=$('pH').oninput=()=>{const on=$('pN').checked;$('pG').disabled=on;if(on&&+$('pH').value>100)$('pG').value=healthy(+$('pH').value)};
-$('slide').oninput=e=>$('stage').style.setProperty('--p',e.target.value+'%');
+// Das iPhone bewegt einen Regler nur am eigenen, hier unsichtbaren Griff. Deshalb folgt das ganze Foto dem Finger.
+{const s=$('stage'),r=$('slide'),set=v=>{r.value=v;s.style.setProperty('--p',r.value+'%')};let d=null;
+  const end=()=>{d=null;s.classList.remove('drag')};
+  r.oninput=()=>set(r.value);
+  s.onpointerdown=e=>{if(!e.isPrimary||e.button>0)return;d={x:e.clientX,v:+r.value};s.classList.add('drag');if(e.pointerType==='mouse')s.setPointerCapture(e.pointerId)};
+  s.onpointermove=e=>{if(!d||!e.isPrimary)return;const x=e.clientX-d.x;if(Math.abs(x)>3)d.moved=true;if(d.moved)set(d.v+x/s.clientWidth*100)};
+  s.onpointerup=e=>{if(!d||!e.isPrimary)return;if(!d.moved)set((e.clientX-s.getBoundingClientRect().left)/s.clientWidth*100);end()};
+  s.onpointercancel=end}
 $('selA').onchange=e=>{A=e.target.value;compare()};$('selB').onchange=e=>{B=e.target.value;compare()};$('selM').onchange=e=>{Mk=e.target.value;mark()};
 const blur=on=>{document.body.classList.toggle('hide',on);$('blur').setAttribute('aria-pressed',on);$('blur').querySelector('span').textContent=on?'Fotos zeigen':'Fotos verbergen';try{localStorage.setItem('gewicht-fotos-verbergen',on?1:'')}catch{}};
 $('blur').onclick=()=>blur(!document.body.classList.contains('hide'));try{if(localStorage.getItem('gewicht-fotos-verbergen'))blur(true)}catch{}
