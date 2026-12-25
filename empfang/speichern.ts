@@ -8,12 +8,12 @@ export class StorageError extends Error {}
 
 /** Person zum Schlüssel, oder null bei unbekanntem oder gesperrtem Schlüssel. */
 export function findPerson(keyHash: string) {
-  return callDatabase("ingest_person", { p_key_hash: keyHash });
+  return callDatabase<string | null>("ingest_person", { p_key_hash: keyHash });
 }
 
 /** Kennung der Übertragung, oder null, wenn der Schlüssel inzwischen gesperrt ist. */
 export function saveIngest(keyHash: string, timeZone: string, metrics: DailyMetric[], rejectedCount: number) {
-  return callDatabase("save_ingest", { p_key_hash: keyHash, p_time_zone: timeZone, p_metrics: metrics, p_rejected_count: rejectedCount });
+  return callDatabase<string | null>("save_ingest", { p_key_hash: keyHash, p_time_zone: timeZone, p_metrics: metrics, p_rejected_count: rejectedCount });
 }
 
 const LIMIT = 60;
@@ -37,7 +37,7 @@ export function readSaved(person: string, from: string): Promise<SavedRow[]> {
   return request(`daily_metrics?${query}`);
 }
 
-const callDatabase = (name: string, args: object): Promise<string | null> =>
+export const callDatabase = <Result>(name: string, args: object): Promise<Result> =>
   request(`rpc/${name}`, { method: "POST", body: JSON.stringify(args) });
 
 async function request(path: string, init?: { method: string; body: string }) {

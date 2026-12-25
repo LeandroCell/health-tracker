@@ -18,6 +18,8 @@ Unsere Uhren sammeln viele Zahlen. Die App erklärt, was sie bedeuten, und verbi
 
 Die Daten kommen zeitversetzt, meist einmal am Morgen.
 
+*(Ergänzung, 25.12.2026)* Jeder kann einem eigenen Programm, etwa einem Dashboard zu Hause, die eigenen Werte zum Lesen geben. Eingetragen wird weiter nur in der App.
+
 ## Module
 
 | Modul | Inhalt | Stufe |
@@ -59,6 +61,7 @@ HRV (Herzfrequenzvariabilität) ist die Schwankung der Abstände zwischen Herzsc
 - Leandros Garmin-Schlüssel liegt verschlüsselt auf dem Server und lässt sich jederzeit bei Garmin löschen.
 - Fotos verschlüsselt der Server, bevor sie zu Supabase gehen. Den Schlüssel dafür hat Justin.
 - Wer den Coach nutzt, schickt seine Tageswerte an Anthropic.
+- *(Ergänzung)* Wer einen Lesezugang erstellt, gibt damit eigene Werte an ein Programm außerhalb der App. Es bekommt weder Fotos noch Notizen und nichts vom anderen. Was es gespeichert hat, löscht die App nicht mit.
 - Beim Ausstieg werden auch alte Sicherungen gelöscht.
 - *(Ergänzung)* Gesundheitsdaten sind nach Art. 9 DSGVO besonders geschützt. Für rein private Nutzung nimmt Art. 2 Abs. 2 lit. c DSGVO persönliche und familiäre Tätigkeiten aus. Ob das hier vollständig greift, ist nicht rechtlich geprüft. Sobald jemand Drittes die App nutzt, muss das neu bewertet werden.
 
@@ -105,6 +108,7 @@ Jede Stufe hat ihre eigene Prüfung in `tasks/todo.md`. V1 ist fertig, wenn alle
 
 - Eigene Uhren-App und Live-Puls: bewusst nicht.
 - Aus Justins Konzept, noch ohne Aufgabe: Module ausblenden, Vorschlag für die Schlafenszeit, Vergleich von Werktagen und Wochenende, Herzfrequenzzonen, EKGs aus dem Komplettexport, Nahrungsergänzung, Vergleich beliebiger Zeiträume.
+- Idee von Leandro, noch ohne Aufgabe: im Konto Apple Watch oder Garmin wählen, danach richten sich Hinweise und Einrichtung. Vorhandene Werte bleiben sichtbar.
 - Eigene iPhone-App: höchstens als Experiment, Entscheidung in Aufgabe 9.5. Grund: 99 $ pro Jahr oder Ablauf nach sieben Tagen.
 
 ## Offen

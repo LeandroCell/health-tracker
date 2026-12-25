@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type StoredValue, valuesFrom } from "./werte";
+import { type StoredValue, choose, valuesFrom } from "./werte";
 
 const row = (metric: string, source: string, value: number, day = "2026-12-25"): StoredValue => ({ day, metric, source, value });
 
@@ -21,4 +21,8 @@ test("HRV von Apple und Garmin werden nie vermischt, es gilt die Uhr mit dem neu
 
 test("ohne Zeilen bleibt alles leer", () => {
   expect(valuesFrom([])).toEqual({ sleep: [], pulse: [], hrv: [], steps: [] });
+});
+
+test("die Auswahl nennt auf Wunsch auch die Quelle", () => {
+  expect(choose([row("steps", "garmin", 100), row("steps", "manual", 200)], "steps")).toEqual([row("steps", "manual", 200)]);
 });

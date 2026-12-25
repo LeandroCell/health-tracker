@@ -17,8 +17,8 @@ export const TABLES = [
   // Ein Foto ist groß. Die Fotos bleiben verschlüsselt, den Schlüssel hat Justin.
   { name: "weight_photos", order: "id", page: 10 },
 ];
-/** Schlüssel für den Empfang erzeugt nach einem Verlust jeder neu. */
-export const NOT_INCLUDED = ["ingest_keys"];
+/** Schlüssel erzeugt nach einem Verlust jeder neu. */
+export const NOT_INCLUDED = ["ingest_keys", "read_keys"];
 
 const PAGE = 1000;
 // Aufbau der Datei: Kennung, Salz (16), Startwert (12), Prüfwert (16), verschlüsselter Inhalt.
