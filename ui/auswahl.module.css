@@ -1,0 +1,60 @@
+.choices {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choices label {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.choices input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  color: inherit;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choices label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.choices label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Bei erzwungenen Farben (Kontrastmodus in Windows) wäre die Auswahl sonst unsichtbar. */
+@media (forced-colors: active) {
+  .choices label:has(:checked) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}

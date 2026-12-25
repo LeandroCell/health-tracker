@@ -1,0 +1,155 @@
+import { type Page, expect, test } from "@playwright/test";
+import { localDay } from "../../diagramme/zeitraum";
+import { shiftDay } from "../../heute/rechnen";
+import { createKey, expectReadable, packet, problem, send, setBroken, signIn } from "../support/konto";
+
+const watch = (page: Page, name: string) => page.getByRole("radio", { name });
+const keys = (page: Page) => page.getByRole("region", { name: "Schlüssel für den Kurzbefehl" });
+/** Wählt und wartet, bis die Datenbank die Uhr kennt: Erst dann steht sie auch nach dem Neuladen da. */
+async function choose(page: Page, name: string) {
+  await page.locator("label", { has: watch(page, name) }).click();
+  await expect(async () => {
+    await page.goto("/konto");
+    await expect(watch(page, name)).toBeChecked({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+}
+
+test("ohne Auswahl bleibt alles wie bisher", async ({ page }) => {
+  await signIn(page);
+  await expect(watch(page, "Apple Watch")).not.toBeChecked();
+  await expect(watch(page, "Garmin")).not.toBeChecked();
+  await expect(keys(page)).toBeVisible();
+  await page.goto("/trends/schlaf");
+  await expect(page.getByRole("main")).toContainText("Der Kurzbefehl auf dem iPhone schickt deinen Schlaf.");
+  await page.goto("/trends/herz");
+  await expect(page.getByRole("main")).toContainText("Apple Watch und Garmin, soweit die Uhr sie misst");
+});
+
+test("mit Garmin spricht die App nicht mehr vom Kurzbefehl, beim anderen Konto schon", async ({ page, browser, baseURL }) => {
+  await signIn(page);
+  await choose(page, "Garmin");
+  await expect(keys(page)).toHaveCount(0);
+
+  await page.goto("/");
+  const transfer = page.getByRole("region", { name: "Übertragung" });
+  await expect(transfer).toContainText("Garmin ist noch nicht verbunden");
+  await expect(transfer).not.toContainText("Kurzbefehl");
+  await transfer.getByRole("link", { name: "Eintragen" }).click();
+  await expect(page).toHaveURL("/eintragen");
+
+  await page.goto("/trends/schlaf");
+  await expect(page.getByRole("heading", { name: "Noch keine Nacht" })).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("sobald Garmin verbunden ist");
+  await expect(page.getByRole("main")).not.toContainText("Kurzbefehl");
+
+  await page.goto("/trends/herz");
+  await expect(page.getByRole("main")).toContainText("Garmin, soweit die Uhr sie misst");
+  await expect(page.getByRole("main")).not.toContainText("Apple Watch");
+
+  const other = await (await browser.newContext({ baseURL })).newPage();
+  await signIn(other);
+  await expect(watch(other, "Garmin")).not.toBeChecked();
+  await expect(keys(other)).toBeVisible();
+  await other.context().close();
+});
+
+test("mit Apple Watch bleibt der Weg über den Kurzbefehl", async ({ page }) => {
+  await signIn(page);
+  await choose(page, "Apple Watch");
+  await expect(keys(page)).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Schlüssel erstellen" })).toBeVisible();
+  await page.goto("/trends/herz");
+  await expect(page.getByRole("main")).toContainText("Apple Watch, soweit die Uhr sie misst");
+  await expect(page.getByRole("main")).not.toContainText("Garmin");
+});
+
+test("ein aktiver Schlüssel bleibt auch mit Garmin sichtbar, bis er gesperrt ist", async ({ page }) => {
+  await signIn(page);
+  await createKey(page);
+  await choose(page, "Garmin");
+  await expect(keys(page).getByRole("listitem")).toHaveCount(1);
+  page.on("dialog", (dialog) => dialog.accept());
+  await keys(page).getByRole("button", { name: /sperren/ }).click();
+  await expect(page.getByRole("status")).toContainText("ist gesperrt");
+  await expect(page.getByRole("status")).toBeFocused();
+  await page.reload();
+  await expect(watch(page, "Garmin")).toBeChecked();
+  await expect(keys(page)).toHaveCount(0);
+});
+
+test("vorhandene Werte bleiben mit Garmin sichtbar", async ({ page, request }) => {
+  await signIn(page);
+  const key = await createKey(page);
+  await send(request, key);
+  const yesterday = shiftDay(localDay(new Date(), "Europe/Berlin"), -1);
+  const dailyMetrics = Array.from({ length: 20 }, (_, index) => ({ day: shiftDay(yesterday, -index), metric: "sleep_minutes", value: 420 }));
+  await request.post("/api/ingest", { data: { ...packet, dailyMetrics }, headers: { authorization: `Bearer ${key}` } });
+  await choose(page, "Garmin");
+  await expect(page.getByRole("list", { name: "Letzte Übertragungen" }).getByRole("listitem")).toHaveCount(2);
+  await page.goto("/");
+  await expect(page.getByText("Zuletzt angekommen")).toBeVisible();
+  await page.goto("/trends/schlaf");
+  await expect(page.getByRole("region", { name: "Regelmäßigkeit" })).toContainText("7:00 bis 7:00");
+  await expect(page.getByRole("main")).not.toContainText("Kurzbefehl");
+});
+
+test("schnelles Umentscheiden: Die letzte Wahl gilt, auch mit den Pfeiltasten", async ({ page }) => {
+  await signIn(page);
+  await page.locator("label", { has: watch(page, "Garmin") }).click();
+  await page.locator("label", { has: watch(page, "Apple Watch") }).click();
+  await watch(page, "Apple Watch").focus(); // Safari gibt den Fokus beim Antippen nicht weiter.
+  await page.keyboard.press("ArrowRight");
+  await expect(watch(page, "Garmin")).toBeChecked();
+  await expect(watch(page, "Garmin")).toBeFocused();
+  await expect(keys(page)).toHaveCount(0);
+  await page.reload();
+  await expect(watch(page, "Garmin")).toBeChecked();
+});
+
+test("klappt das Speichern nicht, steht wieder die alte Wahl da", async ({ page, request }) => {
+  const email = await signIn(page);
+  await choose(page, "Apple Watch");
+  await setBroken(request, email, true);
+  await page.locator("label", { has: watch(page, "Garmin") }).click();
+  await expect(problem(page)).toContainText("Das hat nicht geklappt");
+  await expect(watch(page, "Apple Watch")).toBeChecked();
+  await setBroken(request, email, false);
+
+  await page.route("**/konto", (route) => route.abort());
+  await page.locator("label", { has: watch(page, "Garmin") }).click();
+  await expect(problem(page)).toContainText("Keine Verbindung");
+  await expect(watch(page, "Apple Watch")).toBeChecked();
+  await page.unroute("**/konto");
+
+  await page.locator("label", { has: watch(page, "Garmin") }).click();
+  await expect(keys(page)).toHaveCount(0);
+  await expect(problem(page)).toHaveCount(0);
+});
+
+test("Alle Daten löschen vergisst auch die Uhr", async ({ page }) => {
+  await signIn(page);
+  await choose(page, "Garmin");
+  await page.getByRole("link", { name: "Alle Daten löschen" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "gewählte Uhr" })).toBeVisible();
+  await page.getByLabel(/Tippe zur Bestätigung/).fill("löschen");
+  await page.getByRole("button", { name: "Endgültig löschen" }).click();
+  await expect(page.getByRole("status")).toContainText("gelöscht");
+  await page.goto("/konto");
+  await expect(watch(page, "Garmin")).not.toBeChecked();
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`mit Garmin ist alles gut lesbar: ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await signIn(page);
+    await choose(page, "Garmin");
+    await expectReadable(page, 10);
+    for (const path of ["/", "/trends/schlaf"]) {
+      await page.goto(path);
+      await expect(page.getByRole("main")).toContainText("Garmin");
+      await expectReadable(page, 3);
+    }
+  });
+}

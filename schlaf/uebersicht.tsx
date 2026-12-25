@@ -4,6 +4,7 @@ import { type Period, localDay } from "../diagramme/zeitraum";
 import { PeriodPicker } from "../diagramme/zeitraum-auswahl";
 import { NEEDED } from "../heute/rechnen";
 import { shortWeekday, valueText } from "../heute/texte";
+import { getWatch } from "../konto/uhr";
 import { ButtonLink, Loading, Section, Skeleton } from "../ui/bausteine";
 import { Moon } from "./mond";
 import { Nights } from "./naechte";
@@ -19,8 +20,10 @@ const time = (minutes: number) => valueText("sleep", minutes);
 /** Alles, was die Seite über die letzten Wochen sagt. */
 export async function SleepOverview() {
   const today = localDay(new Date(), TIME_ZONE);
-  const sleep = summarize(await getLatestNights(), today);
-  if (!sleep) return <NoNight />;
+  const [latest, watch] = await Promise.all([getLatestNights(), getWatch()]);
+  const sleep = summarize(latest, today);
+  const garmin = watch === "garmin";
+  if (!sleep) return <NoNight garmin={garmin} />;
   const nights = sleep.calendar.map(({ day, value, share, state }) => {
     const name = nightName(day, today);
     const change = value === null ? "" : compareText(value, sleep);
@@ -37,20 +40,20 @@ export async function SleepOverview() {
           : "Voll ist der Mond bei deiner längsten Nacht. Später gilt dein eigener Schnitt."}
       />
       <Balance balance={sleep.balance} />
-      <Regularity spread={sleep.spread} known={sleep.known} />
+      <Regularity spread={sleep.spread} known={sleep.known} garmin={garmin} />
     </>
   );
 }
 
-const NoNight = () => (
+const NoNight = ({ garmin }: { garmin: boolean }) => (
   <section className={styles.night} data-empty aria-labelledby="leer">
     <div className={styles.now}>
       <Moon share={0} />
       <div className={styles.readout}>
         <h2 id="leer">Noch keine Nacht</h2>
-        <p>Der Kurzbefehl auf dem iPhone schickt deinen Schlaf. Mit der ersten Nacht geht hier der Mond auf.</p>
+        <p>{garmin ? "Dein Schlaf erscheint hier, sobald Garmin verbunden ist." : "Der Kurzbefehl auf dem iPhone schickt deinen Schlaf."} Mit der ersten Nacht geht hier der Mond auf.</p>
       </div>
-      <ButtonLink look="secondary" href="/konto">Zum Konto</ButtonLink>
+      {!garmin && <ButtonLink look="secondary" href="/konto">Zum Konto</ButtonLink>}
     </div>
   </section>
 );
@@ -88,7 +91,7 @@ function Balance({ balance }: { balance: Sleep["balance"] }) {
 }
 
 /** Jede Nacht ist ein Punkt. Kräftig ist die mittlere Hälfte. */
-function Regularity({ spread, known }: { spread: Sleep["spread"]; known: number }) {
+function Regularity({ spread, known, garmin }: { spread: Sleep["spread"]; known: number; garmin: boolean }) {
   if (!spread) {
     const missing = Math.max(1, NEEDED - known);
     return (
@@ -104,7 +107,7 @@ function Regularity({ spread, known }: { spread: Sleep["spread"]; known: number 
   const every = Math.ceil(hours.length / 5);
   const inner = (place: number) => start + step * (place + 1) > low && start + step * place <= high;
   return (
-    <Section title="Regelmäßigkeit" footnote="Gemeint ist die Dauer. Wann du einschläfst und welche Phasen du hast, schickt der Kurzbefehl noch nicht.">
+    <Section title="Regelmäßigkeit" footnote={`Gemeint ist die Dauer. Wann du einschläfst und welche Phasen du hast, ${garmin ? "zeigt diese Seite noch nicht" : "schickt der Kurzbefehl noch nicht"}.`}>
       <div className={styles.panel}>
         <p className={styles.big}>{time(low)} bis {time(high)}<small>Std.</small></p>
         <p className={styles.quiet}>So lang war die mittlere Hälfte deiner letzten {values.length} Nächte.</p>

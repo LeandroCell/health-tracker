@@ -1,20 +1,24 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { useActionState, useEffect, useRef, useState } from "react";
-import { Actions, Button, Card, Field, List, Notice, Row } from "../ui/bausteine";
+import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
+import { Actions, Button, Card, Field, List, Notice, Row, Section } from "../ui/bausteine";
 import styles from "./einstellungen.module.css";
 import { createKey, createReadKey, revokeKey, revokeReadKey } from "./schluessel-aktionen";
 import type { Key } from "./uebersicht";
 
 const kinds = {
   send: {
+    title: "Schlüssel für den Kurzbefehl",
+    footnote: "Gib einen Schlüssel niemandem. Lehnt die App den Kurzbefehl ab, nennt er dieselben acht Zeichen, die hier hinter „Schlüssel“ stehen.",
     create: createKey, revoke: revokeKey, word: "Schlüssel", list: "Schlüssel",
     icon: "sync", empty: "Noch kein Schlüssel", about: "Mit einem Schlüssel sendet der Kurzbefehl Werte in dein Konto.", first: "Schlüssel erstellen", more: "Weiteren Schlüssel erstellen", field: "Dein neuer Schlüssel",
     warning: "Schlüssel sperren? Der Kurzbefehl, in dem er steckt, kann danach nichts mehr senden. Das lässt sich nicht rückgängig machen.",
     hint: "Er erscheint nur dieses eine Mal. Füge ihn jetzt im Kurzbefehl und im Passwortmanager ein.",
   },
   read: {
+    title: "Lesezugang für andere Programme",
+    footnote: "Enthalten sind Tageswerte, Schlafphasen, Gewicht, Zielgewicht und selbst gemessene Umfänge. Fotos, Notizen und das Tagebuch bekommt kein Programm.",
     create: createReadKey, revoke: revokeReadKey, word: "Lesezugang", list: "Lesezugänge",
     icon: "lock", empty: "Noch kein Lesezugang", about: "Mit einem API-Schlüssel liest ein eigenes Programm deine Werte, etwa ein Dashboard. Ändern kann es nichts.", first: "Lesezugang erstellen", more: "Weiteren Lesezugang erstellen", field: "Dein neuer API-Schlüssel zum Lesen",
     warning: "Lesezugang sperren? Das Programm, in dem er steckt, bekommt danach keine Werte mehr. Was es schon gespeichert hat, bleibt dort. Das lässt sich nicht rückgängig machen.",
@@ -47,7 +51,8 @@ async function run(kind: Kind, { fresh }: State, form: FormData): Promise<State>
   }
 }
 
-export function Keys({ keys, kind }: { keys: Key[]; kind: Kind }) {
+/** Mit `optional` verschwindet der Abschnitt, solange es keinen aktiven Schlüssel gibt. */
+export function Keys({ keys, kind, optional, children }: { keys: Key[]; kind: Kind; optional?: boolean; children?: ReactNode }) {
   const texts = kinds[kind];
   const [state, action, busy] = useActionState((state: State, form: FormData) => run(kind, state, form), {});
   const revokedNote = useRef<HTMLParagraphElement>(null);
@@ -58,33 +63,38 @@ export function Keys({ keys, kind }: { keys: Key[]; kind: Kind }) {
     if (state.revoked) revokedNote.current?.focus();
   }, [state]);
 
+  // Nach dem Sperren bleibt die Meldung stehen, sonst ginge auch der Fokus verloren.
+  if (optional && keys.length === 0 && !state.revoked) return null;
   return (
-    <div className={styles.stack}>
-      {keys.length > 0 && (
-        <List label={texts.list}>
-          {keys.map(({ hash, created, used }) => (
-            <Row key={hash} name={`${texts.word} ${short(hash)}`} detail={`${used ? `${used}. ` : ""}Erstellt am ${created}`} badge={{ icon: texts.icon, color: "#5856d6" }} value={
-              <form action={action} onSubmit={(event) => busy && event.preventDefault()}>
-                <input type="hidden" name="key" value={hash} />
-                <Button type="submit" look="danger" aria-disabled={busy || undefined} aria-label={`${texts.word} ${short(hash)} sperren`}>Sperren</Button>
-              </form>
-            } />
-          ))}
-        </List>
-      )}
-      {state.revoked && !busy && <p ref={revokedNote} role="status" tabIndex={-1} className={styles.note}>{texts.word} {short(state.revoked)} ist gesperrt.</p>}
-      {state.error && !busy && <Notice tone="bad">{state.error}</Notice>}
-      {fresh && <NewKey key={fresh.hash} value={fresh.key} label={texts.field} hint={texts.hint} />}
-      {keys.length > 0
-        ? <form action={action}><Button type="submit" icon="plus" pending={busy}>{texts.more}</Button></form>
-        : (
-          <Card>
-            <h3>{texts.empty}</h3>
-            <p>{texts.about}</p>
-            <form action={action}><Actions><Button type="submit" icon="plus" pending={busy}>{texts.first}</Button></Actions></form>
-          </Card>
+    <Section title={texts.title} footnote={texts.footnote}>
+      <div className={styles.stack}>
+        {keys.length > 0 && (
+          <List label={texts.list}>
+            {keys.map(({ hash, created, used }) => (
+              <Row key={hash} name={`${texts.word} ${short(hash)}`} detail={`${used ? `${used}. ` : ""}Erstellt am ${created}`} badge={{ icon: texts.icon, color: "#5856d6" }} value={
+                <form action={action} onSubmit={(event) => busy && event.preventDefault()}>
+                  <input type="hidden" name="key" value={hash} />
+                  <Button type="submit" look="danger" aria-disabled={busy || undefined} aria-label={`${texts.word} ${short(hash)} sperren`}>Sperren</Button>
+                </form>
+              } />
+            ))}
+          </List>
         )}
-    </div>
+        {state.revoked && !busy && <p ref={revokedNote} role="status" tabIndex={-1} className={styles.note}>{texts.word} {short(state.revoked)} ist gesperrt.</p>}
+        {state.error && !busy && <Notice tone="bad">{state.error}</Notice>}
+        {fresh && <NewKey key={fresh.hash} value={fresh.key} label={texts.field} hint={texts.hint} />}
+        {keys.length > 0
+          ? <form action={action}><Button type="submit" icon="plus" pending={busy}>{texts.more}</Button></form>
+          : (
+            <Card>
+              <h3>{texts.empty}</h3>
+              <p>{texts.about}</p>
+              <form action={action}><Actions><Button type="submit" icon="plus" pending={busy}>{texts.first}</Button></Actions></form>
+            </Card>
+          )}
+        {children}
+      </div>
+    </Section>
   );
 }
 

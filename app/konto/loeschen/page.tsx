@@ -17,6 +17,7 @@ export default async function DeletePage() {
             <li>alle Einträge im Tagebuch und eigene Felder</li>
             <li>alle Gewichtsmessungen, Umfänge und Fotos</li>
             <li>alle Übertragungen</li>
+            <li>deine gewählte Uhr</li>
             <li>alle Schlüssel und Lesezugänge, der Kurzbefehl kann also nichts mehr senden und kein Programm mehr lesen</li>
           </ul>
         </Card>

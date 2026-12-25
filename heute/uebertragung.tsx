@@ -1,9 +1,17 @@
 import { getOverview } from "../konto/uebersicht";
+import { getWatch } from "../konto/uhr";
 import { ButtonLink, Empty, List, Row } from "../ui/bausteine";
 
 /** Zeigt, ob der Kurzbefehl arbeitet. Alle Übertragungen stehen unter „Konto“. */
 export async function LastTransfer() {
   const last = (await getOverview()).transfers[0];
+  if (!last && (await getWatch()) === "garmin") {
+    return (
+      <Empty icon="sync" title="Garmin ist noch nicht verbunden" action={<ButtonLink look="primary" href="/eintragen">Zu Eintragen</ButtonLink>}>
+        Bis dahin kannst du unter „Eintragen“ schon loslegen.
+      </Empty>
+    );
+  }
   if (!last) {
     return (
       <Empty icon="sync" title="Noch nichts angekommen" action={<ButtonLink look="primary" href="/konto">Schlüssel erstellen</ButtonLink>}>
