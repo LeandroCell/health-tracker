@@ -15,14 +15,16 @@ export const TABLES = [
   { name: "weight_profile", order: "person_id" },
   { name: "weight_entries", order: "person_id,day" },
   { name: "settings", order: "person_id" },
+  { name: "reminders", order: "person_id" },
   // Haken verweisen auf Gewohnheiten und kommen beim Zurückspielen deshalb danach.
   { name: "habits", order: "id" },
   { name: "habit_checks", order: "person_id,habit_id,day" },
+  { name: "foods", order: "id" },
   // Ein Foto ist groß. Die Fotos bleiben verschlüsselt, den Schlüssel hat Justin.
   { name: "weight_photos", order: "id", page: 10 },
 ];
-/** Schlüssel erzeugt nach einem Verlust jeder neu. */
-export const NOT_INCLUDED = ["ingest_keys", "read_keys"];
+/** Schlüssel erzeugt nach einem Verlust jeder neu, und jedes Gerät für Mitteilungen wird neu eingeschaltet. */
+export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices"];
 
 const PAGE = 1000;
 // Aufbau der Datei: Kennung, Salz (16), Startwert (12), Prüfwert (16), verschlüsselter Inhalt.

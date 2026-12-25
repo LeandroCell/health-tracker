@@ -25,7 +25,7 @@ afterAll(() => Promise.all([source.close(), target.close()]));
 
 beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), "sicherung-"));
-  for (const db of [source, target]) await db.exec("truncate daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields, weight_profile, weight_entries, weight_photos, settings, habits, habit_checks");
+  for (const db of [source, target]) await db.exec("truncate daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields, weight_profile, weight_entries, weight_photos, settings, habits, habit_checks, foods, reminders, push_devices");
   // Mehr Zeilen, als Supabase auf einmal liefert.
   await source.query("insert into daily_metrics (person_id, day, metric, source, value, time_zone) select $1, date '2020-01-01' + n, 'weight', 'manual', 70.1 + n / 7.0, 'Europe/Berlin' from generate_series(0, 1200) n", [PERSON_A]);
   await source.query("insert into sleep_segments (person_id, start_at, end_at, phase, source, time_zone) values ($1, '2026-03-28T23:30:00.123456Z', '2026-03-29T01:30:00Z', 'deep', 'apple', 'Europe/Berlin')", [PERSON_B]);
@@ -35,8 +35,11 @@ beforeEach(async () => {
   await source.query("insert into weight_profile (person_id, height, age, goal) values ($1, 180, 30, 75.5)", [PERSON_A]);
   await source.query("insert into weight_entries (person_id, day, weight, details) values ($1, '2026-01-15', 80.4, $2)", [PERSON_A, { m: { waist: 90.5 } }]);
   await source.query("insert into settings (person_id, watch) values ($1, 'garmin')", [PERSON_B]);
+  await source.query("insert into reminders (person_id, remind_at, time_zone, last_day) values ($1, '21:15', 'Europe/Berlin', '2026-01-14')", [PERSON_B]);
+  await source.query("insert into push_devices (person_id, endpoint) values ($1, 'https://web.push.apple.com/erfunden')", [PERSON_B]);
   await source.query("insert into habits (id, person_id, name, weekly_goal, archived_at) values ($1, $2, 'Dehnen', 3, now())", [PERSON_A, PERSON_B]);
   await source.query("insert into habit_checks (person_id, habit_id, day) values ($2, $1, '2026-01-12'), ($2, $1, '2026-01-15')", [PERSON_A, PERSON_B]);
+  await source.query("insert into foods (id, person_id, code, name, unit, kcal, saturated_fat, fat) values ($1, $2, '2001234567893', 'Hafermüsli', 'ml', 372.5, 1.25, 6.2)", [PERSON_A, PERSON_B]);
   // Mehr Fotos, als auf einmal gelesen werden.
   await source.query("insert into weight_photos (id, person_id, content) select gen_random_uuid(), $1, 'erfunden' || n from generate_series(1, 25) n", [PERSON_A]);
   await source.query("insert into ingest_keys (key_hash, person_id) values ($1, $2)", ["a".repeat(64), PERSON_A]);
@@ -68,7 +71,7 @@ test("jede Tabelle wird nach ihrem Hauptschlüssel gelesen, sonst wäre die Reih
 
 test("sichern und in ein leeres Projekt zurückspielen ergibt genau dieselben Daten", async () => {
   const { file, counts } = await backUp(SOURCE, folder);
-  expect(counts).toEqual({ daily_metrics: 1201, sleep_segments: 1, sync_runs: 1, entries: 1, entry_fields: 1, weight_profile: 1, weight_entries: 1, settings: 1, habits: 1, habit_checks: 2, weight_photos: 25 });
+  expect(counts).toEqual({ daily_metrics: 1201, sleep_segments: 1, sync_runs: 1, entries: 1, entry_fields: 1, weight_profile: 1, weight_entries: 1, settings: 1, reminders: 1, habits: 1, habit_checks: 2, foods: 1, weight_photos: 25 });
   const result = await restore(TARGET, file);
   expect(result).toMatchObject({ source: SOURCE.url, counts });
   expect(await content(target)).toEqual(await content(source));
@@ -176,4 +179,21 @@ test.each([
   }) as typeof fetch);
   await expect(backUp(SOURCE, folder)).rejects.toThrow("während der Sicherung geändert");
   expect(readdirSync(folder)).toEqual([]);
+});
+
+test("eine ältere Sicherung ohne neuere Tabellen lässt sich weiter zurückspielen", async () => {
+  // So sah eine Sicherung aus, bevor es Erinnerungen gab.
+  const position = TABLES.findIndex(({ name }) => name === "reminders");
+  const [reminders] = TABLES.splice(position, 1);
+  const { file } = await backUp(SOURCE, folder).finally(() => TABLES.splice(position, 0, reminders!));
+  const { counts } = await restore(TARGET, file);
+  expect(counts).not.toHaveProperty("reminders");
+  expect((await target.query("select 1 from reminders")).rows).toEqual([]);
+  expect((await target.query("select 1 from settings")).rows).toHaveLength(1);
+});
+
+test("Geräte für Mitteilungen bleiben draußen, jedes wird neu eingeschaltet", async () => {
+  const { file } = await backUp(SOURCE, folder);
+  await restore(TARGET, file);
+  expect((await target.query("select 1 from push_devices")).rows).toEqual([]);
 });

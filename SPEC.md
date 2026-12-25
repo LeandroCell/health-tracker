@@ -61,6 +61,8 @@ HRV (Herzfrequenzvariabilität) ist die Schwankung der Abstände zwischen Herzsc
 - Leandros Garmin-Schlüssel liegt verschlüsselt auf dem Server und lässt sich jederzeit bei Garmin löschen.
 - Fotos verschlüsselt der Server, bevor sie zu Supabase gehen. Den Schlüssel dafür hat Justin.
 - Wer den Coach nutzt, schickt seine Tageswerte an Anthropic.
+- *(Ergänzung)* Wer die Erinnerung einschaltet, meldet sein Gerät beim Dienst des Browsers an (Apple, Google, Microsoft oder Mozilla). Gespeichert werden die Adresse des Geräts, Uhrzeit und Zeitzone. Der Dienst sieht, wann eine Erinnerung kommt, aber nie einen Inhalt.
+- *(Ergänzung)* Wer einen Barcode sucht, der zu keinem eigenen Produkt gehört, schickt die Nummer über unseren Server an Open Food Facts. Dort kommt nicht an, wer gesucht hat. Kamerabilder verlassen das Gerät nie.
 - *(Ergänzung)* Wer einen Lesezugang erstellt, gibt damit eigene Werte an ein Programm außerhalb der App. Es bekommt weder Fotos noch Notizen und nichts vom anderen. Was es gespeichert hat, löscht die App nicht mit.
 - Beim Ausstieg werden auch alte Sicherungen gelöscht.
 - *(Ergänzung)* Gesundheitsdaten sind nach Art. 9 DSGVO besonders geschützt. Für rein private Nutzung nimmt Art. 2 Abs. 2 lit. c DSGVO persönliche und familiäre Tätigkeiten aus. Ob das hier vollständig greift, ist nicht rechtlich geprüft. Sobald jemand Drittes die App nutzt, muss das neu bewertet werden.
