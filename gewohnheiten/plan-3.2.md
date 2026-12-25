@@ -17,24 +17,31 @@
 
 ## So sieht es aus
 
+**Jahresringe:** Jede Gewohnheit ist eine leuchtende Scheibe, die wie ein Baum nach außen wächst.
+
 ```
-Gewohnheiten                          [+]
+Gewohnheiten                 [+]
 
-(o) Dehnen                     Serie 5 Wochen
-    2 von 3 diese Woche
-    Sa  So  Mo  Di  Mi  Do  Fr
-    ●   ○   ●   ○   ○   ●   ◎   <- heute, groß
+        ( 12 Ringe,        )
+        (  in der Mitte    )
+        (       9          )
+        ( Wochen in Folge  )
 
-(o) Kein Handy im Bett         Serie 12 Tage
-    Täglich · noch 18 bis 30 Tage
-    ●   ●   ●   ●   ●   ●   ◎
+             Dehnen
+       2 von 3 diese Woche
+  Sa  So  Mo  Di  Mi  Do  Heute
+  ●   ○   ●   ○   ○   ○    ◎
 
-Meilensteine
-[7 Tage] [30 Tage] [100 Tage] [1 Jahr]
+[ Nächster Meilenstein: 12 Wochen ]
+[ Dehnen ] [ Kein Handy ] [ Lesen ]
 ```
 
-- Ein Ring um das Symbol zeigt den Stand der Woche.
-- Ein Tipp füllt den Tag sofort. Beim Erreichen des Wochenziels schließt sich der Ring mit einer kurzen Bewegung. Bei „Bewegung reduzieren“ erscheint er ohne Bewegung.
+- Ein Ring ist eine Woche, der äußerste die laufende. Er hat sieben Stücke, Montag beginnt oben. Ein Haken leuchtet, ältere Wochen werden nach innen dunkler.
+- Eine Woche mit erreichtem Ziel ist ein geschlossener Ring: Auch ihre freien Tage sind zart gefärbt.
+- Die Mitte ist der Knopf für heute und zeigt die Serie. Beim Tippen leuchtet das Stück auf, Funken steigen auf und eine Welle läuft durch die Ringe nach innen. Schließt sich die Woche, sprüht der ganze Ring.
+- Die sieben Knöpfe darunter dienen zum Nachtragen. Kleine Scheiben unten wechseln die Gewohnheit.
+- Jede Gewohnheit bekommt eine von sechs Farben nach ihrer Reihenfolge, dafür braucht es keine Spalte.
+- Gezeichnet auf ein Canvas, ohne Bibliothek. Alles Wichtige steht auch als Text da. Bei „Bewegung reduzieren“ stehen die Ringe still, ohne Funken und Welle. Ist die Seite nicht zu sehen, wird nicht gezeichnet.
 - „Heute“ bekommt einen Abschnitt „Heute abhaken“ mit den laufenden Gewohnheiten.
 
 ## Regeln
@@ -169,7 +176,7 @@ export async function deleteHabit(id: string): Promise<Result>;
 
 ### Aufgabe 3: Seite „Gewohnheiten“ (Justin)
 
-**Dateien:** `app/eintragen/gewohnheiten/page.tsx`, `app/eintragen/gewohnheiten/loading.tsx`, `gewohnheiten/liste.tsx`, `gewohnheiten/formular.tsx`, `gewohnheiten/meilensteine.tsx`, `gewohnheiten/gewohnheiten.module.css`, `ui/bereiche.ts` (`href` ergänzen), `ui/symbole.tsx` (fehlende Symbole), `tests/e2e/gewohnheiten.spec.ts`
+**Dateien:** `app/eintragen/gewohnheiten/page.tsx`, `app/eintragen/gewohnheiten/loading.tsx`, `gewohnheiten/ansicht.tsx`, `gewohnheiten/ringe.tsx` (Canvas), `gewohnheiten/ringe.ts` (Lage und Helligkeit der Stücke, mit Test), `gewohnheiten/formular.tsx`, `gewohnheiten/meilensteine.tsx`, `gewohnheiten/gewohnheiten.module.css`, `ui/bereiche.ts` (`href` ergänzen), `ui/symbole.tsx` (fehlende Symbole), `tests/e2e/gewohnheiten.spec.ts`
 
 **Benutzt:** `Page`, `Section`, `Empty`, `Button`, `Notice` aus `ui/bausteine.tsx`, das Blatt aus `ui/blatt.tsx`
 
@@ -189,7 +196,7 @@ Abhaken läuft über `useOptimistic`: Der Tag füllt sich sofort. Scheitert das 
   - das Konto des anderen sieht nichts davon
   - ohne Anmeldung führt die Seite zur Anmeldung
   - lesbar in Hell und Dunkel bei 320 Pixeln und größter Schrift, bedienbar mit der Tastatur
-  - „Bewegung reduzieren“ zeigt den vollen Ring ohne Bewegung
+  - „Bewegung reduzieren“ zeigt die Ringe ohne Bewegung: Zwei Bilder im Abstand sind gleich
 - [ ] Umsetzen, Bilder ansehen, grün, Commit
 
 ### Aufgabe 4: „Heute abhaken“ (Justin)
