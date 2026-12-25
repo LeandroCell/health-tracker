@@ -1,4 +1,6 @@
 -- Aufgabe 3.2: Gewohnheiten und Ziele. Vorschlag von Justin, Leandro prüft und führt aus.
+-- NOCH NICHT AUSFÜHREN: Erst kommt der Lesezugang (1.12) dazu. Danach müssen export_my_data und delete_my_data
+-- unten auch read_keys enthalten. Sonst blieben Lesezugänge nach „Alle Daten löschen“ gültig.
 -- Vor dem Veröffentlichen der App ausführen, sonst lässt sich die Seite „Gewohnheiten“ nicht laden.
 -- Jede Person sieht, ändert und löscht nur eigene Zeilen.
 

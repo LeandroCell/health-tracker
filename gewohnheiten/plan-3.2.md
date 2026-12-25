@@ -91,7 +91,8 @@ Gewohnheiten                 [+]
 Stimmt Leandro nicht zu, wird Aufgabe 2 neu geplant. Aufgabe 1 bleibt gleich.
 
 - [ ] Vorschlag prüfen und zustimmen
-- [ ] Datei nach `supabase/migrations/20261231000000_gewohnheiten.sql` verschieben. `tabellen.test.ts` nimmt dann von selbst die Migration
+- [ ] Warten, bis der Lesezugang (1.12) zusammengeführt ist. Dann ergänzt Justin `read_keys` in `export_my_data()` und `delete_my_data()`. Ohne das blieben Lesezugänge nach „Alle Daten löschen“ gültig
+- [ ] Datei nach `supabase/migrations/20270101000000_gewohnheiten.sql` verschieben. `tabellen.test.ts` nimmt dann von selbst die Migration
 - [ ] `supabase/sicherung.mjs`: in `TABLES` erst `{ name: "habits", order: "id" }`, dann `{ name: "habit_checks", order: "person_id,habit_id,day" }`. Die Reihenfolge ist wichtig, sonst scheitert das Zurückspielen am Verweis
 - [ ] `tests/unit/zugriffsrechte.test.ts`: beide Tabellen, ihre Rechte und `my_habits` ergänzen, `habits` vor `habit_checks`
 - [ ] `contracts/README.md` und `docs/decisions.md` anpassen, gemeinsam
