@@ -15,18 +15,35 @@ export function saveIngest(keyHash: string, timeZone: string, metrics: DailyMetr
   return callDatabase("save_ingest", { p_key_hash: keyHash, p_time_zone: timeZone, p_metrics: metrics, p_rejected_count: rejectedCount });
 }
 
-async function callDatabase(name: string, args: object): Promise<string | null> {
+const LIMIT = 60;
+const WINDOW = 10 * 60_000;
+
+/**
+ * Hat die Person in den letzten zehn Minuten schon 60 Übertragungen gespeichert? Ein Lauf des Kurzbefehls braucht zwei.
+ * Gleichzeitige Anfragen können knapp darüber landen. Das ist in Ordnung, die Bremse soll nur eine Schleife stoppen.
+ */
+export async function isTooFast(person: string) {
+  const query = new URLSearchParams({
+    select: "id", person_id: `eq.${person}`, received_at: `gte.${new Date(Date.now() - WINDOW).toISOString()}`, limit: String(LIMIT),
+  });
+  const runs: unknown[] = await request(`sync_runs?${query}`);
+  return runs.length >= LIMIT;
+}
+
+const callDatabase = (name: string, args: object): Promise<string | null> =>
+  request(`rpc/${name}`, { method: "POST", body: JSON.stringify(args) });
+
+async function request(path: string, init?: { method: string; body: string }) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!url || !key) throw new StorageError("SUPABASE_URL oder SUPABASE_SECRET_KEY fehlt");
-  const response = await fetch(`${url}/rest/v1/rpc/${name}`, {
-    method: "POST",
+  const response = await fetch(`${url}/rest/v1/${path}`, {
+    ...init,
     headers: { apikey: key, "content-type": "application/json" },
-    body: JSON.stringify(args),
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
-  // Den Text der Antwort nicht weitergeben, er kann gesendete Werte enthalten.
-  if (!response.ok) throw new StorageError(`Supabase antwortet auf ${name} mit ${response.status}`);
+  // Den Text der Antwort nicht weitergeben, er kann gesendete Werte enthalten. Die Angaben hinter „?“ nennen die Person.
+  if (!response.ok) throw new StorageError(`Supabase antwortet auf ${path.split("?")[0]} mit ${response.status}`);
   return response.json();
 }

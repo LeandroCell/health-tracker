@@ -45,6 +45,7 @@
 | Eigene Sicherung | Wöchentlich, verschlüsselt, auf Leandros PC. Der Gratis-Tarif von Supabase enthält keine automatischen Sicherungen | Vorschlag |
 | Kein Datum in der Roadmap | Tempo noch unbekannt, Schätzung nach Stufe 1 | Vorschlag |
 | Ordner `contracts/` statt `shared/` | Gleicher Zweck wie `shared` im Vorschlag, Aufbau wie in unserem Projekt `chess-coach` | Entwurf |
+| Bremse im Empfang | Höchstens 60 gespeicherte Übertragungen pro Person in 10 Minuten, danach Antwort 429. Ein Lauf des Kurzbefehls braucht zwei. Gezählt wird in `sync_runs`, dafür ändert sich keine Tabelle | entschieden von Justin, 25.12.2026 |
 | Empfang nimmt Teilmengen an | Ein unmöglicher Wert blockiert nicht die übrigen. Er wird abgelehnt und in der Antwort genannt | Entwurf |
 | Person kommt aus dem Schlüssel | Das Datenpaket nennt keine Person, so kann niemand unter fremdem Namen senden | Entwurf |
 
