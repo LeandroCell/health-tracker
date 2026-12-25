@@ -142,7 +142,7 @@ Die Sicherung nimmt die Spalten von selbst mit und muss nicht neu eingerichtet w
 
 ## 12. Schlafphasen (1.5, Teil 2)
 
-**Erst wenn Justin der neuen Regel in `contracts/README.md` zugestimmt hat, und bevor die App Phasen annimmt.** Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261230000000_schlafphasen.sql` im SQL Editor ausführen. Supabase warnt vor einer „destructive operation“: Gemeint ist die alte Fassung von `save_ingest`, die sofort durch die neue ersetzt wird. Gespeicherte Werte ändert die Datei nicht.
+**In beiden Projekten am 25.12.2026 ausgeführt, nicht noch einmal ausführen.** Bei neuen Projekten, bevor die App Phasen annimmt. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261230000000_schlafphasen.sql` im SQL Editor ausführen. Supabase warnt vor einer „destructive operation“: Gemeint ist die alte Fassung von `save_ingest`, die sofort durch die neue ersetzt wird. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `5`, `true`, `false`, `false`:
 
