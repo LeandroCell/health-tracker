@@ -1,0 +1,284 @@
+/* Der Ruhepuls. Die Fläche ist hell und dunkel gleich, weil sie ein Bild ist und keine Fläche der App. */
+
+.pulse {
+  --soft: #f2c6cd;
+  --stroke: 4px;
+  margin: 14px calc(10px - var(--gutter)) 0;
+  padding: 22px 20px 24px;
+  overflow: hidden;
+  border-radius: 38px;
+  /* Die hellere Farbe zählt für den Kontrast. */
+  background-color: #4a0d1a;
+  background-image: linear-gradient(#4a0d1a, #22060c);
+  color: #ffffff;
+}
+
+.readout {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.readout p {
+  color: var(--soft);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.readout .number {
+  color: #ffffff;
+  font-size: min(4.5rem, 19vw, 104px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.number small,
+.big small {
+  margin-left: 0.3em;
+  font-size: 0.32em;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+/* Der Takt: zehn Sekunden von links nach rechts, je Schlag ein Strich. */
+
+.rhythm {
+  margin-top: 22px;
+}
+
+.beat {
+  display: grid;
+  gap: 12px;
+}
+
+.beat span {
+  display: block;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.track {
+  position: relative;
+  height: 40px;
+  margin-top: 4px;
+}
+
+.track::before {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: rgba(242, 198, 205, 0.28);
+  content: "";
+}
+
+/* Die 10 ist die Länge der Zeitachse in Sekunden, wie SECONDS in uebersicht.tsx. */
+.track i {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: calc(var(--at) * (100% - var(--stroke)) / 10);
+  width: var(--stroke);
+  border-radius: calc(var(--stroke) / 2);
+  background: #ffffff;
+  animation: light 0.5s ease-out both;
+  animation-delay: calc(var(--at) * 1s);
+}
+
+.track[data-usual] {
+  height: 28px;
+}
+
+.track[data-usual] i {
+  background: #c98d97;
+  animation: none;
+}
+
+.rhythm .caption {
+  margin-top: 12px;
+  color: var(--soft);
+  font-size: 0.875rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.pulse[data-empty] {
+  display: grid;
+  justify-items: center;
+  padding: 28px 20px;
+  /* Der Knopf zum Konto passt sich der Fläche an. */
+  --accent-soft: #ffffff;
+  --accent-text: #6e1020;
+}
+
+.pulse[data-empty] h2 {
+  margin-bottom: 6px;
+  font-size: min(1.75rem, 11vw);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.pulse[data-empty] .readout {
+  max-width: 24rem;
+  margin-bottom: 18px;
+}
+
+.pulse[data-empty] .readout p {
+  font-weight: 400;
+}
+
+.pulse[data-empty] .readout:last-child {
+  margin-bottom: 0;
+}
+
+/* Breit genug: die Zahl links, der Takt rechts. */
+@media (min-width: 640px) {
+  .pulse:not([data-empty]) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    column-gap: 24px;
+    padding: 28px;
+  }
+
+  .rhythm {
+    margin-top: 0;
+  }
+}
+
+/* Karten */
+
+.panel {
+  --tone: #c4263b;
+  padding: 18px;
+  border-radius: 26px;
+  background: var(--surface);
+}
+
+.label {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.big {
+  font-size: min(2.125rem, 10vw);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+.big small {
+  color: var(--label-2);
+  font-size: 0.5em;
+}
+
+.quiet {
+  padding-top: 4px;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+/* 30 Tage als Punkte über dem eigenen Bereich. */
+.spread {
+  position: relative;
+  height: 96px;
+  margin: 22px 8px 0;
+}
+
+.spread i {
+  position: absolute;
+  inset-inline: -8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface));
+}
+
+.spread span {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 55%, var(--surface));
+  transform: translate(-50%, 50%);
+}
+
+.spread span[data-now] {
+  width: 15px;
+  height: 15px;
+  background: var(--tone);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+
+.ends {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-top: 14px;
+  color: var(--label-2);
+  font-size: min(0.8125rem, 4.2vw, 24px);
+  font-weight: 600;
+}
+
+.history {
+  display: grid;
+  gap: 12px;
+}
+
+/* Die Diagramme im Herz-Rot. Sie setzen ihre Farbe auf der Karte selbst, deshalb gilt sie hier für die Karte. */
+.history > section {
+  --series: #c4263b;
+  --series-soft: #f3c4cb;
+}
+
+.loading {
+  margin-top: 14px;
+}
+
+@keyframes light {
+  from { opacity: 0.25; transform: scaleY(0.55); }
+  35% { opacity: 1; transform: scaleY(1.15); }
+}
+
+@media (prefers-color-scheme: dark) {
+  .panel {
+    --tone: #ff6b7e;
+  }
+
+  .history > section {
+    --series: #ff6b7e;
+    --series-soft: #5c1f2a;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track i {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .pulse {
+    border: 1px solid CanvasText;
+  }
+
+  .track i,
+  .spread span {
+    background: CanvasText;
+  }
+
+  .track[data-usual] i,
+  .track::before {
+    background: GrayText;
+  }
+
+  .spread i {
+    border: 1px solid GrayText;
+  }
+}
