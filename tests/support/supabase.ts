@@ -24,12 +24,6 @@ export async function createDatabase() {
   return db;
 }
 
-/** Solange es für die Gewohnheiten keine Migration gibt, gilt der Vorschlag. */
-export async function addHabits(db: PGlite) {
-  const { rows } = await db.query<{ there: boolean }>("select to_regclass('public.habits') is not null as there");
-  if (!rows[0]!.there) await db.exec(readFileSync(new URL("../../gewohnheiten/tabellen-vorschlag.sql", import.meta.url), "utf8"));
-}
-
 /** Führt eine Abfrage so aus, wie Supabase es mit den Angaben aus einem Anmeldetoken tut. */
 export function queryAs(db: PGlite, role: "anon" | "authenticated" | "service_role", claims: object | null, sql: string, params: unknown[] = []) {
   return db.transaction(async (tx) => {

@@ -78,7 +78,7 @@ Gewohnheiten                 [+]
 
 ### Aufgabe 0: Tabellen (Leandro)
 
-**Dateien:** `gewohnheiten/tabellen-vorschlag.sql`, `gewohnheiten/tabellen.test.ts` (beide fertig)
+**Dateien:** `supabase/migrations/20270102000000_gewohnheiten.sql`, `gewohnheiten/tabellen.test.ts`
 
 **Liefert:** `habits`, `habit_checks`, `my_habits()` → `[{ id, name, symbol, weekly_goal, created_at, archived_at, days: ["2026-01-15"] }]`
 
@@ -90,12 +90,12 @@ Gewohnheiten                 [+]
 
 Stimmt Leandro nicht zu, wird Aufgabe 2 neu geplant. Aufgabe 1 bleibt gleich.
 
-- [ ] Vorschlag prüfen und zustimmen
+- [x] Vorschlag prüfen und zustimmen. Ergänzt: Bekommt eine Person eine neue Kennung, ziehen die Haken mit um (`on update cascade`)
 - [x] `export_my_data()` und `delete_my_data()` bauen auf der Fassung von 1.13 auf, mit Leseschlüsseln und gewählter Uhr (Justin, 25.12.2026)
-- [ ] Datei nach `supabase/migrations/20270102000000_gewohnheiten.sql` verschieben. `tabellen.test.ts` nimmt dann von selbst die Migration
-- [ ] `supabase/sicherung.mjs`: in `TABLES` erst `{ name: "habits", order: "id" }`, dann `{ name: "habit_checks", order: "person_id,habit_id,day" }`. Die Reihenfolge ist wichtig, sonst scheitert das Zurückspielen am Verweis
-- [ ] `tests/unit/zugriffsrechte.test.ts`: beide Tabellen, ihre Rechte und `my_habits` ergänzen, `habits` vor `habit_checks`
-- [ ] `contracts/README.md` und `docs/decisions.md` anpassen, gemeinsam
+- [x] Datei nach `supabase/migrations/20270102000000_gewohnheiten.sql` verschoben, alle Tests nutzen sie
+- [x] `supabase/sicherung.mjs`: in `TABLES` erst `{ name: "habits", order: "id" }`, dann `{ name: "habit_checks", order: "person_id,habit_id,day" }`. Die Reihenfolge ist wichtig, sonst scheitert das Zurückspielen am Verweis
+- [x] `tests/unit/zugriffsrechte.test.ts`: beide Tabellen, ihre Rechte und `my_habits` ergänzen, `habits` vor `habit_checks`
+- [x] `contracts/README.md` und `docs/decisions.md` anpassen, gemeinsam
 - [ ] `npm run check` ist grün
 - [ ] Sicherung machen, dann in `health-test` und `health-echt` ausführen, bevor Aufgabe 3 online geht
 - [ ] Wöchentliche Sicherung mit dem neuen Skript laufen lassen

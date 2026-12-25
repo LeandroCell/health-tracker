@@ -2,13 +2,12 @@
 // Konten entstehen beim ersten Anmelden, das Passwort ist für alle gleich.
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-import { addHabits, createDatabase, restAs, supabaseFetch } from "./supabase.ts";
+import { createDatabase, restAs, supabaseFetch } from "./supabase.ts";
 
 const PORT = Number(process.argv[2]);
 const PASSWORD = "richtiges-passwort";
 
 const database = await createDatabase();
-await addHabits(database);
 const asServer = supabaseFetch(database, "sb_secret_test");
 
 const users = new Map(); // E-Mail -> { id, email }

@@ -26,6 +26,16 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, id: person_id, name: "Sauna", type: "boolean" }),
     change: "name = 'x'",
   },
+  habits: {
+    readable: true,
+    row: (person_id) => ({ person_id, id: person_id, name: "Dehnen", weekly_goal: 3 }),
+    change: "created_at = now()", // Das Ändern eigener Gewohnheiten prüft gewohnheiten/tabellen.test.ts.
+  },
+  habit_checks: { // nach habits, darauf verweist jeder Haken
+    readable: true,
+    row: (person_id) => ({ person_id, habit_id: person_id, day: "2026-01-15" }),
+    change: "day = '2026-01-16'",
+  },
   ingest_keys: {
     readable: true,
     row: (person_id) => ({ person_id, key_hash: person_id.slice(-1).repeat(64) }),
@@ -108,6 +118,8 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     daily_metrics: "INSERT SELECT UPDATE",
     entries: "INSERT SELECT",
     entry_fields: "INSERT SELECT",
+    habit_checks: "INSERT SELECT",
+    habits: "INSERT SELECT",
     ingest_keys: "SELECT",
     read_keys: "SELECT",
     settings: "INSERT SELECT",
@@ -138,6 +150,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "delete_my_data", ...person },
     { name: "export_my_data", ...person },
     { name: "ingest_person", ...server },
+    { name: "my_habits", ...person },
     { name: "read_values", ...server },
     { name: "save_ingest", ...server },
   ]);
@@ -153,6 +166,9 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated entries UPDATE", columns: `${entry} meditation_minutes mood note occurred_at stress time_zone` },
     { right: "authenticated entry_fields INSERT", columns: "id name type" },
     { right: "authenticated entry_fields UPDATE", columns: "archived_at" },
+    { right: "authenticated habit_checks INSERT", columns: "day habit_id" },
+    { right: "authenticated habits INSERT", columns: "id name symbol weekly_goal" },
+    { right: "authenticated habits UPDATE", columns: "archived_at name symbol weekly_goal" },
     { right: "authenticated ingest_keys INSERT", columns: "key_hash" },
     { right: "authenticated ingest_keys UPDATE", columns: "revoked_at" },
     { right: "authenticated read_keys INSERT", columns: "key_hash" },
