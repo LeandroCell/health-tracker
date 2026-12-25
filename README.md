@@ -68,7 +68,7 @@ npm run dev
 |---|---|
 | [SPEC.md](SPEC.md) | Was wir bauen und woran „fertig“ zu erkennen ist |
 | [tasks/plan.md](tasks/plan.md) | Architektur, Bedrohungsanalyse, Risiken |
-| [tasks/todo.md](tasks/todo.md) | Alle 59 Aufgaben zum Abhaken |
+| [tasks/todo.md](tasks/todo.md) | Alle 60 Aufgaben zum Abhaken |
 | [contracts/](contracts/README.md) | Gemeinsames Datenformat |
 | [docs/decisions.md](docs/decisions.md) | Entscheidungen mit Begründung, auch Abweichungen von Justins Vorschlag |
 | [docs/offene-fragen.md](docs/offene-fragen.md) | Offene und geklärte Fragen |

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "from": "2026-01-14",
+  "to": "2026-01-15",
+  "dailyMetrics": [
+    { "day": "2026-01-14", "metric": "steps", "source": "garmin", "value": 7310 },
+    { "day": "2026-01-15", "metric": "hrv_garmin", "source": "garmin", "value": 58 },
+    { "day": "2026-01-15", "metric": "resting_hr", "source": "garmin", "value": 54 },
+    { "day": "2026-01-15", "metric": "sleep_minutes", "source": "manual", "value": 450 },
+    { "day": "2026-01-15", "metric": "steps", "source": "garmin", "value": 8240 }
+  ],
+  "sleepSegments": [
+    { "day": "2026-01-15", "start": "2026-01-14T22:10:00.000Z", "end": "2026-01-14T23:40:00.000Z", "phase": "core", "source": "garmin" },
+    { "day": "2026-01-15", "start": "2026-01-14T23:40:00.000Z", "end": "2026-01-15T00:30:00.000Z", "phase": "deep", "source": "garmin" }
+  ],
+  "weightEntries": [
+    { "day": "2026-01-14", "weight": 80.6, "measurements": {} },
+    { "day": "2026-01-15", "weight": 80.4, "measurements": { "waist": 90.5, "arm": 34 } }
+  ],
+  "weightGoal": 79
+}

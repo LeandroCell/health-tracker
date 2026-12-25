@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { SignOutForm } from "../../konto/formulare";
 import styles from "../../konto/konto.module.css";
@@ -10,7 +11,8 @@ export const metadata: Metadata = { title: "Konto – Health Tracker" };
 
 export default async function AccountPage({ searchParams }: PageProps<"/konto">) {
   const { email } = await requirePerson();
-  const { keys, transfers } = await getOverview();
+  const { keys, readKeys, transfers } = await getOverview();
+  const host = (await headers()).get("host");
   const downloadFailed = (await searchParams).download === "fehler";
   return (
     <main className={styles.page}>
@@ -37,7 +39,12 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
 
       <h2>Schlüssel für den Kurzbefehl</h2>
       <p>Mit einem Schlüssel sendet der Kurzbefehl Werte in dein Konto. Gib ihn niemandem.</p>
-      <Keys keys={keys} />
+      <Keys kind="send" keys={keys} />
+
+      <h2>Lesezugang für andere Programme</h2>
+      <p>Mit einem API-Schlüssel liest ein eigenes Programm, etwa ein Dashboard, deine Tageswerte, Schlafphasen, dein Gewicht, dein Zielgewicht und selbst gemessene Umfänge. Ändern kann es nichts. Fotos, Notizen und das Tagebuch bekommt es nicht.</p>
+      <p>Adresse: <code>https://{host}/api/read</code></p>
+      <Keys kind="read" keys={readKeys} />
 
       <h2 id="daten">Deine Daten</h2>
       {downloadFailed && <p className={styles.problem} role="alert">Das Herunterladen hat nicht geklappt. Versuch es später noch einmal.</p>}
