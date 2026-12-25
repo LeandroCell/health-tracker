@@ -109,14 +109,17 @@ test("die Leiste bleibt sichtbar und verdeckt nichts", async ({ page }) => {
     const top = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
     const bar = (await nav(page).boundingBox())!;
     expect(bar.y + bar.height <= top.y || bar.y >= top.y + top.height, path).toBe(true);
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await expect(nav(page)).toBeInViewport({ ratio: 1 });
-    const end = await page.getByRole("main").evaluate((main) => {
-      const style = getComputedStyle(main);
-      return main.getBoundingClientRect().bottom - parseFloat(style.paddingBottom);
-    });
-    const after = (await nav(page).boundingBox())!;
-    expect(end <= after.y || after.y < 100, path).toBe(true);
+    // Werte ersetzen ihre Platzhalter erst nach dem Laden. Wird die Seite dabei länger, noch einmal ans Ende scrollen.
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect(nav(page)).toBeInViewport({ ratio: 1 });
+      const end = await page.getByRole("main").evaluate((main) => {
+        const style = getComputedStyle(main);
+        return main.getBoundingClientRect().bottom - parseFloat(style.paddingBottom);
+      });
+      const after = (await nav(page).boundingBox())!;
+      expect(end <= after.y || after.y < 100, path).toBe(true);
+    }).toPass({ timeout: 5_000 });
   }
 });
 
