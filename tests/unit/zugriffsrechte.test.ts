@@ -290,7 +290,7 @@ describe("eigene Uhr", () => {
   });
 
   test("anlegen geht nicht ohne Person", async () => {
-    await expect(queryAs(db, "authenticated", { role: "authenticated" }, "insert into public.settings (watch) values ('apple')")).rejects.toThrow();
+    await expect(queryAs(db, "authenticated", { role: "authenticated" }, "insert into public.settings (watch) values ('apple')")).rejects.toThrow("row-level security");
   });
 
   test("ändern trifft nur die eigene Zeile, und nur bekannte Uhren gelten", async () => {

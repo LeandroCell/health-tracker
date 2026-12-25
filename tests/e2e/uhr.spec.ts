@@ -5,13 +5,13 @@ import { createKey, expectReadable, packet, problem, send, setBroken, signIn } f
 
 const watch = (page: Page, name: string) => page.getByRole("radio", { name });
 const keys = (page: Page) => page.getByRole("region", { name: "Schlüssel für den Kurzbefehl" });
-/** Wählt und wartet, bis die Datenbank die Uhr kennt: Erst dann steht sie auch nach dem Neuladen da. */
+/** Wählt, wartet auf die Antwort des Servers und lädt neu: So zeigt die Seite sicher den gespeicherten Stand. */
 async function choose(page: Page, name: string) {
+  const saved = page.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith("/konto"));
   await page.locator("label", { has: watch(page, name) }).click();
-  await expect(async () => {
-    await page.goto("/konto");
-    await expect(watch(page, name)).toBeChecked({ timeout: 500 });
-  }).toPass({ timeout: 10_000 });
+  await (await saved).finished();
+  await page.goto("/konto");
+  await expect(watch(page, name)).toBeChecked();
 }
 
 test("ohne Auswahl bleibt alles wie bisher", async ({ page }) => {
@@ -73,6 +73,7 @@ test("ein aktiver Schlüssel bleibt auch mit Garmin sichtbar, bis er gesperrt is
   await keys(page).getByRole("button", { name: /sperren/ }).click();
   await expect(page.getByRole("status")).toContainText("ist gesperrt");
   await expect(page.getByRole("status")).toBeFocused();
+  await expect(keys(page)).toHaveCount(0);
   await page.reload();
   await expect(watch(page, "Garmin")).toBeChecked();
   await expect(keys(page)).toHaveCount(0);
@@ -125,6 +126,40 @@ test("klappt das Speichern nicht, steht wieder die alte Wahl da", async ({ page,
   await page.locator("label", { has: watch(page, "Garmin") }).click();
   await expect(keys(page)).toHaveCount(0);
   await expect(problem(page)).toHaveCount(0);
+});
+
+test("solange die Seite lädt, lässt sich nichts wählen, was nicht gespeichert würde", async ({ page }) => {
+  await signIn(page);
+  let load = () => {};
+  const loaded = new Promise<void>((resolve) => (load = resolve));
+  await page.route(/\.js(\?|$)/, async (route) => {
+    await loaded;
+    await route.continue();
+  });
+  await page.reload({ waitUntil: "commit" });
+  await expect(watch(page, "Garmin")).toBeDisabled();
+  load();
+  await expect(watch(page, "Garmin")).toBeEnabled();
+  await choose(page, "Garmin");
+});
+
+test("zwei Geräte können gleichzeitig zum ersten Mal wählen", async ({ page, browser, baseURL }) => {
+  const email = await signIn(page);
+  const second = await (await browser.newContext({ baseURL })).newPage();
+  await signIn(second, email);
+  await Promise.all([page, second].map((device) => device.locator("label", { has: watch(device, "Garmin") }).click()));
+  for (const device of [page, second]) {
+    await expect(keys(device)).toHaveCount(0);
+    await expect(problem(device)).toHaveCount(0);
+  }
+  await second.context().close();
+});
+
+test("ohne Anmeldung führt die Auswahl zur Anmeldung", async ({ page, context }) => {
+  await signIn(page);
+  await context.clearCookies();
+  await page.locator("label", { has: watch(page, "Garmin") }).click();
+  await expect(page).toHaveURL("/anmelden");
 });
 
 test("Alle Daten löschen vergisst auch die Uhr", async ({ page }) => {

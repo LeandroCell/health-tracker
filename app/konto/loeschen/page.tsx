@@ -18,7 +18,7 @@ export default async function DeletePage() {
             <li>alle Gewichtsmessungen, Umfänge und Fotos</li>
             <li>alle Übertragungen</li>
             <li>deine gewählte Uhr</li>
-            <li>alle Schlüssel und Lesezugänge, der Kurzbefehl kann also nichts mehr senden und kein Programm mehr lesen</li>
+            <li>alle Schlüssel und Lesezugänge, danach kann nichts mehr senden und kein Programm mehr lesen</li>
           </ul>
         </Card>
       </Section>

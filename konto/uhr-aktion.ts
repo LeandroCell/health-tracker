@@ -12,7 +12,7 @@ const DUPLICATE = "23505";
 export async function saveWatch(watch: Watch): Promise<{ error: string } | undefined> {
   try {
     const { id } = await requirePerson();
-    if (!Object.hasOwn(watches, watch)) throw new Error("Unbekannte Uhr");
+    if (!Object.keys(watches).includes(watch)) throw new Error("Unbekannte Uhr");
     const supabase = await getAuthClient();
     const change = () => answerInTime(Promise.resolve(supabase.from("settings").update({ watch }).eq("person_id", id).select("watch")));
     const changed = await change();

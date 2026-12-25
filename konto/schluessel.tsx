@@ -1,7 +1,8 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useActionState, useEffect, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { Actions, Button, Card, Field, List, Notice, Row, Section } from "../ui/bausteine";
 import styles from "./einstellungen.module.css";
 import { createKey, createReadKey, revokeKey, revokeReadKey } from "./schluessel-aktionen";
@@ -10,7 +11,7 @@ import type { Key } from "./uebersicht";
 const kinds = {
   send: {
     title: "Schlüssel für den Kurzbefehl",
-    footnote: "Gib einen Schlüssel niemandem. Lehnt die App den Kurzbefehl ab, nennt er dieselben acht Zeichen, die hier hinter „Schlüssel“ stehen.",
+    footnote: "Gib einen Schlüssel niemandem. Lehnt die App den Kurzbefehl ab, nennt er eine Prüfsumme. Sie beginnt mit den acht Zeichen, die hier hinter „Schlüssel“ stehen.",
     create: createKey, revoke: revokeKey, word: "Schlüssel", list: "Schlüssel",
     icon: "sync", empty: "Noch kein Schlüssel", about: "Mit einem Schlüssel sendet der Kurzbefehl Werte in dein Konto.", first: "Schlüssel erstellen", more: "Weiteren Schlüssel erstellen", field: "Dein neuer Schlüssel",
     warning: "Schlüssel sperren? Der Kurzbefehl, in dem er steckt, kann danach nichts mehr senden. Das lässt sich nicht rückgängig machen.",
@@ -63,8 +64,10 @@ export function Keys({ keys, kind, optional, children }: { keys: Key[]; kind: Ki
     if (state.revoked) revokedNote.current?.focus();
   }, [state]);
 
-  // Nach dem Sperren bleibt die Meldung stehen, sonst ginge auch der Fokus verloren.
-  if (optional && keys.length === 0 && !state.revoked) return null;
+  const waitForIdle = (event: { preventDefault: () => void }) => busy && event.preventDefault();
+  // Nach dem Sperren bleibt die Meldung in jedem Fall stehen, sonst ginge der Fokus verloren.
+  const revoked = state.revoked && !busy && <p ref={revokedNote} role="status" tabIndex={-1} className={styles.note}>{texts.word} {short(state.revoked)} ist gesperrt.</p>;
+  if (optional && keys.length === 0) return revoked || null;
   return (
     <Section title={texts.title} footnote={texts.footnote}>
       <div className={styles.stack}>
@@ -72,30 +75,35 @@ export function Keys({ keys, kind, optional, children }: { keys: Key[]; kind: Ki
           <List label={texts.list}>
             {keys.map(({ hash, created, used }) => (
               <Row key={hash} name={`${texts.word} ${short(hash)}`} detail={`${used ? `${used}. ` : ""}Erstellt am ${created}`} badge={{ icon: texts.icon, color: "#5856d6" }} value={
-                <form action={action} onSubmit={(event) => busy && event.preventDefault()}>
+                <form action={action} onSubmit={waitForIdle}>
                   <input type="hidden" name="key" value={hash} />
-                  <Button type="submit" look="danger" aria-disabled={busy || undefined} aria-label={`${texts.word} ${short(hash)} sperren`}>Sperren</Button>
+                  <Submit look="danger" busy={busy} aria-label={`${texts.word} ${short(hash)} sperren`}>Sperren</Submit>
                 </form>
               } />
             ))}
           </List>
         )}
-        {state.revoked && !busy && <p ref={revokedNote} role="status" tabIndex={-1} className={styles.note}>{texts.word} {short(state.revoked)} ist gesperrt.</p>}
+        {revoked}
         {state.error && !busy && <Notice tone="bad">{state.error}</Notice>}
         {fresh && <NewKey key={fresh.hash} value={fresh.key} label={texts.field} hint={texts.hint} />}
         {keys.length > 0
-          ? <form action={action}><Button type="submit" icon="plus" pending={busy}>{texts.more}</Button></form>
+          ? <form action={action} onSubmit={waitForIdle}><Submit icon="plus" busy={busy}>{texts.more}</Submit></form>
           : (
             <Card>
               <h3>{texts.empty}</h3>
               <p>{texts.about}</p>
-              <form action={action}><Actions><Button type="submit" icon="plus" pending={busy}>{texts.first}</Button></Actions></form>
+              <form action={action} onSubmit={waitForIdle}><Actions><Submit icon="plus" busy={busy}>{texts.first}</Submit></Actions></form>
             </Card>
           )}
         {children}
       </div>
     </Section>
   );
+}
+
+/** Der Kreis dreht sich nur im gedrückten Knopf, blass sind solange alle. */
+function Submit({ busy, ...rest }: ComponentProps<typeof Button> & { busy: boolean }) {
+  return <Button {...rest} type="submit" pending={useFormStatus().pending} aria-disabled={busy || undefined} />;
 }
 
 function NewKey({ value, label, hint }: { value: string; label: string; hint: string }) {
