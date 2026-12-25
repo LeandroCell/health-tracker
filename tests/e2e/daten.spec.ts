@@ -24,7 +24,7 @@ test("Herunterladen liefert alle eigenen Werte und nichts vom anderen", async ({
 
   const other = await (await browser.newContext({ baseURL })).newPage();
   await signIn(other);
-  expect((await download(other)).content.daten).toEqual({ daily_metrics: [], sleep_segments: [], entries: [], entry_fields: [], weight_profile: [], weight_entries: [], weight_photos: [], sync_runs: [], ingest_keys: [], read_keys: [], settings: [] });
+  expect((await download(other)).content.daten).toEqual({ daily_metrics: [], sleep_segments: [], entries: [], entry_fields: [], weight_profile: [], weight_entries: [], weight_photos: [], habits: [], habit_checks: [], sync_runs: [], ingest_keys: [], read_keys: [], settings: [] });
   await other.context().close();
 });
 
