@@ -34,6 +34,16 @@ Der Schlüssel darf sich danach nicht mehr ändern. Ohne ihn lassen sich Messung
 
 Bricht das Laden ab, dieselbe Datei noch einmal wählen. Doppelt entsteht dabei nichts.
 
+## 4. Jeden Tag wiegen
+
+Der Tracker ersetzt eine eigene Gewichts-App: Auf + tippen, Zahl eingeben, speichern. Fotos und Umfänge sind eingeklappt.
+
+Ab elf Messungen, bei denen nur das Gewicht steht, ändert sich die Anzeige:
+
+- Das Diagramm bekommt die Zeiträume Monat, 3 Monate und Alles. Bei vielen Werten zeigt die Linie den Schnitt der Tage ringsum, jede Messung ist ein zarter Punkt.
+- Tempo und Prognose rechnen über mindestens vier Wochen, weil das Gewicht von Tag zu Tag schwankt.
+- Im Protokoll stehen zuerst die letzten sieben Tage und alle Messungen mit Fotos oder Umfängen, der Rest auf Knopfdruck.
+
 ## Was anders ist als im Original
 
 - Umfänge schätzt kein Claude mehr aus Fotos, das würde Geld kosten. Von Hand eintragen geht.

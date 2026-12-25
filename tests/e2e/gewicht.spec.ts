@@ -16,6 +16,12 @@ const dialog = (page: Page) => page.getByRole("dialog", { name: /Messung/ });
 const data = async (page: Page) => (await page.request.get(`${URL}/daten`)).json();
 const day = (back: number) => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
 
+/** Fotos und Umfänge sind eingeklappt, damit das tägliche Gewicht schnell geht. */
+async function waist(page: Page, value: string) {
+  await dialog(page).getByText("Fotos und Umfänge").click();
+  await dialog(page).getByLabel("Bauch").fill(value);
+}
+
 async function setUp(page: Page) {
   await page.goto(URL);
   await page.getByLabel("Größe in cm").fill("180");
@@ -43,7 +49,7 @@ test("vom ersten Öffnen bis zur zweiten Messung, und alles ist nach dem Neulade
   // Ohne Umfänge wird nichts erfunden.
   await expect(page.getByText("Noch keine Umfänge eingetragen.")).toBeVisible();
   await expect(page.locator("#facts")).toContainText("Noch nicht eingetragen");
-  await measure(page, "88", 0, () => dialog(page).getByLabel("Bauch").fill("95"));
+  await measure(page, "88", 0, () => waist(page, "95"));
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 kg leichter in 14 Tagen");
   await expect(page.locator("#table tbody tr, #table tr")).toHaveCount(3);
@@ -158,6 +164,53 @@ test("Messungen aus dem alten Tracker lassen sich mit Fotos übernehmen", async 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("5 kg leichter in 29 Tagen");
   await page.getByLabel("Termin").selectOption(day(30));
   await expect(page.locator("#mark")).toContainText("Bauch 100 cm");
+});
+
+test("tägliche Gewichte: ruhige Linie, Zeiträume und ein kurzes Protokoll", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await signIn(page);
+  await setUp(page);
+  const { person } = await data(page);
+  const headers = { "x-person": person };
+  // Vor 100 Tagen eine Messung mit Umfang, danach täglich nur das Gewicht: vor 80 Tagen 100 kg, gestern 92,1 kg.
+  const entries = [{ date: day(100), weight: 105, m: { waist: 110 } }, ...Array.from({ length: 80 }, (_, i) => ({ date: day(i + 1), weight: 92 + (i + 1) / 10 }))];
+  const states = await Promise.all(entries.map(async (entry) => (await page.request.put(`${URL}/daten`, { data: { entry, was: null }, headers })).status()));
+  expect(new Set(states)).toEqual(new Set([200]));
+  await page.goto(URL);
+  // Das Gewicht von heute: antippen, Zahl eingeben, Return.
+  await page.getByRole("button", { name: "Neue Messung" }).click();
+  await expect(dialog(page).getByLabel("Gewicht in kg")).toBeFocused();
+  await expect(dialog(page).getByLabel("Bauch")).toBeHidden();
+  await page.keyboard.type("92");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("13 kg leichter in 100 Tagen");
+  await expect(page.locator("#lP")).toHaveText(`seit dem ${day(28).split("-").reverse().join(".")}`);
+
+  // Jeder Wert ist ein zarter Punkt, groß nur Messungen mit Umfang oder Foto und der neueste Wert.
+  const dots = page.locator("#dots");
+  const count = async () => (await dots.getAttribute("d"))!.match(/M/g)!.length;
+  expect(await count()).toBe(82);
+  await expect(page.locator("#cW > circle")).toHaveCount(2);
+  expect(await page.locator("#cT > div").count()).toBeLessThan(8);
+  const span = (name: string) => page.getByRole("group", { name: "Zeitraum" }).getByRole("button", { name, exact: true });
+  await expect(span("Alles")).toHaveAttribute("aria-pressed", "true");
+  await span("3 Monate").click();
+  await expect.poll(count).toBe(81);
+  await expect(page.locator("#cW")).not.toContainText("Prognose");
+  await span("Monat").click();
+  await expect(span("Monat")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#cW")).toContainText("96");
+  await span("Alles").click();
+  await expect.poll(count).toBe(82);
+
+  const rows = page.locator("#table tr");
+  await expect(rows).toHaveCount(9);
+  await page.getByRole("button", { name: "Alle 82 Messungen zeigen" }).click();
+  await expect(rows).toHaveCount(83);
+  expect(await page.locator("body").innerText()).not.toMatch(/NaN|undefined|Infinity/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
 });
 
 test("von Trends hin und wieder zurück", async ({ page }) => {
