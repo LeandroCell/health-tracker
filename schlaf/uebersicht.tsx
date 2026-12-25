@@ -2,16 +2,17 @@ import { Chart } from "../diagramme/diagramm";
 import { formatValue } from "../diagramme/werte";
 import { type Period, localDay } from "../diagramme/zeitraum";
 import { PeriodPicker } from "../diagramme/zeitraum-auswahl";
-import { NEEDED } from "../heute/rechnen";
+import { NEEDED, shiftDay } from "../heute/rechnen";
 import { shortWeekday, valueText } from "../heute/texte";
 import { getWatch } from "../konto/uhr";
 import { ButtonLink, Loading, Section, Skeleton } from "../ui/bausteine";
 import { Moon } from "./mond";
 import { Nights } from "./naechte";
+import { type PhaseNight, typicalTimes } from "./phasen";
 import { type Sleep, summarize } from "./rechnen";
 import styles from "./schlaf.module.css";
-import { balanceText, binsOf, compareText, lengthText, nightName } from "./texte";
-import { getLatestNights, getNightsIn } from "./werte";
+import { balanceText, binsOf, compareText, lengthText, nightName, phasesText } from "./texte";
+import { getLatestNights, getNightsIn, getPhaseNights } from "./werte";
 
 export const TIME_ZONE = "Europe/Berlin";
 const percent = (part: number) => `${Math.round(part * 1000) / 10}%`;
@@ -20,14 +21,15 @@ const time = (minutes: number) => valueText("sleep", minutes);
 /** Alles, was die Seite über die letzten Wochen sagt. */
 export async function SleepOverview() {
   const today = localDay(new Date(), TIME_ZONE);
-  const [latest, watch] = await Promise.all([getLatestNights(), getWatch()]);
+  const [latest, phases, watch] = await Promise.all([getLatestNights(), getPhaseNights(), getWatch()]);
   const sleep = summarize(latest, today);
-  const garmin = watch === "garmin";
-  if (!sleep) return <NoNight garmin={garmin} />;
+  if (!sleep) return <NoNight garmin={watch === "garmin"} />;
+  // Hat eine der fünf Wochen Phasen, behält jede Nacht den Platz dafür. Sonst spränge der Kalender beim Antippen.
+  const withPhases = sleep.calendar.some(({ day }) => phases.has(day));
   const nights = sleep.calendar.map(({ day, value, share, state }) => {
     const name = nightName(day, today);
     const change = value === null ? "" : compareText(value, sleep);
-    return { day, share, state, name, change, time: value === null ? "" : time(value), label: `${name}: ${value === null ? "kein Wert" : `${formatValue(value, "duration")}, ${change}`}` };
+    return { day, share, state, name, change, ...(withPhases && state === "night" && { phases: phasesText(phases.get(day)) }), time: value === null ? "" : time(value), label: `${name}: ${value === null ? "kein Wert" : `${formatValue(value, "duration")}, ${change}`}` };
   });
   return (
     <>
@@ -40,7 +42,8 @@ export async function SleepOverview() {
           : "Voll ist der Mond bei deiner längsten Nacht. Später gilt dein eigener Schnitt."}
       />
       <Balance balance={sleep.balance} />
-      <Regularity spread={sleep.spread} known={sleep.known} garmin={garmin} />
+      <Regularity spread={sleep.spread} known={sleep.known} />
+      <Times nights={[...phases.values()].filter(({ day }) => day <= sleep.night.day)} latest={sleep.night.day} />
     </>
   );
 }
@@ -91,7 +94,7 @@ function Balance({ balance }: { balance: Sleep["balance"] }) {
 }
 
 /** Jede Nacht ist ein Punkt. Kräftig ist die mittlere Hälfte. */
-function Regularity({ spread, known, garmin }: { spread: Sleep["spread"]; known: number; garmin: boolean }) {
+function Regularity({ spread, known }: { spread: Sleep["spread"]; known: number }) {
   if (!spread) {
     const missing = Math.max(1, NEEDED - known);
     return (
@@ -107,7 +110,7 @@ function Regularity({ spread, known, garmin }: { spread: Sleep["spread"]; known:
   const every = Math.ceil(hours.length / 5);
   const inner = (place: number) => start + step * (place + 1) > low && start + step * place <= high;
   return (
-    <Section title="Regelmäßigkeit" footnote={`Gemeint ist die Dauer. Wann du einschläfst und welche Phasen du hast, ${garmin ? "zeigt diese Seite noch nicht" : "schickt der Kurzbefehl noch nicht"}.`}>
+    <Section title="Regelmäßigkeit" footnote="Gemeint ist die Dauer, nicht die Uhrzeit.">
       <div className={styles.panel}>
         <p className={styles.big}>{time(low)} bis {time(high)}<small>Std.</small></p>
         <p className={styles.quiet}>So lang war die mittlere Hälfte deiner letzten {values.length} Nächte.</p>
@@ -117,6 +120,54 @@ function Regularity({ spread, known, garmin }: { spread: Sleep["spread"]; known:
         <div className={styles.hours} aria-hidden="true">
           {hours.map((hour, index) => index % every === 0 && <span key={hour} style={{ left: percent((hour * 60 - start) / (end - start)) }}>{hour}:00</span>)}
         </div>
+      </div>
+    </Section>
+  );
+}
+
+const SHOWN = 14;
+
+/** Jede Nacht hängt vom Einschlafen bis zum Aufwachen herab. Die Farbe folgt der Uhrzeit, von der Nacht in den Morgen. */
+function Times({ nights, latest }: { nights: PhaseNight[]; latest: string }) {
+  const last = nights.at(-1);
+  if (!last) {
+    return (
+      <Section title="Schlafzeiten">
+        <p className={styles.panel}>Hier siehst du, wann du einschläfst und aufwachst. Dafür fehlen noch Nächte mit Uhrzeiten.</p>
+      </Section>
+    );
+  }
+  const usual = typicalTimes(nights);
+  const byDay = new Map(nights.map((night) => [night.day, night]));
+  const days = Array.from({ length: SHOWN }, (_, index) => shiftDay(latest, index - SHOWN + 1));
+  const shown = days.flatMap((day) => byDay.get(day) ?? []);
+  // Die letzte Nacht mit Uhrzeiten kann länger her sein. Dann zeigt die Fläche nur, was der Text sagt.
+  const scale = shown.length ? shown : [last];
+  const start = Math.floor(Math.min(...scale.map(({ bed }) => bed)) / 60) * 60;
+  const end = Math.ceil(Math.max(...scale.map(({ rise }) => rise)) / 60) * 60;
+  const every = Math.ceil((end - start) / 60 / 5);
+  const hours = Array.from({ length: Math.floor((end - start) / 60 / every) + 1 }, (_, index) => start / 60 + index * every);
+  const down = (minutes: number) => percent((minutes - start) / (end - start));
+  const missing = NEEDED - nights.length;
+  return (
+    <Section title="Schlafzeiten" footnote={usual ? "Das Band zeigt, wann du sonst einschläfst." : undefined}>
+      <div className={styles.panel}>
+        <p className={styles.big}>{usual ? `${usual.low} bis ${usual.high}` : `${last.asleep} bis ${last.awake}`}<small>Uhr</small></p>
+        <p className={styles.quiet}>{usual
+          ? `In dieser Zeit bist du in der mittleren Hälfte der letzten ${usual.nights} Nächte eingeschlafen.`
+          : `So hast du zuletzt geschlafen. Noch ${missing} ${missing === 1 ? "Nacht" : "Nächte"}, dann siehst du, wann du sonst einschläfst.`}</p>
+        <div className={styles.times} role="img" aria-label={shown.map(({ day, asleep, awake }) => `${shortWeekday(day)} ${asleep} bis ${awake}`).join(", ")}>
+          <div className={styles.clock}>{hours.map((hour) => <span key={hour} style={{ top: down(hour * 60) }}>{(hour + 18) % 24}:00</span>)}</div>
+          <div className={styles.hanging}>
+            {hours.map((hour) => <hr key={hour} style={{ top: down(hour * 60) }} />)}
+            {usual && <b style={{ top: down(Math.max(start, usual.from)), height: percent(Math.max(0, usual.to - Math.max(start, usual.from)) / (end - start)) }} />}
+            {days.map((day) => {
+              const night = byDay.get(day);
+              return <span key={day}>{night ? <i style={{ "--top": (night.bed - start) / (end - start), "--part": (night.rise - night.bed) / (end - start) } as React.CSSProperties} /> : <i data-missing />}</span>;
+            })}
+          </div>
+        </div>
+        <div className={styles.weekdays} data-half aria-hidden="true">{days.map((day, index) => index % 2 === 1 && <span key={day}>{shortWeekday(day)}</span>)}</div>
       </div>
     </Section>
   );

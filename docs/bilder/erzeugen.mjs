@@ -1,6 +1,6 @@
 // Zeichnet Roadmap, Module und Datenweg für das README, hell und dunkel.
 // Der Fortschritt kommt aus tasks/todo.md. Aufruf: node docs/bilder/erzeugen.mjs
-// titel-*.webp und funktionen-*.webp sind Aufnahmen der App mit erfundenen Werten, die entstehen hier nicht.
+// titel-*.webp und funktionen-*.webp macht aufnahmen.mjs.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const todo = readFileSync(new URL("../../tasks/todo.md", import.meta.url), "utf8");

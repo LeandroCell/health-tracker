@@ -6,7 +6,7 @@ Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für
 
 Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Stand“, ist sie gebaut, und die Abnahme fehlt noch. Die Roadmap im README zählt beides als gebaut.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.7, 1.8, 2.1, 2.5 und 2.7. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Leandro: 3.3 oder 5.1, dazu 1.11, sobald die Uhr da ist.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.5, 1.7, 1.8, 1.12, 2.1, 2.3, 2.5 und 2.7. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Leandro: 3.3 oder 5.1, dazu 1.11, sobald die Uhr da ist.
 
 ## Stufe 0: Techniktest
 
@@ -58,7 +58,7 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Beachten: Ein neues Modul bekommt seine Seite unter `app/<bereich>/<modul>/page.tsx`, sie ersetzt dann die Ankündigung. Liegt es an einer anderen Adresse, trägt man sie in `ui/bereiche.ts` als `href` ein, etwa für das Tagebuch.
   - Prüfen: Alle fünf Bereiche auf iPhone und PC erreichbar, auch per Tastatur und mit großer Schrift.
 - [ ] **1.5 · Justin · Endgültiger Empfang.** Justin übernimmt den Code aus 0.5. Zweimal senden ergibt dasselbe Ergebnis. *Braucht: 1.2*
-  - Zwischenstand 25.12.2026: Vorgezogen. Teil 1 ist da: Bremse gegen zu viele Übertragungen, dazu Tests für sieben Tage auf einmal, doppeltes Senden und beide Zeitumstellungen. Das reicht für 1.7. Teil 2, die Schlafphasen: Die Datenbank ersetzt gesendete Nächte ganz, der Empfang nimmt sie an und lehnt unvollständige Nächte ab. „Health senden 5“ schickt sie und kennt alle 166 Messwerte, die Kurzbefehle lesen können. Offen: Test auf dem iPhone, siehe `shortcuts/anleitung-health-senden-5.md`, und eine Tabelle für die übrigen Werte, siehe `shortcuts/plan-alle-werte.md`.
+  - Stand 25.12.2026: Vorgezogen und gebaut. Teil 1: Bremse gegen zu viele Übertragungen, dazu Tests für sieben Tage auf einmal, doppeltes Senden und beide Zeitumstellungen. Das reicht für 1.7. Teil 2, die Schlafphasen: Die Datenbank ersetzt gesendete Nächte ganz, der Empfang nimmt sie an und lehnt unvollständige Nächte ab. „Health senden 5“ schickt sie und kennt alle 166 Messwerte, die Kurzbefehle lesen können. Offen: Test auf dem iPhone, siehe `shortcuts/anleitung-health-senden-5.md`, und eine Tabelle für die übrigen Werte, siehe `shortcuts/plan-alle-werte.md`.
   - Beachten: Korrigiert Apple eine Nacht nachträglich, bleiben alte Phasen stehen, wenn wir nur überschreiben. Vorschlag für 1.1: Der Empfang ersetzt jede gesendete Nacht ganz.
   - Prüfen: Test sendet zweimal, auch gleichzeitig, und zählt die Datensätze. Tests für beide Zeitumstellungen.
 - [x] **1.6 · Leandro · Schlüssel und Status.** Schlüssel erstellen und sperren, letzte Übertragung anzeigen. *Braucht: 1.3, 1.4*
@@ -107,7 +107,8 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
   - Beachten: Die Bausteine laden keine Daten. Wer sie benutzt, übergibt höchstens einen Wert pro Tag, die Auswahl „von Hand vor Uhr“ passiert vorher. Die Stundenwerte brauchen noch ihre Tabelle. Ein anderer Zeitraum lässt sich nur mit Internet öffnen. Prozentwerte brauchen in 2.4 eine Obergrenze von 100 auf der Achse. Bei der Farbanpassung auch den schwachen Kontrast der Spanne prüfen (`--series-soft`).
   - Prüfen: Alle vier Ansichten auf iPhone und PC, auch per Tastatur und mit großer Schrift. Fehlende Werte bleiben Lücken. Tage mit Zeitumstellung haben 23 und 25 Stunden.
 - [ ] **2.3 · Justin · Modul Schlaf.** Dauer, Phasen, Regelmäßigkeit, Schlafdefizit. *Braucht: 2.1, 2.2*
-  - Zwischenstand 25.12.2026: Vorgezogen. Dauer, Schlafkonto, Regelmäßigkeit der Dauer und Verlauf sind da, automatisch getestet. Offen: Schlafphasen und Einschlafzeiten (brauchen 1.5, Teil 2, und 1.7), Test auf dem iPhone und mit echten Werten.
+  - Stand 25.12.2026: Vorgezogen und gebaut, automatisch getestet: Dauer, Phasen jeder Nacht zum Antippen, Schlafkonto, Regelmäßigkeit, Schlafzeiten und Verlauf. Fehlende Phasen der letzten sieben Nächte holt der Empfang einmal nach. Offen: Test auf dem iPhone und mit echten Werten, dafür muss „Health senden 5“ laufen (1.5).
+  - Beachten: Ältere Nächte haben nur ihre Dauer. Der Health-Export (2.1) kennt auch ihre Phasen, der Import liest sie noch nicht.
 - [ ] **2.4 · Leandro · Modul Herz und Körper.** Puls, HRV, VO₂max, Blutsauerstoff, Temperatur, Blutdruck. *Braucht: 2.1, 2.2*
 - [ ] **2.5 · Justin · Persönlicher Normalbereich.** Hinweis, wenn mehrere Werte gleichzeitig ungewöhnlich sind. Ohne Diagnose. *Braucht: 2.3, 2.4*
   - Stand 25.12.2026: Vorgezogen vor 2.3 und 2.4, mit Schlaf, Ruhepuls und HRV. „Heute“ zeigt einen Hinweis, wenn mindestens zwei davon am selben Tag zwei Standardabweichungen vom eigenen Schnitt abweichen, mindestens aber 45 Minuten, 3 Schläge oder 9 Millisekunden. Offen: Test auf dem iPhone und mit echten Werten, weitere Herzwerte nach 2.4.
@@ -132,7 +133,7 @@ Alles erfassen, was die Watch nicht messen kann.
   - Erledigt am 23.12.2026, vorgezogen: Justin hat den Tabellen zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet. Die wöchentliche Sicherung enthält das Tagebuch. Die Kachel unter „Eintragen“ führt dorthin.
 - [ ] **3.2 · Justin · Gewohnheiten und Ziele.** Serien, Wochenziele und Meilensteine. *Braucht: 2.5*
   - Zwischenstand 25.12.2026: Vorgezogen, bevor 2.5 abgenommen ist. Die Berechnung der Serien und Jahresringe ist gebaut und getestet. Es fehlen die Seite und das Speichern. Als Nächstes prüft Leandro den Tabellenvorschlag, siehe `gewohnheiten/plan-3.2.md`, Aufgabe 0.
-  - Beachten: Die Nummern bis `20270101000000` sind vergeben, zuletzt an die gewählte Uhr (1.13). Die Tabellen brauchen eine spätere, und `export_my_data` und `delete_my_data` müssen auf der Fassung von 1.13 aufbauen. Sonst löscht „Alles löschen“ die Leseschlüssel und die Uhr nicht mehr. Erst nach 1.13 ausführen.
+  - Beachten: Die Nummern bis `20270101000000` sind vergeben, die Tabellen brauchen eine spätere. Der Vorschlag baut seit dem 25.12.2026 auf der Fassung von 1.13 auf, „Alles löschen“ entfernt also auch Leseschlüssel und Uhr.
 - [ ] **3.3 · Leandro · Mitteilungen.** Erinnerungen, die jeder einzeln an- und abschaltet. *Braucht: 3.1*
 - [ ] **3.4 · Justin · Morgen und Abend.** Morgenbericht und kurzer Rückblick am Abend. *Braucht: 3.1, 3.2*
   - Beachten: Tagebucheinträge nach Mitternacht zählen zum neuen Tag.

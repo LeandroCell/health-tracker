@@ -104,7 +104,7 @@ export function tableFetch(db: PGlite, secretKey: string, users: object[]): type
   };
 }
 
-/** Nimmt Aufrufe des Servers wie Supabase entgegen: POST /rest/v1/rpc/<Funktion>, Tageswerte mit Überschreiben, die letzten Übertragungen und welche Tage da sind. */
+/** Nimmt Aufrufe des Servers wie Supabase entgegen: POST /rest/v1/rpc/<Funktion>, Tageswerte mit Überschreiben, die letzten Übertragungen, welche Tage da sind und wann Schlafphasen begonnen haben. */
 export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
   return async (input, init) => {
     const { pathname, searchParams } = new URL(String(input));
@@ -112,7 +112,8 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
     const reads = (init?.method ?? "GET") === "GET";
     const counts = pathname === "/rest/v1/sync_runs" && reads;
     const saved = pathname === "/rest/v1/daily_metrics" && reads;
-    if (!counts && !saved && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
+    const phases = pathname === "/rest/v1/sleep_segments" && reads;
+    if (!counts && !saved && !phases && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
     const headers = new Headers(init?.headers);
     // Die neuen Schlüssel (sb_secret_…) gehören laut Supabase nur in „apikey“.
     if (headers.get("apikey") !== secretKey || headers.has("authorization")) return new Response(null, { status: 401 });
@@ -122,6 +123,14 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
       return db.transaction(async (tx) => {
         await tx.exec("set local role service_role");
         const { rows } = await tx.query("select id from public.sync_runs where person_id = $1 and received_at >= $2 limit $3", [value("person_id", "eq"), value("received_at", "gte"), searchParams.get("limit")]);
+        return Response.json(rows);
+      });
+    }
+    if (phases) {
+      const value = (key: string, operator: string) => searchParams.get(key)!.replace(`${operator}.`, "");
+      return db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        const { rows } = await tx.query("select start_at from public.sleep_segments where person_id = $1 and source = $2 and start_at >= $3 limit 1000", [value("person_id", "eq"), value("source", "eq"), value("start_at", "gte")]);
         return Response.json(rows);
       });
     }

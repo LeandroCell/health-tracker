@@ -554,4 +554,20 @@ describe("verlangte Messungen", () => {
     expect(matches("NextTask", current)).toBe(true);
     expect(current).toEqual({ daysAgo: old.daysAgo, read: ["Sleep"], readDaysAgo: old.daysAgo, readAs: "rows" });
   });
+
+  test("hat der alte Kurzbefehl die Woche nur mit Dauer geschickt, holt der neue die Phasen einmal nach", async () => {
+    vi.setSystemTime(new Date("2026-01-16T14:00:00Z"));
+    const ask = async (version = "&version=5") =>
+      (await GET(new Request(`https://app.test/api/ingest/next?timeZone=Europe/Berlin${version}`, { headers: { authorization: `Bearer ${KEY_A}` } }))).json();
+    const days = Array.from({ length: 8 }, (_, index) => `2026-01-${String(16 - index).padStart(2, "0")}`);
+    await send({ ...night(), dailyMetrics: days.flatMap((day, index) => [{ day, metric: "steps", value: 5000 }, ...(index < 2 ? [{ day, metric: "sleep_minutes", value: 400 }] : [])]) });
+    expect(await ask("")).toEqual({ daysAgo: null });
+    const next = await ask();
+    expect(matches("NextTask", next)).toBe(true);
+    expect(next).toEqual({ daysAgo: null, read: ["Sleep"], readDaysAgo: 0, readAs: "rows" });
+    await post(packet(lastNight));
+    expect(await ask()).toMatchObject({ readDaysAgo: 1 });
+    await post(packet([row("2026-01-14T23:00:00+01:00", "2026-01-15T06:00:00+01:00", "Kern")], { day: "2026-01-15" }));
+    expect(await ask()).toEqual({ daysAgo: null });
+  });
 });

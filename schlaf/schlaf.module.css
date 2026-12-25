@@ -108,6 +108,163 @@
   letter-spacing: -0.01em;
 }
 
+/* Das Meer unter dem Mond. Die Säulen hängen an der Oberfläche, die Farbe gehört zur Tiefe. */
+
+.sea {
+  --awake: var(--moonlight);
+  --shallow: #6a71e8;
+  --middle: #a596ff;
+  --bottom: #f3d6ff;
+  margin: 20px -12px 0;
+  padding: 0 12px 16px;
+  background: linear-gradient(transparent, rgba(7, 8, 38, 0.72) 45%, transparent);
+}
+
+.seaText {
+  min-height: 1.5em;
+  color: #ffffff;
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: center;
+}
+
+.water {
+  --surface-line: 20px;
+  --deep: 128px;
+  position: relative;
+  height: calc(var(--surface-line) + var(--deep));
+  margin: 8px -12px 0;
+  padding: 0 20px;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Der Mond spiegelt sich im Wasser. */
+.water::before {
+  position: absolute;
+  inset: var(--surface-line) 0 0;
+  background:
+    linear-gradient(90deg, transparent, rgba(246, 241, 230, 0.75) 50%, transparent) top / 100% 1.5px no-repeat,
+    radial-gradient(34% 100% at 50% 0, rgba(214, 214, 255, 0.24), transparent);
+  content: "";
+}
+
+.steps {
+  position: relative;
+  height: 100%;
+  animation: dive 0.9s var(--ease) both;
+}
+
+.steps i {
+  position: absolute;
+  top: calc(var(--surface-line) + 2px);
+  min-width: 2px;
+  border: solid transparent;
+  border-width: 0 0.5px;
+  border-radius: 1px 1px 7px 7px;
+  background: linear-gradient(var(--shallow) 26%, var(--middle) 60%, var(--bottom) 96%) top / 100% calc(var(--deep) - 2px) no-repeat padding-box;
+  transition: opacity 0.2s;
+}
+
+.steps [data-phase="rem"] {
+  height: calc(var(--deep) * 0.32);
+}
+
+.steps [data-phase="core"],
+.steps [data-phase="unspecified"] {
+  height: calc(var(--deep) * 0.62);
+}
+
+.steps [data-phase="deep"] {
+  height: calc(var(--deep) - 2px);
+}
+
+.steps [data-phase="awake"] {
+  top: 6px;
+  height: calc(var(--surface-line) - 8px);
+  border-radius: 5px 5px 1px 1px;
+  background: var(--awake) padding-box;
+}
+
+.water[data-chosen] i:not([data-chosen]) {
+  opacity: 0.38;
+}
+
+.water input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  color: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.water:has(input:focus-visible) {
+  outline: 3px solid #b1afff;
+  outline-offset: -2px;
+  border-radius: 14px;
+}
+
+.shore {
+  display: flex;
+  justify-content: space-between;
+  min-height: 1.5em;
+  margin: 6px 8px 0;
+  color: var(--soft);
+  font-size: min(0.8125rem, 6vw);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.phases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.75rem), 1fr));
+  gap: 10px 4px;
+  margin: 10px 0 0;
+  text-align: center;
+}
+
+.phases dt {
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.phases dt::before {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: var(--middle);
+  content: "";
+}
+
+.phases [data-phase="awake"] dt::before {
+  background: var(--awake);
+}
+
+.phases [data-phase="rem"] dt::before {
+  background: var(--shallow);
+}
+
+.phases [data-phase="deep"] dt::before {
+  background: var(--bottom);
+}
+
+.phases dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
 .weeks {
   margin-top: 22px;
 }
@@ -250,6 +407,13 @@
   .weeks {
     margin: 0 12px 0 0;
   }
+
+  /* Mond und Wochen stehen nebeneinander, das Meer liegt unter beiden. */
+  .sea {
+    order: 1;
+    grid-column: 1 / -1;
+    margin-bottom: -12px;
+  }
 }
 
 /* Karten */
@@ -382,6 +546,85 @@
   transform: translateX(-50%);
 }
 
+/* Schlafzeiten */
+
+.weekdays[data-half] {
+  margin-left: 48px;
+}
+
+.times {
+  --dusk: #4a48c8;
+  --midnight: #8a6fe0;
+  --dawn: #d9598a;
+  --morning: #d9603c;
+  --tall: 200px;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  height: var(--tall);
+  margin: 22px 0 14px;
+}
+
+.clock {
+  position: relative;
+  color: var(--label-2);
+  font-size: min(0.75rem, 16px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.clock span {
+  position: absolute;
+  transform: translateY(-50%);
+}
+
+.hanging {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+}
+
+.hanging hr {
+  position: absolute;
+  right: 0;
+  left: 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.hanging b {
+  position: absolute;
+  right: 0;
+  left: 0;
+  min-height: 3px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tone) 20%, transparent);
+}
+
+.hanging span {
+  position: relative;
+}
+
+.hanging i {
+  position: absolute;
+  top: calc(var(--top) * 100%);
+  left: 50%;
+  width: min(14px, 66%);
+  height: calc(var(--part) * 100%);
+  border-radius: 7px;
+  background: linear-gradient(var(--dusk), var(--midnight) 45%, var(--dawn) 82%, var(--morning)) 0 calc(var(--top) * var(--tall) * -1) / 100% var(--tall);
+  transform: translateX(-50%);
+  transform-origin: top;
+  animation: hang 0.8s var(--ease) both;
+}
+
+.hanging i[data-missing] {
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  background: var(--control-border);
+}
+
 .history {
   display: grid;
   gap: 12px;
@@ -404,6 +647,15 @@
   from { opacity: 0; transform: translateY(8px); }
 }
 
+@keyframes dive {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes hang {
+  from { transform: translateX(-50%) scaleY(0.05); }
+}
+
 @keyframes grow {
   from { transform: translateX(-50%) scaleY(0.05); }
 }
@@ -411,6 +663,13 @@
 @media (prefers-color-scheme: dark) {
   .panel {
     --tone: #8583ff;
+  }
+
+  .times {
+    --dusk: #6b69ee;
+    --midnight: #a08aff;
+    --dawn: #f07fa8;
+    --morning: #ff9a73;
   }
 }
 
@@ -440,5 +699,11 @@
   .balance i,
   .dots i::before {
     background: CanvasText;
+  }
+
+  .steps i,
+  .hanging i,
+  .phases dt::before {
+    forced-color-adjust: none;
   }
 }

@@ -1,3 +1,5 @@
+import { nightsOf } from "./pruefen";
+
 /** Eine Zeile aus `daily_metrics`. */
 export type SavedRow = { day: string; metric: string; updated_at: string };
 
@@ -34,3 +36,15 @@ export function nextTask(rows: SavedRow[], now: Date, timeZone: string): number 
   return due.length ? due[Math.floor(+now / 60_000) % due.length]! : null;
 }
 
+/**
+ * Vor wie vielen Tagen die jüngste Nacht war, die eine Dauer, aber noch keine Phasen hat. null, wenn keine fehlt.
+ * So füllt der neue Kurzbefehl die letzte Woche auf, die der alte nur mit der Dauer geschickt hat.
+ */
+export function nightWithoutPhases(rows: SavedRow[], starts: string[], now: Date, timeZone: string): number | null {
+  const known = new Set(nightsOf(starts.map((start) => ({ start })), timeZone));
+  for (let ago = 0; ago <= DAYS_BACK; ago++) {
+    const day = dayAt(now, timeZone, ago);
+    if (!known.has(day) && rows.some((row) => row.day === day && row.metric === "sleep_minutes")) return ago;
+  }
+  return null;
+}
