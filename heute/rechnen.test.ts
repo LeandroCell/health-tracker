@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type DayValue, type Values, judge, pullOf, shiftDay } from "./rechnen";
+import { type DayValue, type Values, judge, pullOf, shiftDay, unusual } from "./rechnen";
 
 const TODAY = "2026-12-26";
 const YESTERDAY = "2026-12-25";
@@ -99,6 +99,49 @@ describe("die Stufe", () => {
 
   test("der bewertete Tag zählt nicht zu seinem eigenen Schnitt", () => {
     expect(judge(usual(14, [840, 55, 60]), TODAY)!.sleep.usual!.average).toBe(420);
+  });
+});
+
+describe("ungewöhnliche Werte", () => {
+  const of = (values: Values, today = TODAY) => unusual(judge(values, today)!);
+
+  test.each([
+    ["alles wie sonst", [420, 55, 60], []],
+    ["nur einer", [300, 55, 60], []],
+    ["einer weit weg, einer knapp daneben", [300, 57, 60], []],
+    ["zwei schlechter", [300, 60, 60], ["sleep", "pulse"]],
+    ["zwei besser", [540, 55, 75], ["sleep", "hrv"]],
+    ["in verschiedene Richtungen", [420, 48, 45], ["pulse", "hrv"]],
+    ["alle drei", [300, 65, 40], ["sleep", "pulse", "hrv"]],
+    ["ein fehlender Wert zählt nicht", [300, null, 60], []],
+    ["zwei reichen, auch wenn der dritte fehlt", [300, 65, null], ["sleep", "pulse"]],
+  ] as const)("%s", (_, values, names) => {
+    expect(of(usual(20, [...values]))).toEqual(names);
+  });
+
+  test("bei immer gleichen Werten gilt ein Mindestabstand", () => {
+    expect(of(usual(20, [376, 60, 60]))).toEqual([]);
+    expect(of(usual(20, [375, 58, 60]))).toEqual(["sleep", "pulse"]);
+    expect(of(usual(20, [420, 57.9, 69]))).toEqual([]);
+    expect(of(usual(20, [420, 58, 69]))).toEqual(["pulse", "hrv"]);
+  });
+
+  test("wer stark schwankt, braucht zwei Standardabweichungen", () => {
+    // Schnitt 420, Standardabweichung gut 61: Die Grenze liegt bei etwa 123 Minuten.
+    const swinging = Array.from({ length: 20 }, (_, index) => (index % 2 ? 360 : 480));
+    const at = (sleep: number) => of({ ...usual(20, [null, 65, 60]), sleep: run([...swinging, sleep]) });
+    expect(at(300)).toEqual([]);
+    expect(at(295)).toEqual(["sleep", "pulse"]);
+  });
+
+  test("Schritte zählen nicht mit", () => {
+    expect(of({ ...usual(20, [300, 55, 60]), steps: before(20, 8000, 100) })).toEqual([]);
+  });
+
+  test("ohne 14 Vergleichstage und bei alten Werten gibt es keinen Hinweis", () => {
+    expect(of(usual(13, [300, 65, 40]))).toEqual([]);
+    expect(of(usual(14, [300, 65, 40]))).toHaveLength(3);
+    expect(of(usual(20, [300, 65, 40]), "2026-12-27")).toEqual([]);
   });
 });
 

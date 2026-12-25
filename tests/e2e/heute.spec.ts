@@ -53,7 +53,7 @@ test("mit 13 Vergleichstagen gibt es noch keine Stufe, mit 14 schon", async ({ p
 test("die Werte von gestern mit Abstand zum Schnitt", async ({ page, request }) => {
   await open(page, request, days(20, { sleep: 340, pulse: 60, steps: 5100 }));
   await expect(recovery(page).getByText("Niedrig", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Gestern" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Gestern", exact: true })).toBeVisible();
   await expect(card(page, "Schlaf")).toContainText("5:40Std.");
   await expect(card(page, "Schlaf")).toContainText("1 Std. 20 Min. weniger als sonst");
   await expect(card(page, "Ruhepuls")).toContainText("5 mehr als sonst");
@@ -84,10 +84,25 @@ test("alte Werte tragen ihr Datum und werden nicht als Stand von heute bewertet"
   await expect(card(page, "Schlaf")).toContainText("8:10");
 });
 
+test("mehrere ungewöhnliche Werte bekommen einen Hinweis mit dem üblichen Bereich", async ({ page, request }) => {
+  await open(page, request, days(20, { sleep: 340, pulse: 60 }));
+  const hint = page.getByRole("region", { name: "Gestern waren zwei Werte ungewöhnlich" });
+  await expect(hint).toBeVisible();
+  await expect(hint.getByRole("listitem")).toHaveCount(2);
+  await expect(hint.getByRole("listitem").first()).toContainText("1 Std. 20 Min. weniger");
+  await expect(hint).toContainText("Sonst 6:45 bis 7:15");
+  await expect(hint).not.toContainText("HRV");
+});
+
+test("ein einzelner ungewöhnlicher Wert bekommt keinen Hinweis", async ({ page, request }) => {
+  await open(page, request, days(20, { sleep: 340 }));
+  await expect(page.getByText("ungewöhnlich")).toHaveCount(0);
+});
+
 test("doppeltes Senden ändert nichts", async ({ page, request }) => {
   const values = days(14, { sleep: 490 });
   const key = await open(page, request, values);
-  const main = page.getByRole("region", { name: "Gestern" });
+  const main = page.getByRole("region", { name: "Gestern", exact: true });
   const [first, reason] = [await main.innerText(), await recovery(page).innerText()];
   await sendDays(request, key, values);
   await page.reload();

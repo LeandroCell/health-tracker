@@ -199,6 +199,88 @@
   font-size: 0.875rem;
 }
 
+/* Hinweis auf ungewöhnliche Werte */
+
+.unusual {
+  margin-top: 32px;
+  padding: 22px 20px 18px;
+  border-radius: 26px;
+  background: var(--surface);
+  animation: rise 0.8s 0.5s var(--ease) both;
+}
+
+.unusual h2 {
+  font-size: min(1.3125rem, 46px);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.unusual ul {
+  display: grid;
+  gap: 24px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outlier {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.outlier .distance {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.track {
+  position: relative;
+  flex-basis: 100%;
+  height: 12px;
+  margin: 12px 0 8px;
+  border-radius: 6px;
+  background: var(--fill);
+}
+
+.track i {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tone) 34%, var(--surface));
+}
+
+.track b {
+  position: absolute;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border: 4px solid var(--surface);
+  border-radius: 50%;
+  background: var(--tone);
+  transform: translate(-50%, -50%);
+  animation: settle 0.9s 0.7s var(--ease) both;
+}
+
+.outlier .range {
+  flex-basis: 100%;
+  color: var(--label-2);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.unusual .note {
+  margin-top: 18px;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
 /* Werte */
 
 .metrics {
@@ -246,12 +328,13 @@
   grid-column: 1 / -1;
 }
 
-.metric[data-metric="sleep"] { --tone: #5856d6; }
-.metric[data-metric="pulse"] { --tone: #d7263d; }
-.metric[data-metric="hrv"] { --tone: #a046b8; }
+.metric[data-metric="sleep"], .outlier[data-metric="sleep"] { --tone: #5856d6; }
+.metric[data-metric="pulse"], .outlier[data-metric="pulse"] { --tone: #d7263d; }
+.metric[data-metric="hrv"], .outlier[data-metric="hrv"] { --tone: #a046b8; }
 .metric[data-metric="steps"] { --tone: #b84f14; }
 
-.metric .name {
+.metric .name,
+.outlier .name {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -406,6 +489,11 @@
   from { opacity: 0; transform: scale(0.8); }
 }
 
+/* Der Punkt kommt aus dem üblichen Bereich und rückt an seinen Platz. */
+@keyframes settle {
+  from { left: 50%; }
+}
+
 @keyframes rise {
   from { opacity: 0; transform: translateY(14px); }
 }
@@ -419,9 +507,9 @@
     background: radial-gradient(min(120vw, 960px) 62% at 50% 40%, color-mix(in srgb, var(--glow) 34%, var(--bg)), var(--bg) 78%);
   }
 
-  .metric[data-metric="sleep"] { --tone: #8f8dff; }
-  .metric[data-metric="pulse"] { --tone: #ff6476; }
-  .metric[data-metric="hrv"] { --tone: #d07be8; }
+  .metric[data-metric="sleep"], .outlier[data-metric="sleep"] { --tone: #8f8dff; }
+  .metric[data-metric="pulse"], .outlier[data-metric="pulse"] { --tone: #ff6476; }
+  .metric[data-metric="hrv"], .outlier[data-metric="hrv"] { --tone: #d07be8; }
   .metric[data-metric="steps"] { --tone: #ff9447; }
 }
 
@@ -436,13 +524,22 @@
 }
 
 @media (forced-colors: active) {
+  .track {
+    outline: 1px solid CanvasText;
+  }
+
+  .track i {
+    background: GrayText;
+  }
+
   .wash,
   .form {
     display: none;
   }
 
   .bars span,
-  .fortnight span {
+  .fortnight span,
+  .track b {
     background: CanvasText;
   }
 }

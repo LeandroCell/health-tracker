@@ -73,3 +73,10 @@ export function changeText(name: MetricName, { value, usual, effect }: Reading):
   const amount = name === "sleep" ? formatValue(size, "duration").replace(" 0 Min.", "") : number(name === "steps" ? Math.round(size / 100) * 100 : size);
   return `${amount} ${change > 0 ? "mehr" : "weniger"}`;
 }
+
+/** Die Überschrift des Hinweises. Er erscheint nur für heute und gestern. */
+export const unusualTitle = (count: number, day: string, today: string) =>
+  `${dayName(day, today)} ${day === today ? "sind" : "waren"} ${count === 2 ? "zwei" : "drei"} Werte ungewöhnlich`;
+
+export const rangeText = (name: MetricName, { average, limit }: NonNullable<Reading["usual"]>) =>
+  `Sonst ${valueText(name, average - limit)} bis ${valueText(name, average + limit)}`;
