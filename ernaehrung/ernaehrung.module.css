@@ -241,6 +241,15 @@
   color: var(--control-border);
 }
 
+/* Zum Aufklappen: nach unten, offen nach oben. */
+.entry[aria-expanded="false"] .chevron {
+  transform: rotate(90deg);
+}
+
+.entry[aria-expanded="true"] .chevron {
+  transform: rotate(-90deg);
+}
+
 li + li > .entry,
 li + li > .own {
   border-top: 1px solid var(--line);

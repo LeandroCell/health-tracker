@@ -225,3 +225,31 @@ test("Tippflächen sind groß genug", async ({ page, isMobile }) => {
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   }
 });
+
+test("geht die Antwort verloren: dieselbe Menge bleibt ein Eintrag, eine andere wird ein neuer", async ({ page }) => {
+  await open(page);
+  let lost = 0;
+  await page.route(`**${PATH}`, async (route) => {
+    if (route.request().method() !== "POST" || lost > 0) return route.continue();
+    lost++;
+    await route.fetch(); // Der Server speichert noch, aber die App erfährt es nicht.
+    await route.abort();
+  });
+  const button = (ml: string) => day(page).getByRole("button", { name: `${ml} ml`, exact: true });
+  const failed = day(page).getByRole("alert");
+  await button("250").click();
+  await expect(failed).toBeVisible();
+  // Gescheitert ist der Knopf, nicht das Feld daneben.
+  await expect(day(page).getByLabel("Eigene Menge in ml")).not.toHaveAttribute("aria-invalid", "true");
+  await water(page, "250");
+  await expect(failed).toHaveCount(0);
+  await expect(total(page, "Wasser")).toContainText("250 ml");
+
+  lost = 0;
+  await button("250").click();
+  await expect(failed).toBeVisible();
+  await expect(day(page).getByText("250 ml Wasser eingetragen.")).toHaveCount(0);
+  await water(page, "500");
+  await expect(total(page, "Wasser")).toContainText("1.000 ml");
+  await expect(entries(page).getByRole("listitem")).toHaveCount(3);
+});

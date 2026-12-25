@@ -84,31 +84,51 @@ export function DayView({ entries, goals, tag, first }: { entries: LogEntry[]; g
           <Total name="Wasser" unit="ml" total={{ value: water, missing: 0 }} goal={goals.water} />
         </div>
       </Card>
-      <Water day={day} />
-      <Entries entries={shown} />
+      {/* key: Meldungen vom vorigen Tag bleiben nicht stehen. */}
+      <Water key={`w${day}`} day={day} />
+      <Entries key={`e${day}`} entries={shown} />
       <Actions><ButtonLink href={`${PAGE}/ziele`}>Ziele festlegen</ButtonLink></Actions>
     </Section>
   );
 }
 
+/**
+ * Kennung für einen Eintrag. Nach einem Fehler behält dieselbe Eingabe ihre Kennung: Kam der erste Versuch doch an, bleibt es ein Eintrag.
+ * Eine andere Eingabe ist immer ein neuer Eintrag. Mit der alten Kennung ginge sie still verloren.
+ */
+function useAttempt() {
+  const last = useRef<{ input: string; id: string }>(undefined);
+  return {
+    idFor(input: string) {
+      if (last.current?.input !== input) last.current = { input, id: crypto.randomUUID() };
+      return last.current.id;
+    },
+    finish: () => void (last.current = undefined),
+  };
+}
+
 function Water({ day }: { day: string }) {
-  const [id, setId] = useState(() => crypto.randomUUID());
+  const attempt = useAttempt();
   const [amount, setAmount] = useState("");
   const [which, setWhich] = useState<string>();
   const [error, setError] = useState<string>();
+  const [failed, setFailed] = useState<string>();
   const [done, setDone] = useState<string>();
   const [pending, start] = useTransition();
   const add = (ml: string, own: boolean) => {
+    // Erst leeren: Ein Screenreader liest dieselbe Meldung sonst kein zweites Mal vor.
+    setDone(undefined);
+    setFailed(undefined);
     const checked = parseAmount(ml);
-    if ("error" in checked) return setError(checked.error);
+    setError("error" in checked ? checked.error : undefined);
+    if ("error" in checked) return;
+    const id = attempt.idFor(`${checked.amount} ${day}`);
     setWhich(own ? "own" : ml);
     start(async () => {
-      // Scheitert es, gilt beim nächsten Tippen dieselbe Kennung. Kam der erste Versuch doch an, bleibt es ein Eintrag.
       const problem = await send(() => logWater(id, ml, zone(), day));
-      setError(problem);
-      setDone(problem ? undefined : `${format(checked.amount, 1)} ml Wasser eingetragen.`);
-      if (problem) return;
-      setId(crypto.randomUUID());
+      if (problem) return setFailed(problem);
+      setDone(`${format(checked.amount, 1)} ml Wasser eingetragen.`);
+      attempt.finish();
       if (own) setAmount("");
     });
   };
@@ -128,6 +148,7 @@ function Water({ day }: { day: string }) {
           <Button type="submit" pending={pending && which === "own"} aria-disabled={pending}>Eintragen</Button>
         </form>
       </WhenReady>
+      {failed && <Notice tone="bad">{failed}</Notice>}
       {done && <Notice tone="good">{done}</Notice>}
     </div>
   );
@@ -195,7 +216,7 @@ function EntryRow({ entry, open, onToggle, onDeleted }: { entry: LogEntry; open:
         onToggle(!open);
       }}>
         <span><span className={styles.entryName}>{name}</span><span className={styles.entryDetail}>{detail}</span></span>
-        <Icon name={open ? "up" : "down"} className={styles.chevron} />
+        <Icon name="next" className={styles.chevron} />
       </button>
       {open && (
         <form className={styles.entryForm} noValidate onSubmit={(event) => {
@@ -213,10 +234,10 @@ function EntryRow({ entry, open, onToggle, onDeleted }: { entry: LogEntry; open:
   );
 }
 
-/** Menge zu einem eigenen Produkt. Die Kennung bleibt bis zum Erfolg gleich, doppelt gespeichert wird nichts. */
+/** Menge zu einem eigenen Produkt. */
 export function LogFood({ food, name, unit, tag, first }: { food: string; name: string; unit: "g" | "ml"; tag?: string; first: string }) {
   const { today, day } = useDay(tag, first);
-  const [id, setId] = useState(() => crypto.randomUUID());
+  const attempt = useAttempt();
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<string>();
@@ -224,14 +245,16 @@ export function LogFood({ food, name, unit, tag, first }: { food: string; name: 
   const label = dayName(day, today);
 
   const submit = () => {
+    setDone(undefined);
     const checked = parseAmount(amount);
-    if ("error" in checked) return setError(checked.error);
+    setError("error" in checked ? checked.error : undefined);
+    if ("error" in checked) return;
+    const id = attempt.idFor(`${checked.amount} ${day}`);
     start(async () => {
       const problem = await send(() => logFood(id, food, amount, zone(), day));
-      setError(problem);
-      setDone(problem ? undefined : `${format(checked.amount, 1)} ${unit} „${name}“ eingetragen.`);
-      if (problem) return;
-      setId(crypto.randomUUID());
+      if (problem) return setError(problem);
+      setDone(`${format(checked.amount, 1)} ${unit} „${name}“ eingetragen.`);
+      attempt.finish();
       setAmount("");
     });
   };

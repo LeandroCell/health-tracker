@@ -24,7 +24,7 @@ export async function getLog(day: string): Promise<LogEntry[]> {
   const supabase = await getAuthClient();
   const query = supabase.from("food_log").select(COLUMNS)
     .gte("occurred_at", `${shiftDay(day, -2)}T00:00:00Z`).lte("occurred_at", `${shiftDay(day, 3)}T00:00:00Z`)
-    .order("occurred_at").order("id");
+    .order("occurred_at").order("created_at").order("id");
   const { data, error } = await answerInTime(Promise.resolve(query));
   if (error) throw new Error(`Tagesprotokoll nicht lesbar: ${error.code}`);
   return data.map((row) => {
