@@ -6,7 +6,7 @@ import { shiftDay } from "../heute/rechnen";
 export type Metric = "steps" | "resting_hr" | "hrv_sdnn" | "sleep_minutes" | "weight";
 export type DailyMetric = { day: string; metric: Metric; value: number };
 export type SleepSegment = { start: string; end: string; phase: "awake" | "core" | "deep" | "rem" | "unspecified" };
-type IngestRequest = { timeZone: string; dailyMetrics: DailyMetric[]; sleepSegments?: SleepSegment[] };
+export type IngestRequest = { timeZone: string; dailyMetrics: DailyMetric[]; sleepSegments?: SleepSegment[] };
 export type Rejection = { list: "dailyMetrics" | "sleepSegments"; index: number; code: "OUT_OF_RANGE" | "FUTURE_DATE" | "END_BEFORE_START" | "NIGHT_INCOMPLETE" };
 
 /** Erlaubte Werte, wie in contracts/README.md. */
@@ -57,6 +57,15 @@ const LONGEST = 24 * 60 * 60_000;
 /** So viel darf die Uhr des iPhones vorgehen. */
 const TOLERANCE = 5 * 60_000;
 
+/** Tag des Aufwachens zu jeder Phase. Dieselbe Grenze wie in save_ingest: Ab 18 Uhr am Ort zählt eine Phase zum nächsten Tag. */
+export function nightsOf(segments: SleepSegment[], timeZone: string) {
+  const local = new Intl.DateTimeFormat("sv-SE", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+  return segments.map(({ start }) => {
+    const [day, hour] = local.format(new Date(start)).split(" ") as [string, string];
+    return Number(hour) < 18 ? day : shiftDay(day, 1);
+  });
+}
+
 /**
  * Trennt mögliche von unmöglichen Schlafphasen. Die Datenbank ersetzt jede gesendete Nacht ganz.
  * Ist eine Phase unmöglich, fällt deshalb ihre ganze Nacht weg, und die gespeicherte bleibt vollständig.
@@ -68,12 +77,7 @@ export function splitSegments({ timeZone, sleepSegments = [] }: IngestRequest, n
     if (length > LONGEST) return "OUT_OF_RANGE";
     if (Date.parse(end) > +now + TOLERANCE) return "FUTURE_DATE";
   });
-  const local = new Intl.DateTimeFormat("sv-SE", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
-  // Dieselbe Grenze wie in save_ingest: Ab 18 Uhr am Ort zählt eine Phase zum nächsten Tag.
-  const nights = sleepSegments.map(({ start }) => {
-    const [day, hour] = local.format(new Date(start)).split(" ") as [string, string];
-    return Number(hour) < 18 ? day : shiftDay(day, 1);
-  });
+  const nights = nightsOf(sleepSegments, timeZone);
   const incomplete = new Set(nights.filter((_, index) => codes[index]));
 
   const accepted: SleepSegment[] = [];

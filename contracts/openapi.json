@@ -60,7 +60,8 @@
         "description": "Ändert nichts und nennt keine Messwerte.",
         "security": [{ "ingestKey": [] }],
         "parameters": [
-          { "name": "timeZone", "in": "query", "required": true, "schema": { "type": "string" }, "description": "IANA-Name, etwa Europe/Berlin." }
+          { "name": "timeZone", "in": "query", "required": true, "schema": { "type": "string" }, "description": "IANA-Name, etwa Europe/Berlin." },
+          { "name": "version", "in": "query", "required": false, "schema": { "type": "integer" }, "description": "Fassung des Kurzbefehls. Ab 5 kann die Antwort read enthalten." }
         ],
         "responses": {
           "200": {
@@ -69,6 +70,26 @@
           },
           "401": { "$ref": "#/components/responses/Error" },
           "422": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/ingest/health": {
+      "post": {
+        "operationId": "ingestSamples",
+        "summary": "Nimmt die Messungen eines Messwerts an, den nextTask unter read verlangt hat",
+        "description": "Reiner Text. Kopfzeilen type, day, timeZone und as, eine Leerzeile, dann die Messungen. Aufbau in contracts/README.md.",
+        "security": [{ "ingestKey": [] }],
+        "requestBody": { "required": true, "content": { "text/plain": { "schema": { "type": "string", "maxLength": 1000000 } } } },
+        "responses": {
+          "200": {
+            "description": "Angenommen. acceptedCount ist 0, wenn es nichts zu speichern gab oder der Messwert noch keine Tabelle hat.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SamplesResponse" } } }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" },
           "500": { "$ref": "#/components/responses/Error" }
         }
       }
@@ -133,7 +154,20 @@
         "additionalProperties": false,
         "required": ["daysAgo"],
         "properties": {
-          "daysAgo": { "type": ["integer", "null"], "minimum": 0, "maximum": 7, "description": "Vor wie vielen Tagen der Tag war. 0: nur der Schlaf der letzten Nacht. null: nichts fehlt." }
+          "daysAgo": { "type": ["integer", "null"], "minimum": 0, "maximum": 7, "description": "Vor wie vielen Tagen der Tag war. 0: nur der Schlaf der letzten Nacht. null: nichts fehlt." },
+          "read": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Messwerte, die der Kurzbefehl unverändert an /api/ingest/health schicken soll. Namen wie in shortcuts/health-werte.mjs, dazu Sleep." },
+          "readDaysAgo": { "type": "integer", "minimum": 0, "maximum": 7, "description": "Für welchen Tag read gilt." },
+          "readAs": { "enum": ["rows", "columns"], "description": "Aufbau der Messungen." }
+        },
+        "dependentRequired": { "read": ["readDaysAgo", "readAs"] }
+      },
+      "SamplesResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["acceptedCount", "rejected"],
+        "properties": {
+          "acceptedCount": { "type": "integer", "minimum": 0 },
+          "rejected": { "$ref": "#/components/schemas/IngestResponse/properties/rejected" }
         }
       },
       "ReadResponse": {

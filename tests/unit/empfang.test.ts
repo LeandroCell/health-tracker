@@ -5,6 +5,7 @@ import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST } from "../../app/api/ingest/route";
+import { POST as POST_SAMPLES } from "../../app/api/ingest/health/route";
 import { GET } from "../../app/api/ingest/next/route";
 import openapi from "../../contracts/openapi.json";
 import { createDatabase, supabaseFetch } from "../support/supabase";
@@ -466,5 +467,91 @@ describe("was als Nächstes fehlt", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubGlobal("fetch", async () => new Response("kaputt", { status: 500 }));
     await expectError(await ask(), 500, "INTERNAL_ERROR");
+  });
+});
+
+describe("verlangte Messungen", () => {
+  const packet = (rows: string[], { type = "Sleep", day = "2026-01-16", timeZone = "Europe/Berlin", as = "rows" } = {}) =>
+    `type: ${type}\nday: ${day}\ntimeZone: ${timeZone}\nas: ${as}\n\n${rows.join("\n")}`;
+  const row = (start: string, end: string, value: string) => [start, end, value, "", "Uhr von Test"].join("\t");
+  const post = (body: string, key: string | null = KEY_A) =>
+    POST_SAMPLES(new Request("https://app.test/api/ingest/health", { method: "POST", headers: key ? { authorization: `Bearer ${key}` } : {}, body }));
+  const lastNight = [
+    row("2026-01-15T22:55:00+01:00", "2026-01-16T06:30:00+01:00", "Im Bett"),
+    row("2026-01-15T23:00:00+01:00", "2026-01-16T02:00:00+01:00", "Kern"),
+    row("2026-01-16T02:00:00+01:00", "2026-01-16T02:10:00+01:00", "Wach"),
+    row("2026-01-16T02:10:00+01:00", "2026-01-16T04:10:00+01:00", "Tief"),
+    row("2026-01-16T04:10:00+01:00", "2026-01-16T05:10:00+01:00", "REM"),
+  ];
+  const saved = ["15 22:00-01:00 core", "16 01:00-01:10 awake", "16 01:10-03:10 deep", "16 03:10-04:10 rem"];
+
+  test("Schlaf wird mit Phasen und Dauer gespeichert, auch doppelt gesendet", async () => {
+    for (let time = 0; time < 2; time++) {
+      const response = await post(packet(lastNight));
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(matches("SamplesResponse", body)).toBe(true);
+      expect(body).toEqual({ acceptedCount: 4, rejected: [] });
+      expect(await phases()).toEqual(saved);
+      expect(await metrics()).toMatchObject([{ person_id: PERSON_A, day: "2026-01-16", metric: "sleep_minutes", value: 360 }]);
+    }
+    expect(await phases(PERSON_B)).toEqual([]);
+  });
+
+  test("englische Namen und die Schreibweise in Spalten ergeben dasselbe", async () => {
+    const english = lastNight.map((line) => line.replace("Im Bett", "In Bed").replace("Kern", "Core").replace("Wach", "Awake").replace("Tief", "Deep").split("\t"));
+    const columns = [0, 1, 2, 3, 4].map((column) => `---\n${english.map((cells) => cells[column] || "count").join("\n")}`);
+    await post(packet(columns, { as: "columns" }));
+    expect(await phases()).toEqual(saved);
+  });
+
+  test("eine nur zur Hälfte gefundene andere Nacht überschreibt nichts", async () => {
+    await send(night(["2026-01-14T22:00:00Z", "2026-01-15T05:00:00Z", "core"]));
+    await post(packet([row("2026-01-15T05:00:00+01:00", "2026-01-15T06:00:00+01:00", "Kern"), ...lastNight]));
+    expect(await phases()).toEqual(["14 22:00-05:00 core", ...saved]);
+  });
+
+  test("Nacht der Zeitumstellung behält ihre wirkliche Dauer", async () => {
+    vi.setSystemTime(new Date("2026-03-29T09:00:00Z"));
+    await post(packet([row("2026-03-28T23:00:00+01:00", "2026-03-29T07:00:00+02:00", "Kern")], { day: "2026-03-29" }));
+    expect(await metrics()).toMatchObject([{ day: "2026-03-29", value: 420 }]);
+  });
+
+  test.each([
+    ["kein Schlaf an dem Tag", packet([])],
+    ["nur im Bett", packet([lastNight[0]!])],
+    ["Messwert ohne Tabelle", packet([row("2026-01-16T08:00:00+01:00", "2026-01-16T08:00:00+01:00", "61")], { type: "Heart Rate" })],
+    ["Messwert, den es noch nicht gibt", packet([], { type: "Ganz neu" })],
+  ])("nichts zu speichern ist kein Fehler: %s", async (_, body) => {
+    const response = await post(body);
+    expect([response.status, await response.json()]).toEqual([200, { acceptedCount: 0, rejected: [] }]);
+    expect(await count("sync_runs")).toBe(0);
+  });
+
+  test.each([
+    ["leer", ""], ["ohne Tag", packet([], { day: "" })], ["Tag, den es nicht gibt", packet([], { day: "2026-02-30" })],
+    ["Zeitzone", packet([], { timeZone: "Europe/Atlantis" })], ["Aufbau", packet([], { as: "geheim" })],
+    ["Zeitpunkt", packet([row("gestern", "heute", "geheim")])], ["fehlende Spalte", packet(["2026-01-15T23:00:00+01:00\tgeheim"])],
+    ["ungleiche Spalten", packet(["---\na\nb\n---\na\n---\ngeheim\n---\na\n---\na"], { as: "columns" })],
+  ])("falsche Form: %s", async (_, body) => {
+    expect(await expectError(await post(body), 422, "VALIDATION_ERROR")).not.toContain("geheim");
+    expect(await count("sleep_segments")).toBe(0);
+  });
+
+  test("ohne gültigen Schlüssel, zu groß, bei Störung", async () => {
+    await expectError(await post(packet(lastNight), null), 401, "UNAUTHORIZED");
+    await expectError(await post("a".repeat(1_000_001)), 413, "PAYLOAD_TOO_LARGE");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal("fetch", async () => new Response("kaputt", { status: 500 }));
+    await expectError(await post(packet(lastNight)), 500, "INTERNAL_ERROR");
+  });
+
+  test("nur der neue Kurzbefehl wird nach Schlafphasen gefragt", async () => {
+    const ask = async (version: string) =>
+      (await GET(new Request(`https://app.test/api/ingest/next?timeZone=Europe/Berlin${version}`, { headers: { authorization: `Bearer ${KEY_A}` } }))).json();
+    const [old, current] = [await ask(""), await ask("&version=5")];
+    expect(Object.keys(old)).toEqual(["daysAgo"]);
+    expect(matches("NextTask", current)).toBe(true);
+    expect(current).toEqual({ daysAgo: old.daysAgo, read: ["Sleep"], readDaysAgo: old.daysAgo, readAs: "rows" });
   });
 });

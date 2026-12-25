@@ -46,16 +46,16 @@ export function shiftDate(from, operation, magnitude, unit) {
 }
 
 const DAY = 16; // Kennzahl für „Tag“ in Datumsfiltern
-const betweenYesterdayAndToday = {
+export const betweenYesterdayAndToday = {
   Bounded: true, Operator: 1003, Property: "Start Date", Removable: true,
   Values: { Date: attach(variable("Gestern")), AnotherDate: attach(variable("Heute")), Unit: DAY },
 };
-const lastDays = (number) => ({
+export const lastDays = (number) => ({
   Bounded: true, Operator: 1001, Property: "Start Date", Removable: true,
   Values: { Number: String(number), Unit: DAY },
 });
 
-function findSamples(type, dateFilter, extra = {}) {
+export function findSamples(type, dateFilter, extra = {}) {
   return add("filter.health.quantity", {
     WFContentItemFilter: {
       Value: {
@@ -79,7 +79,7 @@ function findSamples(type, dateFilter, extra = {}) {
   }, "Health Samples");
 }
 
-const detail = (sample, property) =>
+export const detail = (sample, property) =>
   add("properties.health.quantity", { WFContentItemPropertyName: property, WFInput: attach(sample) }, property);
 
 const secondsBetween = (from, to) =>
@@ -126,6 +126,20 @@ export function when(condition, input, pattern, inner) {
   add("conditional", { GroupingIdentifier: group, WFControlFlowMode: 2 });
 }
 
+/** Führt `inner` nur aus, wenn die Variable genau diesen Text enthält. */
+export function ifText(name, value, inner) {
+  const group = uuid();
+  add("conditional", {
+    GroupingIdentifier: group, WFControlFlowMode: 0, WFCondition: 4, WFConditionalActionString: value,
+    WFInput: { Type: "Variable", Variable: attach(variable(name)) },
+  });
+  inner();
+  add("conditional", { GroupingIdentifier: group, WFControlFlowMode: 2 });
+}
+
+export const clearVariable = (name) => setVariable(name, add("nothing", {}, "Nothing"));
+export const joinLines = (ref) => add("text.combine", { text: attach(ref), WFTextSeparator: "New Lines" }, "Combined Text");
+
 export const append = (name, ref) => add("appendvariable", { WFVariableName: name, WFInput: attach(ref) });
 const statistic = (operation, name) =>
   add("statistics", { WFStatisticsOperation: operation, Input: attach(variable(name)) }, operation);
@@ -135,13 +149,13 @@ const matchText = (input, pattern) =>
 const difference = (left, right) =>
   add("math", { WFInput: attach(left), WFMathOperation: "-", WFMathOperand: attach(right) }, "Calculation Result");
 const number = (value) => add("number", { WFNumberActionNumber: value }, "Number");
-const line = (...parts) => add("gettext", { WFTextActionText: text(...parts) }, "Text");
+export const line = (...parts) => add("gettext", { WFTextActionText: text(...parts) }, "Text");
 
-/** Führt die Aktionen in `inner` für jeden Eintrag aus. */
-function forEach(list, inner) {
+/** Führt die Aktionen in `inner` für jeden Eintrag aus. Innerhalb einer anderen Schleife braucht iOS `depth` 2. */
+export function forEach(list, inner, depth = 1) {
   const loop = uuid();
   add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 0, WFInput: attach(list) });
-  inner(variable("Repeat Item"));
+  inner(variable(depth === 1 ? "Repeat Item" : `Repeat Item ${depth}`));
   add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 2 });
 }
 

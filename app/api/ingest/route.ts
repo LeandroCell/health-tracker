@@ -1,8 +1,6 @@
 import { parseIngest, splitMetrics, splitSegments } from "../../../empfang/pruefen";
 import { isTooFast, saveIngest } from "../../../empfang/speichern";
-import { broken, checkKey, fail, reply, unauthorized } from "../../../empfang/zugang";
-
-const MAX_BYTES = 1_000_000;
+import { broken, checkKey, fail, readText, reply, unauthorized } from "../../../empfang/zugang";
 
 export async function POST(request: Request) {
   try {
@@ -36,17 +34,4 @@ async function ingest(request: Request) {
   const syncRunId = await saveIngest(keyHash, parsed.data.timeZone, metrics.accepted, segments.accepted, rejected.length);
   if (!syncRunId) return unauthorized();
   return reply(200, { syncRunId, acceptedCount: metrics.accepted.length + segments.accepted.length, rejected });
-}
-
-/** Liest höchstens MAX_BYTES. Die Größenangabe im Kopf der Anfrage kann fehlen oder falsch sein. */
-async function readText(request: Request) {
-  const decoder = new TextDecoder();
-  let text = "";
-  let size = 0;
-  for await (const chunk of request.body ?? []) {
-    size += chunk.byteLength;
-    if (size > MAX_BYTES) return null;
-    text += decoder.decode(chunk, { stream: true });
-  }
-  return text + decoder.decode();
 }
