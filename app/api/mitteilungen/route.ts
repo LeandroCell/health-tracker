@@ -12,8 +12,8 @@ export async function POST(request: Request) {
   try {
     // Vor der Datenbank, denn dort gilt die Erinnerung danach als verschickt.
     if (!getPublicKey()) return fail(503, "NOT_CONFIGURED", "MITTEILUNGEN_SCHLUESSEL fehlt.");
-    const devices = await callDatabase<{ id: string; endpoint: string }[]>("take_due_reminders", {});
-    const results = await Promise.all(devices.map(({ endpoint }) => notify(endpoint)));
+    const devices = await callDatabase<{ id: string; endpoint: string; seconds: number }[]>("take_due_reminders", {});
+    const results = await Promise.all(devices.map(({ endpoint, seconds }) => notify(endpoint, seconds)));
     const gone = devices.filter((_, index) => results[index] === "gone").map(({ id }) => id);
     if (gone.length > 0) await callDatabase("forget_push_devices", { p_ids: gone });
     const count = (wanted: string) => results.filter((result) => result === wanted).length;

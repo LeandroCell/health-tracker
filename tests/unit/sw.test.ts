@@ -12,7 +12,7 @@ function load(windows: object[] = []) {
     registration: { showNotification: vi.fn(async () => {}) },
     clients: { matchAll: vi.fn(async () => windows), openWindow: vi.fn(async () => null), claim: async () => {} },
   };
-  runInNewContext(readFileSync("public/sw.js", "utf8"), { self });
+  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, URL });
   const dispatch = async (type: string, event: object) => {
     const waits: Promise<unknown>[] = [];
     listeners[type]!(Object.assign(event, { waitUntil: (promise: Promise<unknown>) => waits.push(promise) }));
@@ -39,6 +39,17 @@ test("Antippen holt ein offenes Fenster nach vorn und öffnet dort das Tagebuch"
   expect(open.focus).toHaveBeenCalled();
   expect(open.navigate).toHaveBeenCalledWith("/tagebuch");
   expect(self.clients.openWindow).not.toHaveBeenCalled();
+});
+
+test("ist das Tagebuch schon offen, wird es nicht neu geladen, sonst ginge ein angefangener Eintrag verloren", async () => {
+  for (const url of ["https://app.test/tagebuch", "https://app.test/tagebuch/uebungen?x=1"]) {
+    const open = { url, focus: vi.fn(async () => open), navigate: vi.fn(async () => open) };
+    const { self, dispatch } = load([open]);
+    await dispatch("notificationclick", { notification: { close: vi.fn() } });
+    expect(open.focus).toHaveBeenCalled();
+    expect(open.navigate).not.toHaveBeenCalled();
+    expect(self.clients.openWindow).not.toHaveBeenCalled();
+  }
 });
 
 test("ohne offenes Fenster öffnet Antippen ein neues mit dem Tagebuch", async () => {

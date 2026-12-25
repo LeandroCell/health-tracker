@@ -14,7 +14,7 @@ Jeder Befehl erzeugt einen Wert in PowerShell und legt ihn in die Zwischenablage
 1. Einen Befehl ausführen, in Vercel unter Settings > Environment Variables einfügen, als „Sensitive“, für Production. Dann den zweiten.
 2. Für Preview beide Befehle noch einmal ausführen und eigene Werte eintragen, nie dieselben wie in Production.
 3. Neu veröffentlichen, erst dann gelten sie. Ohne `MITTEILUNGEN_SCHLUESSEL` fehlt der Abschnitt „Erinnerung“ auf der Seite „Konto“.
-4. In der Vorschau läuft der Zeitplan erst, wenn man ihn einschaltet: Projekt > Observability > Schedules > „erinnerungen“.
+4. In der Vorschau läuft der Zeitplan erst, wenn man ihn einschaltet: Projekt > Observability > Schedules > „erinnerungen“. Nach dem Test wieder ausschalten: Der kostenlose Tarif erlaubt 5.000 Läufe im Monat, Production braucht davon knapp 3.000. Sind sie verbraucht, fallen auch die echten Erinnerungen aus.
 
 **Einen neuen `MITTEILUNGEN_SCHLUESSEL` nur im Notfall.** Danach erreicht der Server kein bisheriges Gerät mehr. Jeder muss die Erinnerung auf jedem Gerät aus- und wieder einschalten. Ein neues `CRON_SECRET` ist dagegen jederzeit möglich.
 
@@ -23,5 +23,5 @@ Jeder Befehl erzeugt einen Wert in PowerShell und legt ihn in die Zwischenablage
 1. Die App über Safari > Teilen > „Zum Home-Bildschirm“ anlegen und von dort öffnen. In Safari selbst geht es nicht.
 2. Konto > Erinnerung > „Auf diesem Gerät erinnern“ einschalten und Mitteilungen erlauben.
 3. „Testmitteilung schicken“, iPhone sperren: Dort steht nur „Zeit für deinen Eintrag“, keine Werte. Antippen öffnet das Tagebuch.
-4. Uhrzeit auf in 5 Minuten stellen, heute nichts ins Tagebuch schreiben. Die Erinnerung kommt bis zu 30 Minuten nach der Uhrzeit. Mit einem Eintrag kommt am selben Tag keine Erinnerung.
+4. Uhrzeit auf in 5 Minuten stellen, heute nichts ins Tagebuch schreiben. Das geht nur an einem Tag, an dem noch keine Erinnerung kam. Die Erinnerung kommt bis zu 30 Minuten nach der Uhrzeit. Mit einem Eintrag kommt am selben Tag keine Erinnerung.
 5. Ausschalten: Danach kommt keine Erinnerung mehr.

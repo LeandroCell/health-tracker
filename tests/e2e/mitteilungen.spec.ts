@@ -112,9 +112,27 @@ test("einschalten, neu laden, Uhrzeit ändern und per Tastatur ausschalten", asy
   await expect(reminderSwitch(page)).not.toBeChecked();
   await expect(time(page)).toHaveCount(0);
   expect(await stored(page)).toBeNull();
-  expect(await exported(page)).toMatchObject({ reminders: [], push_devices: [] });
+  // Die Uhrzeit bleibt, sonst käme nach dem Wiedereinschalten am selben Tag eine zweite Erinnerung.
+  expect(await exported(page)).toMatchObject({ reminders: [{ remind_at: "21:15:00" }], push_devices: [] });
   await page.reload();
   await expect(reminderSwitch(page)).not.toBeChecked();
+  await toggle(page);
+  await expect(time(page)).toHaveValue("21:15");
+});
+
+test("Einschalten auf einer länger offenen Seite ändert die Uhrzeit nicht", async ({ page }) => {
+  await fakePush(page);
+  await signIn(page);
+  const second = await page.context().newPage();
+  await second.goto("/konto");
+  await toggle(second);
+  const answer = saved(second);
+  await setTime(second, "21:15");
+  await (await answer).finished();
+
+  await toggle(page);
+  await expect(time(page)).toHaveValue("21:15");
+  expect((await exported(page)).reminders).toMatchObject([{ remind_at: "21:15:00" }]);
 });
 
 test("eine falsche Uhrzeit wird nicht gespeichert", async ({ page }) => {
@@ -184,13 +202,15 @@ test("klappt das Speichern nicht, wird das Gerät wieder abgemeldet", async ({ p
   expect(await exported(page)).toMatchObject({ push_devices: [] });
 });
 
-test("das andere Konto auf demselben Gerät sieht die Erinnerung aus und bekommt eine eigene Adresse", async ({ page }) => {
+test("Abmelden meldet auch das Gerät ab, das andere Konto bekommt eine eigene Adresse", async ({ page }) => {
   await fakePush(page);
   await signIn(page);
   await toggle(page);
   const first = await stored(page);
   await page.getByRole("button", { name: "Abmelden" }).click();
   await expect(page).toHaveURL("/anmelden");
+  // Sonst kämen hier weiter die Erinnerungen des ersten Kontos an.
+  expect(await stored(page)).toBeNull();
 
   await signIn(page);
   await expect(reminderSwitch(page)).toBeEnabled();
@@ -199,8 +219,7 @@ test("das andere Konto auf demselben Gerät sieht die Erinnerung aus und bekommt
   await expect(reminderSwitch(page)).toBeChecked();
   const second = await stored(page);
   expect(second).not.toBe(first);
-  // Die alte Adresse ist vor dem Anmelden abgemeldet.
-  expect(await steps(page)).toBe("requestPermission subscribe requestPermission unsubscribe subscribe");
+  expect(await steps(page)).toBe("requestPermission subscribe unsubscribe requestPermission subscribe");
   expect((await exported(page)).push_devices).toMatchObject([{ endpoint: second }]);
 });
 

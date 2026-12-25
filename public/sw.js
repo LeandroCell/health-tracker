@@ -30,6 +30,7 @@ self.addEventListener("notificationclick", (event) => {
     if (!open) return self.clients.openWindow("/tagebuch");
     // Zuerst nach vorn: Nur solange die Mitteilung frisch angetippt ist, darf der Service Worker das.
     await open.focus();
-    return open.navigate("/tagebuch");
+    // Neu laden würde einen angefangenen Eintrag verwerfen.
+    if (!new URL(open.url).pathname.startsWith("/tagebuch")) await open.navigate("/tagebuch");
   }));
 });

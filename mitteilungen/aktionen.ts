@@ -24,14 +24,18 @@ function checkEndpoint(endpoint: unknown): asserts endpoint is string {
   if (typeof endpoint !== "string" || endpoint.length === 0 || endpoint.length > 1000) throw new Error("Ungültige Adresse");
 }
 
+type Values = { remind_at?: string; time_zone: string };
+const change = (supabase: Client, person: string, values: Values) =>
+  answerInTime(Promise.resolve(supabase.from("reminders").update(values).eq("person_id", person).select("remind_at")));
+const add = (supabase: Client, values: Values) => answerInTime(Promise.resolve(supabase.from("reminders").insert(values)));
+
 async function saveReminder(supabase: Client, person: string, time: string, timeZone: string) {
   const values = { remind_at: time, time_zone: timeZone };
-  const change = () => answerInTime(Promise.resolve(supabase.from("reminders").update(values).eq("person_id", person).select("remind_at")));
-  const changed = await change();
+  const changed = await change(supabase, person, values);
   if (changed.error || changed.data!.length > 0) return changed.error;
-  let { error } = await answerInTime(Promise.resolve(supabase.from("reminders").insert(values)));
-  // Zwei Geräte haben gleichzeitig zum ersten Mal eingeschaltet.
-  if (error?.code === DUPLICATE) ({ error } = await change());
+  let { error } = await add(supabase, values);
+  // Ein anderes Gerät war gerade schneller.
+  if (error?.code === DUPLICATE) ({ error } = await change(supabase, person, values));
   return error;
 }
 
@@ -45,7 +49,9 @@ export async function turnOn({ endpoint, time, timeZone }: { endpoint: string; t
     checkEndpoint(endpoint);
     checkTime(time, timeZone);
     const supabase = await getAuthClient();
-    const error = await saveReminder(supabase, id, time, timeZone);
+    // Eine Uhrzeit von früher oder von einem anderen Gerät gilt weiter.
+    let { error } = await add(supabase, { remind_at: time, time_zone: timeZone });
+    if (error?.code === DUPLICATE) ({ error } = await change(supabase, id, { time_zone: timeZone }));
     if (error) return explain("Erinnerung", error);
     const added = await answerInTime(Promise.resolve(supabase.from("push_devices").insert({ endpoint })));
     if (added.error?.code === DUPLICATE) {
@@ -72,20 +78,13 @@ export async function saveTime({ time, timeZone }: { time: string; timeZone: str
   refresh();
 }
 
-/** Mit dem letzten Gerät verschwindet auch die Uhrzeit. */
+/** Die Uhrzeit bleibt gespeichert. Ohne Gerät löst sie nichts aus, und der heutige Tag gilt weiter als erinnert. */
 export async function turnOff({ endpoint }: { endpoint: string }): Result {
   try {
-    const { id } = await requirePerson();
+    await requirePerson();
     checkEndpoint(endpoint);
-    const supabase = await getAuthClient();
-    const removed = await removeDevice(supabase, endpoint);
-    if (removed.error) return explain("Erinnerung", removed.error);
-    const left = await answerInTime(Promise.resolve(supabase.from("push_devices").select("endpoint").limit(1)));
-    if (left.error) return explain("Erinnerung", left.error);
-    if (left.data!.length === 0) {
-      const { error } = await answerInTime(Promise.resolve(supabase.from("reminders").delete().eq("person_id", id).select("remind_at")));
-      if (error) return explain("Erinnerung", error);
-    }
+    const { error } = await removeDevice(await getAuthClient(), endpoint);
+    if (error) return explain("Erinnerung", error);
   } catch (error) {
     return explain("Erinnerung", error);
   }

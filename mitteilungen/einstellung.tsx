@@ -6,6 +6,7 @@ import styles from "../konto/einstellungen.module.css";
 import { WhenReady } from "../tagebuch/bereit";
 import { Actions, Button, Card, Field, List, Notice, SwitchRow } from "../ui/bausteine";
 import { saveTime, sendTest, turnOff, turnOn } from "./aktionen";
+import { currentSubscription } from "./geraet";
 
 const DEFAULT_TIME = "20:00";
 const LATEST = "23:30";
@@ -34,14 +35,13 @@ function subscribe(update: () => void) {
 }
 
 const toBytes = (key: string) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (char) => char.charCodeAt(0));
-const currentSubscription = async () => (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()) ?? null;
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 type Message = { tone: "good" | "bad"; text: string };
 const bad = (text: string): Message => ({ tone: "bad", text });
 
 /** „An“ heißt: Dieser Browser ist beim Dienst angemeldet, und seine Adresse ist beim Konto gespeichert. */
-export function ReminderSetting({ publicKey, time, endpoints }: { publicKey: string; time: string | null; endpoints: string[] }) {
+export function ReminderSetting({ publicKey, time, zone, endpoints }: { publicKey: string; time: string | null; zone: string | null; endpoints: string[] }) {
   const limit = useSyncExternalStore(subscribe, findLimit, () => undefined);
   const [endpoint, setEndpoint] = useState<string | null>(); // undefined: wird noch nachgesehen
   const [message, setMessage] = useState<Message>();
@@ -108,7 +108,8 @@ export function ReminderSetting({ publicKey, time, endpoints }: { publicKey: str
   function changeTime(value: string) {
     if (!value || value > LATEST) return setTimeError(`Wähle eine Uhrzeit bis ${LATEST} Uhr.`);
     setTimeError(undefined);
-    if (value === (time ?? DEFAULT_TIME)) return;
+    // Nach einer Reise speichert auch dieselbe Uhrzeit, dann mit der neuen Zeitzone.
+    if (value === time && zone === timeZone()) return;
     setMessage(undefined);
     startSaving(async () => {
       try {
@@ -143,7 +144,8 @@ export function ReminderSetting({ publicKey, time, endpoints }: { publicKey: str
         </List>
         {shown && (
           <Card>
-            <Field label="Uhrzeit" type="time" max={LATEST} required defaultValue={time ?? DEFAULT_TIME} error={timeError} onBlur={(event) => changeTime(event.currentTarget.value)} />
+            {/* key: Kommt vom Server eine andere Uhrzeit, etwa von einem anderen Gerät, zeigt das Feld sie an. */}
+            <Field key={time} label="Uhrzeit" type="time" max={LATEST} required defaultValue={time ?? DEFAULT_TIME} error={timeError} onBlur={(event) => changeTime(event.currentTarget.value)} />
             <Actions><Button pending={testing} onClick={test}>Testmitteilung schicken</Button></Actions>
           </Card>
         )}

@@ -3,7 +3,7 @@ import { createPrivateKey, createPublicKey, sign } from "node:crypto";
 
 /** Wer die App ist, falls der Anbieter ein Problem melden will. Bewusst keine E-Mail, das Repo ist öffentlich. */
 const CONTACT = "https://github.com/Leosen03/health-tracker";
-/** So lange versucht der Anbieter die Zustellung, wenn das Gerät aus ist. Danach käme die Erinnerung zu spät. */
+/** So viele Sekunden gilt der Ausweis, und so lange versucht der Anbieter höchstens die Zustellung, wenn das Gerät aus ist. */
 const LIFETIME = 2 * 60 * 60;
 
 const base64url = (data: string | Buffer) => Buffer.from(data).toString("base64url");
@@ -25,7 +25,7 @@ export const getPublicKey = () => readKeys()?.publicKey ?? null;
  * Weckt ein Gerät, ohne Inhalt: Was dort steht, weiß nur die App auf dem Gerät (public/sw.js).
  * „gone“ heißt, dass der Anbieter das Gerät nicht mehr kennt. Der Ausweis folgt RFC 8292.
  */
-export async function notify(endpoint: string): Promise<"sent" | "gone" | "failed"> {
+export async function notify(endpoint: string, seconds = LIFETIME): Promise<"sent" | "gone" | "failed"> {
   const keys = readKeys();
   if (!keys) throw new Error("MITTEILUNGEN_SCHLUESSEL fehlt");
   const claims = { aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + LIFETIME, sub: CONTACT };
@@ -34,7 +34,7 @@ export async function notify(endpoint: string): Promise<"sent" | "gone" | "faile
   try {
     const { ok, status } = await fetch(endpoint, {
       method: "POST",
-      headers: { authorization: `vapid t=${unsigned}.${signature}, k=${keys.publicKey}`, ttl: String(LIFETIME), urgency: "normal" },
+      headers: { authorization: `vapid t=${unsigned}.${signature}, k=${keys.publicKey}`, ttl: String(seconds), urgency: "normal" },
       // Eine Weiterleitung könnte zu einer Adresse führen, die niemand geprüft hat.
       redirect: "error",
       cache: "no-store",
