@@ -170,7 +170,7 @@ Die Sicherung lässt Leseschlüssel absichtlich aus und muss nicht neu eingerich
 
 ## 14. Gewählte Uhr (1.13)
 
-**Vor dem Zusammenführen der App**, sonst zeigen „Konto“, „Schlaf“ und „Herz und Körper“ nur eine Störung, ohne Übertragung auch „Heute“. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270101000000_uhr.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**In beiden Projekten am 25.12.2026 ausgeführt, nicht noch einmal ausführen.** Bei neuen Projekten vor dem Veröffentlichen der App, sonst zeigen „Konto“, „Schlaf“ und „Herz und Körper“ nur eine Störung, ohne Übertragung auch „Heute“. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270101000000_uhr.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `4`, `true`, `true`:
 

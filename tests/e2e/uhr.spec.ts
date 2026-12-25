@@ -97,6 +97,11 @@ test("vorhandene Werte bleiben mit Garmin sichtbar", async ({ page, request }) =
 
 test("schnelles Umentscheiden: Die letzte Wahl gilt, auch mit den Pfeiltasten", async ({ page }) => {
   await signIn(page);
+  // Erst nach drei Antworten ist auch die letzte Wahl gespeichert. Früheres Neuladen würde sie abbrechen.
+  let answers = 0;
+  page.on("requestfinished", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/konto")) answers++;
+  });
   await page.locator("label", { has: watch(page, "Garmin") }).click();
   await page.locator("label", { has: watch(page, "Apple Watch") }).click();
   await watch(page, "Apple Watch").focus(); // Safari gibt den Fokus beim Antippen nicht weiter.
@@ -104,6 +109,7 @@ test("schnelles Umentscheiden: Die letzte Wahl gilt, auch mit den Pfeiltasten", 
   await expect(watch(page, "Garmin")).toBeChecked();
   await expect(watch(page, "Garmin")).toBeFocused();
   await expect(keys(page)).toHaveCount(0);
+  await expect.poll(() => answers).toBe(3);
   await page.reload();
   await expect(watch(page, "Garmin")).toBeChecked();
 });
