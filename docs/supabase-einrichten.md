@@ -202,7 +202,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Gewohnhei
 
 ## 16. Erinnerung (3.3)
 
-**In `health-test` am 25.12.2026 ausgeführt, dort nicht noch einmal ausführen. In `health-echt` steht es noch aus.** Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Konto“ nicht anzeigen, sobald `MITTEILUNGEN_SCHLUESSEL` eingetragen ist (`mitteilungen/anleitung.md`). Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270103000000_mitteilungen.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**In `health-test` und `health-echt` am 25.12.2026 ausgeführt, nicht noch einmal ausführen.** In einem neuen Projekt vor dem Veröffentlichen der App, sonst lässt sich die Seite „Konto“ nicht anzeigen, sobald `MITTEILUNGEN_SCHLUESSEL` eingetragen ist (`mitteilungen/anleitung.md`). Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270103000000_mitteilungen.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `2`, `7`, `true`, `true`, `true`, `false`:
 
@@ -219,7 +219,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlt darin die Uhrzeit de
 
 ## 17. Eigene Lebensmittel (5.1)
 
-**In `health-test` am 25.12.2026 ausgeführt, dort nicht noch einmal ausführen. In `health-echt` steht es noch aus.** Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270104000000_lebensmittel.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**In `health-test` und `health-echt` am 25.12.2026 ausgeführt, nicht noch einmal ausführen.** In einem neuen Projekt vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270104000000_lebensmittel.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `4`, `true`, `true`, `false`:
 
