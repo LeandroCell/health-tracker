@@ -1,5 +1,5 @@
 /** Rechenregeln für Herz und Körper. Der Vergleich mit dem eigenen Schnitt kommt aus heute/rechnen.ts. */
-import { type DayValue, type Reading, read } from "../heute/rechnen";
+import { type DayValue, NEEDED, type Reading, read, shiftDay } from "../heute/rechnen";
 
 export type Shown = Reading & { day: string };
 export type HrvKind = "apple" | "garmin";
@@ -12,6 +12,16 @@ export function latest(name: "pulse" | "hrv", list: DayValue[], today: string): 
   return day ? { day, ...read(name, list, day) } : null;
 }
 
+/** Kleinster und größter ganzer Wert, der noch „wie sonst“ heißt. Dieselbe Grenze wie in read(), dort liegt sie selbst schon außerhalb. */
+export const usualRange = ({ average, limit }: NonNullable<Reading["usual"]>) => [Math.floor(average - limit) + 1, Math.ceil(average + limit) - 1] as const;
+
+/** So viele Tage fehlen noch bis zum eigenen Schnitt. Es zählen die 30 Tage vor dem nächsten möglichen Wert, der gezeigte gehört dazu. */
+export function missingDays({ day, value, history }: Shown, today: string): number {
+  const first = shiftDay(today > day ? today : shiftDay(day, 1), -history.length);
+  const known = [...history, value].filter((entry, index) => entry !== null && shiftDay(day, index - history.length) >= first).length;
+  return Math.max(0, NEEDED - known);
+}
+
 /** Zeitpunkte der Schläge in Sekunden, der erste bei null. */
 export function beats(perMinute: number, seconds: number): number[] {
   // Erst multiplizieren, dann teilen: So landet ein Schlag genau auf dem Ende und fällt sicher weg.
@@ -20,12 +30,13 @@ export function beats(perMinute: number, seconds: number): number[] {
 }
 
 /** Die beiden HRV-Werte sind unterschiedlich gemessen. Es gilt die Messart mit dem neuesten Tag, bei Gleichstand Apple, wie auf Heute. */
-export function newerHrv(apple: DayValue[], garmin: DayValue[]): { kind: HrvKind; days: DayValue[] } {
+export function newerHrv(allApple: DayValue[], allGarmin: DayValue[], today: string): { kind: HrvKind; days: DayValue[] } {
+  const [apple, garmin] = [allApple, allGarmin].map((list) => list.filter(({ day }) => day <= today)) as [DayValue[], DayValue[]];
   return newest(garmin) > newest(apple) ? { kind: "garmin", days: garmin } : { kind: "apple", days: apple };
 }
 
-/** Diagramme für den Verlauf: zwei, wenn der Zeitraum beide Messarten hat, sonst eines. */
+/** Ein Diagramm je Messart im Zeitraum. Der Name steht immer dabei, sonst vergleicht man beim Blättern Unvergleichbares. */
 export function hrvCharts(apple: DayValue[], garmin: DayValue[]): { title: string; days: DayValue[] }[] {
-  if (apple.length && garmin.length) return [{ title: "HRV, Apple", days: apple }, { title: "HRV, Garmin", days: garmin }];
-  return [{ title: "HRV", days: apple.length ? apple : garmin }];
+  const charts = [{ title: "HRV, Apple", days: apple }, { title: "HRV, Garmin", days: garmin }].filter(({ days }) => days.length);
+  return charts.length ? charts : [{ title: "HRV", days: [] }];
 }

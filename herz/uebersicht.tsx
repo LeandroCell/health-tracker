@@ -6,7 +6,7 @@ import { changeText, dateOf, dayName, valueText } from "../heute/texte";
 import { getWatch } from "../konto/uhr";
 import { ButtonLink, Loading, Section, Skeleton } from "../ui/bausteine";
 import styles from "./herz.module.css";
-import { type HrvKind, type Shown, beats, hrvCharts, latest, newerHrv } from "./rechnen";
+import { type HrvKind, type Shown, beats, hrvCharts, latest, missingDays, newerHrv, usualRange } from "./rechnen";
 import { getHeartIn, getLatestHeart } from "./werte";
 
 export const TIME_ZONE = "Europe/Berlin";
@@ -14,17 +14,17 @@ export const TIME_ZONE = "Europe/Berlin";
 const SECONDS = 10;
 const percent = (part: number) => `${Math.round(part * 1000) / 10}%`;
 
-/** Noch so viele Tage bis zum eigenen Schnitt. Der gezeigte Tag zählt mit, denn morgen ist er ein Vergleichstag. */
-function missingDays({ value, history }: Shown): number {
-  const known = [...history.slice(1), value].filter((entry) => entry !== null).length;
-  return Math.max(1, NEEDED - known);
+/** „Noch 3 Tage, dann“ und was danach kommt. */
+function waitText(shown: Shown, today: string, then: string): string {
+  const missing = missingDays(shown, today);
+  if (missing === 0) return `Alle ${NEEDED} Tage sind da. Ab dem nächsten ${then}`;
+  return `Noch ${missing} ${missing === 1 ? "Tag" : "Tage"}, dann ${then}`;
 }
-const days = (count: number) => `${count} ${count === 1 ? "Tag" : "Tage"}`;
 
 /** „Wie sonst“, „2 mehr als sonst“, oder was bis zum Vergleich noch fehlt. */
-function compareText(name: "pulse" | "hrv", shown: Shown): string {
+function compareText(name: "pulse" | "hrv", shown: Shown, today: string): string {
   const change = changeText(name, shown);
-  if (change === null) return `Noch ${days(missingDays(shown))}, dann kennt die App deinen Schnitt`;
+  if (change === null) return waitText(shown, today, "kennt die App deinen Schnitt");
   return shown.effect === 0 ? change : `${change} als sonst`;
 }
 
@@ -32,7 +32,7 @@ function compareText(name: "pulse" | "hrv", shown: Shown): string {
 export async function HeartOverview() {
   const today = localDay(new Date(), TIME_ZONE);
   const [{ pulse, apple, garmin }, watch] = await Promise.all([getLatestHeart(), getWatch()]);
-  const hrv = newerHrv(apple, garmin);
+  const hrv = newerHrv(apple, garmin, today);
   const [shownPulse, shownHrv] = [latest("pulse", pulse, today), latest("hrv", hrv.days, today)];
   if (!shownPulse && !shownHrv) {
     const garminWatch = watch === "garmin";
@@ -66,19 +66,19 @@ const Empty = ({ title, account, children }: { title: string; account?: boolean;
 /** Die Zahl und darunter der Takt: je Schlag ein Strich an seiner echten Stelle. */
 function Pulse({ shown, today }: { shown: Shown; today: string }) {
   const name = dayName(shown.day, today);
-  const now = beats(Math.round(shown.value!), SECONDS);
-  const usual = shown.usual && beats(Math.round(shown.usual.average), SECONDS);
+  const now = Math.round(shown.value!);
+  const usual = shown.usual && Math.round(shown.usual.average);
   return (
     <section className={styles.pulse} aria-label="Dein Ruhepuls">
       <div className={styles.readout}>
         <p>{name}</p>
         <p className={styles.number}>{valueText("pulse", shown.value!)}<small>pro Min.</small></p>
-        <p>{compareText("pulse", shown)}</p>
+        <p>{compareText("pulse", shown, today)}</p>
       </div>
       <div className={styles.rhythm}>
-        <div className={styles.beat} role="img" aria-label={`${name} ${now.length} Schläge in zehn Sekunden${usual ? `, sonst ${usual.length}` : ""}`}>
-          <Strokes label={name} at={now} />
-          {usual && <Strokes label="Sonst" at={usual} usual />}
+        <div className={styles.beat} role="img" aria-label={`${name}: ${now} Schläge pro Minute${usual ? `, sonst ${usual}` : ""}`}>
+          <Strokes label={name} at={beats(now, SECONDS)} />
+          {usual && <Strokes label="Sonst" at={beats(usual, SECONDS)} usual />}
         </div>
         <p className={styles.caption}>So oft schlägt dein Herz in Ruhe in zehn Sekunden.</p>
       </div>
@@ -102,10 +102,11 @@ function Spread({ name, shown: { day, value, history, usual }, today }: { name: 
   if (known.length < 2) return null;
   const all = usual ? [...known, usual.average - usual.limit, usual.average + usual.limit] : known;
   const [low, high] = [Math.min(...all) - 1, Math.max(...all) + 1];
+  const span = day < shiftDay(today, -1) ? `30 Tage bis ${dayName(day, today)}` : "Letzte 30 Tage";
   const at = (entry: number) => (entry - low) / (high - low);
   return (
     <>
-      <div className={styles.spread} role="img" aria-label={`Letzte 30 Tage, ${known.length} mit Wert: ${valueText(name, Math.min(...known))} bis ${valueText(name, Math.max(...known))}`}>
+      <div className={styles.spread} role="img" aria-label={`${span}, ${known.length} mit Wert: ${valueText(name, Math.min(...known))} bis ${valueText(name, Math.max(...known))}`}>
         {usual && <i style={{ bottom: percent(at(usual.average - usual.limit)), height: percent((2 * usual.limit) / (high - low)) }} />}
         {month.map((entry, index) => entry !== null && <span key={index} data-now={index === 29 || undefined} style={{ left: percent(index / 29), bottom: percent(at(entry)) }} />)}
       </div>
@@ -116,15 +117,16 @@ function Spread({ name, shown: { day, value, history, usual }, today }: { name: 
 
 function Range({ shown, today }: { shown: Shown; today: string }) {
   const { usual } = shown;
+  const [low, high] = usual ? usualRange(usual) : [];
   return (
     <Section title="Dein Bereich">
       <div className={styles.panel}>
         {usual
           ? <>
-              <p className={styles.big}>{valueText("pulse", usual.average - usual.limit)} bis {valueText("pulse", usual.average + usual.limit)}<small>pro Min.</small></p>
+              <p className={styles.big}>{low === high ? low : `${low} bis ${high}`}<small>pro Min.</small></p>
               <p className={styles.quiet}>In diesem Bereich liegt dein Ruhepuls meistens.</p>
             </>
-          : <p className={styles.quiet}>Noch {days(missingDays(shown))}, dann siehst du, in welchem Bereich dein Ruhepuls meistens liegt.</p>}
+          : <p className={styles.quiet}>{waitText(shown, today, "siehst du, in welchem Bereich dein Ruhepuls meistens liegt.")}</p>}
         <Spread name="pulse" shown={shown} today={today} />
       </div>
     </Section>
@@ -146,7 +148,7 @@ function Hrv({ shown, kind, today }: { shown: Shown | null; kind: HrvKind; today
       <div className={styles.panel}>
         <p className={styles.label}>{dayName(shown.day, today)}</p>
         <p className={styles.big}>{valueText("hrv", shown.value!)}<small>ms</small></p>
-        <p className={styles.quiet}>{compareText("hrv", shown)}</p>
+        <p className={styles.quiet}>{compareText("hrv", shown, today)}</p>
         <Spread name="hrv" shown={shown} today={today} />
       </div>
     </Section>

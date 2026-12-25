@@ -9,7 +9,7 @@ const values = (metric: string, list: (number | null)[], last = YESTERDAY) =>
   list.flatMap((value, index) => (value === null ? [] : [{ day: shiftDay(last, index - list.length + 1), metric, value }]));
 const pulse = (list: (number | null)[], last?: string) => values("resting_hr", list, last);
 const hrv = (list: (number | null)[], last?: string) => values("hrv_sdnn", list, last);
-/** 14 Tage um 54 herum, dazu der gezeigte Tag. Der übliche Bereich ist damit 51 bis 57. */
+/** 14 Tage um 54 herum, dazu der gezeigte Tag. „Wie sonst“ heißen damit 52 bis 56. */
 const fortnight = (last: number) => [...Array.from({ length: 14 }, (_, index) => (index % 2 ? 56 : 52)), last];
 const weekday = (day: string) => new Intl.DateTimeFormat("de-DE", { weekday: "long", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
 
@@ -28,7 +28,7 @@ async function open(page: Page, request: APIRequestContext, dailyMetrics: object
 }
 const head = (page: Page) => page.getByRole("region", { name: "Dein Ruhepuls" });
 const range = (page: Page) => page.getByRole("region", { name: "Dein Bereich" });
-/** Das Diagramm im Verlauf heißt auch „HRV“. Der Abschnitt steht davor. */
+/** Ohne Werte heißt das Diagramm im Verlauf auch „HRV“. Der Abschnitt steht davor. */
 const hrvRegions = (page: Page) => page.getByRole("region", { name: "HRV", exact: true });
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const strokes = (page: Page) => head(page).getByRole("img").locator("i");
@@ -68,9 +68,9 @@ test("ab 14 Tagen der Vergleich mit dem eigenen Schnitt, der Bereich und der Tak
   await expect(head(page)).toContainText("Gestern");
   await expect(head(page)).toContainText("60pro Min.");
   await expect(head(page)).toContainText("6 mehr als sonst");
-  await expect(head(page).getByRole("img")).toHaveAttribute("aria-label", "Gestern 10 Schläge in zehn Sekunden, sonst 9");
+  await expect(head(page).getByRole("img")).toHaveAttribute("aria-label", "Gestern: 60 Schläge pro Minute, sonst 54");
   await expect(head(page)).toContainText("So oft schlägt dein Herz in Ruhe in zehn Sekunden.");
-  await expect(range(page)).toContainText("51 bis 57pro Min.");
+  await expect(range(page)).toContainText("52 bis 56pro Min.");
   await expect(range(page)).toContainText("In diesem Bereich liegt dein Ruhepuls meistens.");
   await expect(range(page).getByRole("img")).toHaveAttribute("aria-label", "Letzte 30 Tage, 15 mit Wert: 52 bis 60");
   const section = hrvRegions(page).first();
@@ -83,13 +83,13 @@ test("ab 14 Tagen der Vergleich mit dem eigenen Schnitt, der Bereich und der Tak
 test("ein Ruhepuls im eigenen Bereich heißt „Wie sonst“", async ({ page, request }) => {
   await open(page, request, pulse(fortnight(55)));
   await expect(head(page)).toContainText("Wie sonst");
-  await expect(head(page).getByRole("img")).toHaveAttribute("aria-label", "Gestern 10 Schläge in zehn Sekunden, sonst 9");
+  await expect(head(page).getByRole("img")).toHaveAttribute("aria-label", "Gestern: 55 Schläge pro Minute, sonst 54");
 });
 
 test("mit zu wenigen Tagen steht da, was noch fehlt", async ({ page, request }) => {
   const key = await open(page, request, pulse([55, 57, 56]));
   await expect(head(page)).toContainText("Noch 11 Tage, dann kennt die App deinen Schnitt");
-  await expect(head(page).getByRole("img")).toHaveAttribute("aria-label", "Gestern 10 Schläge in zehn Sekunden");
+  await expect(head(page).getByRole("img")).toHaveAttribute("aria-label", "Gestern: 56 Schläge pro Minute");
   await expect(head(page)).not.toContainText("Sonst");
   await expect(range(page)).toContainText("Noch 11 Tage, dann siehst du, in welchem Bereich dein Ruhepuls meistens liegt.");
   await expect(range(page).getByRole("img")).toHaveAttribute("aria-label", "Letzte 30 Tage, 3 mit Wert: 55 bis 57");
@@ -98,6 +98,11 @@ test("mit zu wenigen Tagen steht da, was noch fehlt", async ({ page, request }) 
   await send(request, key, pulse([...Array<number>(12).fill(55), 56], YESTERDAY));
   await page.reload();
   await expect(head(page)).toContainText("Noch 1 Tag, dann kennt die App deinen Schnitt");
+
+  await send(request, key, pulse([55], shiftDay(YESTERDAY, -13)));
+  await page.reload();
+  await expect(head(page)).toContainText("Alle 14 Tage sind da. Ab dem nächsten kennt die App deinen Schnitt");
+  await expect(range(page)).toContainText("Alle 14 Tage sind da. Ab dem nächsten siehst du, in welchem Bereich dein Ruhepuls meistens liegt.");
 });
 
 test("mit nur einem Tag gibt es noch keine Punkte", async ({ page, request }) => {
@@ -133,14 +138,15 @@ test("ein Wert älter als gestern nennt seinen Tag", async ({ page, request }) =
 test("alte Werte tragen ihr Datum", async ({ page, request }) => {
   await open(page, request, [...pulse([54, 56], "2026-01-15"), ...hrv([40], "2026-01-14")]);
   await expect(head(page)).toContainText(/15\. Januar/);
+  await expect(range(page).getByRole("img")).toHaveAttribute("aria-label", /^30 Tage bis 15\. Januar/);
   await expect(hrvRegions(page).first()).toContainText(/14\. Januar/);
 });
 
 test("der Verlauf zeigt Ruhepuls und HRV im gewählten Zeitraum", async ({ page, request }) => {
   await open(page, request, [...pulse([54, 56], "2026-01-15"), ...hrv([40, 50], "2026-01-15")], "?ansicht=woche&tag=2026-01-14");
   await expect(page.getByRole("region", { name: "Ruhepuls", exact: true })).toContainText("55 pro Min.");
-  await expect(hrvRegions(page).last()).toContainText("45 ms");
-  await expect(page.getByRole("region", { name: "HRV, Apple" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "HRV, Apple" })).toContainText("45 ms");
+  await expect(page.getByRole("region", { name: "HRV, Garmin" })).toHaveCount(0);
 });
 
 test("die Striche leuchten beim Öffnen einmal auf, mit „Bewegung reduzieren“ stehen alle still da", async ({ page, request, browser, baseURL }) => {
