@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { prepare } from "../ui/grafik";
-import styles from "./schlaf.module.css";
+import styles from "./nordlicht.module.css";
 import { type Light, type Ray, piecesOf } from "./strahlen";
 
 /** Farbe und Leuchtkraft je Phase, dieselben Farben wie im Meer unter dem Mond. Wach und ohne Messung bleibt es dunkel. */
@@ -215,7 +215,7 @@ export function Aurora({ light }: { light: Light }) {
         <p>{ray ? ray.text : light.text}</p>
       </div>
       <div className={styles.plot}>
-        <div className={styles.clock} aria-hidden="true">{light.hours.map(({ at, text }) => <span key={at} style={{ top: `${at}%` }}>{text}</span>)}</div>
+        <div className={styles.hours} aria-hidden="true">{light.hours.map(({ at, text }) => <span key={at} style={{ top: `${at}%` }}>{text}</span>)}</div>
         <div
           className={styles.curtain} data-testid="nordlicht" data-chosen={ray ? "" : undefined}
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}

@@ -9,6 +9,7 @@ import { ButtonLink, Loading, Section, Skeleton } from "../ui/bausteine";
 import { Moon } from "./mond";
 import { Nights } from "./naechte";
 import { Aurora } from "./nordlicht";
+import sky from "./nordlicht.module.css";
 import { type PhaseNight, typicalTimes } from "./phasen";
 import { type Sleep, summarize } from "./rechnen";
 import styles from "./schlaf.module.css";
@@ -186,7 +187,7 @@ export async function SleepHistory({ period, today }: { period: Period; today: s
       <div className={styles.history}>
         <PeriodPicker period={period} today={today} />
         {light && <Aurora key={`${period.view} ${light.rays[0]!.day}`} light={light} />}
-        {night && <section className={styles.sky} aria-label="Phasen dieser Nacht"><Depth key={night.day} night={phasesText(night)} /></section>}
+        {night && <section className={sky.sky} data-single aria-label="Phasen dieser Nacht"><Depth key={night.day} night={phasesText(night)} /></section>}
         <Chart title="Schlafdauer" shape="bars" format="duration" period={period} timeZone={TIME_ZONE} days={days} />
       </div>
     </Section>

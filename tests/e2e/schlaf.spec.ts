@@ -152,6 +152,10 @@ test("die Einschlafzeit, erst die letzte, ab 14 Nächten die übliche", async ({
   await sendNights(request, key, [], phases(14));
   await page.reload();
   await expect(times(page)).toContainText("der letzten 14 Nächte");
+  // Die Säulen füllen die Karte, neben den Uhrzeiten bleibt kein Loch.
+  const chart = (await times(page).getByRole("img").boundingBox())!;
+  const last = (await times(page).getByRole("img").locator("i").last().boundingBox())!;
+  expect(last.x + last.width).toBeGreaterThan(chart.x + chart.width * 0.8);
   await expect(times(page).getByRole("img")).toHaveAttribute("aria-label", /^(\w\w \d+:\d\d bis \d+:\d\d(, )?){14}$/);
 });
 
