@@ -1,4 +1,4 @@
--- Aufgabe 3.2: Gewohnheiten und Ziele. Vorschlag von Justin, Leandro prüft und führt aus.
+-- Aufgabe 3.2: Gewohnheiten und Ziele.
 -- Vor dem Veröffentlichen der App ausführen, sonst lässt sich die Seite „Gewohnheiten“ nicht laden.
 -- Jede Person sieht, ändert und löscht nur eigene Zeilen.
 
@@ -26,7 +26,8 @@ create table public.habit_checks (
   day date not null check (day >= '2000-01-01'),
   primary key (person_id, habit_id, day),
   -- Mit der Person im Verweis kann niemand etwas an eine fremde Gewohnheit hängen.
-  foreign key (person_id, habit_id) references public.habits (person_id, id) on delete cascade
+  -- Bekommt eine Person nach einem Verlust eine neue Kennung (docs/sicherung.md), ziehen die Haken mit um.
+  foreign key (person_id, habit_id) references public.habits (person_id, id) on update cascade on delete cascade
 );
 
 alter table public.habits enable row level security;

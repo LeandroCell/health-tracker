@@ -21,7 +21,7 @@ Nicht die allgemeine Region „Europe“ nehmen: Dazu gehören auch London und Z
 In **beiden** Projekten: SQL Editor öffnen, den ganzen Inhalt von `supabase/migrations/20261222000000_empfang_stufe_0.sql` einfügen, „Run“.
 
 Der SQL Editor vermerkt das nicht in der Liste der Migrationen. Falls wir später auf `supabase db push` umsteigen, tragen wir vorher jede so ausgeführte Datei nach:
-`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000 20261227000000 20261228000000 20261229000000 20261230000000 20261231000000 20270101000000`
+`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000 20261227000000 20261228000000 20261229000000 20261230000000 20261231000000 20270101000000 20270102000000`
 
 ## 3. Server verbinden
 
@@ -182,6 +182,23 @@ select (select relrowsecurity from pg_class where oid = 'public.settings'::regcl
 ```
 
 Danach die Sicherung auf dem PC neu einrichten, sonst fehlt darin die gewählte Uhr.
+
+## 15. Gewohnheiten (3.2)
+
+**In beiden Projekten am 25.12.2026 ausgeführt, nicht noch einmal ausführen.** Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Gewohnheiten“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270102000000_gewohnheiten.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `7`, `true`, `true`, `true`, `false`:
+
+```sql
+select (select count(*) from pg_class where oid in ('public.habits'::regclass, 'public.habit_checks'::regclass) and relrowsecurity) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename in ('habits', 'habit_checks')) as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.habit_checks%public.settings%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.habit_checks%public.settings%' as loeschen,
+  has_function_privilege('authenticated', 'public.my_habits()', 'execute') as konto,
+  has_function_privilege('anon', 'public.my_habits()', 'execute') as offen;
+```
+
+Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Gewohnheiten.
 
 ## Nach Stufe 0
 

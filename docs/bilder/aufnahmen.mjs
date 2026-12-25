@@ -59,6 +59,27 @@ const nights = [...earlier.map((ago) => phases(ago, around(50, 35) + (ago % 7 ==
 /** Zehn Wochen Wiegen, mit dem üblichen Auf und Ab. */
 const weights = Array.from({ length: 15 }, (_, index) => 70 - index * 5).map((ago) => [dayBefore(ago), Math.round((84 + (ago / 70) ** 1.3 * 6 + (random() - 0.5) * 1.1) * 10) / 10]);
 
+/** Zwölf erfundene Wochen je Gewohnheit, Montag zuerst, die letzte ist die laufende. Von Hand gehen nur sieben Tage, deshalb direkt in die Datenbank. */
+const habits = [["Dehnen", "leaf", 3, "1010100 0100100 1010010 1101000 0010101 1010100 1001001 0110100 1010110 1011000 0101010 1010101"], ["Lesen", "book", 5, "0110010 1011000 1101100 0110111 1100110 1111100 1011011 1110110 0111110 1101110 1111100 1101101"]];
+async function fillHabits(email) {
+  const headers = { "content-type": "application/json", apikey: "sb_publishable_test" };
+  const post = async (path, body) => {
+    const answer = await fetch(`http://localhost:${AUTH}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
+    if (!answer.ok) throw new Error(await answer.text());
+    return answer;
+  };
+  headers.authorization = `Bearer ${(await (await post("/auth/v1/token?grant_type=password", { email, password: "richtiges-passwort" })).json()).access_token}`;
+  const weekday = (new Date(midnight).getUTCDay() + 6) % 7;
+  for (const [name, symbol, weekly_goal, weeks] of habits) {
+    const id = crypto.randomUUID();
+    await post("/rest/v1/habits", { id, name, symbol, weekly_goal });
+    for (const [index, check] of [...weeks.replaceAll(" ", "")].entries()) {
+      const ago = 77 + weekday - index;
+      if (check === "1" && ago >= 0) await post("/rest/v1/habit_checks", { habit_id: id, day: dayBefore(ago) });
+    }
+  }
+}
+
 async function fill(page, email) {
   await page.goto("/anmelden");
   await page.getByLabel("E-Mail").fill(email);
@@ -74,6 +95,7 @@ async function fill(page, email) {
     if (!answer.ok()) throw new Error(await answer.text());
   }
 
+  await fillHabits(email);
   await page.goto("/trends/gewicht");
   await page.getByLabel("Größe in cm").fill("180");
   await page.getByLabel("Alter").fill("30");
@@ -130,6 +152,8 @@ async function shoot(browser, colorScheme) {
   await page.waitForTimeout(400);
   shots.weight = await screen();
   shots.line = await part(page.locator("#verlauf figure svg").first());
+  await open("/eintragen/gewohnheiten", "main div[aria-hidden='true'], button[aria-haspopup='dialog'] { display: none !important }");
+  shots.rings = await part(page.getByRole("img", { name: /^Dehnen, die letzten/ }).locator(".."));
   await open("/tagebuch", "form > :not(:first-child), form > * > :nth-child(n+4) { display: none !important }");
   for (const [scale, place] of [["Stimmung", 3], ["Energie", 3], ["Stress", 1]]) await page.getByRole("group", { name: scale }).getByRole("button").nth(place).click();
   shots.diary = await part(page.locator("form").filter({ hasText: "Stimmung" }).first());
@@ -182,6 +206,8 @@ const features = ({ dark, shots }) => `<style>${base(dark)}
   .night { height: auto; padding: 84px 0 40px; text-align: center; color: #fff; background: radial-gradient(1200px 900px at 50% 0, #3b409c, #1d1d57 55%, #0b0b28) }
   .night p { color: #cfd0f2 }
   .night > img { margin-top: 0 }
+  .rings { height: auto; display: grid; grid-template-columns: 1fr 960px; align-items: center; padding: 20px 30px 20px 68px; background: radial-gradient(760px 700px at 1160px 50%, ${dark ? "#0c5a41" : "#a9e6d0"}, var(--tile)) }
+  .rings > img { margin: 0 }
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 64px }
   .icon { display: grid; place-items: center; width: 132px; height: 132px; margin-bottom: 34px; border-radius: 38px }
   h3 { font-size: 54px; font-weight: 700; letter-spacing: -0.03em }
@@ -190,6 +216,7 @@ const features = ({ dark, shots }) => `<style>${base(dark)}
   <section class="wide night"><h2>Schlaf</h2><p>Unter dem Mond taucht die Nacht ab, bis in den Tiefschlaf.</p><img src="${shots.night}"></section>
   <section class="high"><h2>Erholung</h2><p>Gut, Normal oder Niedrig, immer mit dem Grund dazu</p><img src="${shots.recovery}"></section>
   <section class="high"><h2>Gewicht</h2><p>Die Linie bleibt ruhig, auch wenn die Waage schwankt</p><img src="${shots.line}"></section>
+  <section class="wide rings"><div><h2>Gewohnheiten</h2><p>Jeder Haken ist ein Stück, jede Woche ein Ring</p></div><img src="${shots.rings}"></section>
   <section><h2>Tagebuch</h2><p>Stimmung, Energie, Stress, Koffein und eigene Felder</p><img src="${shots.diary}"></section>
   <section class="breath"><h2>Atemübung</h2><p>Ruhige Minuten, die danach im Tagebuch stehen</p><img src="${shots.breath}"></section>
   <section class="wide" style="height:auto"><h2>Kommt von selbst</h2><div class="steps">

@@ -17,7 +17,9 @@ Tabellen, Messwerte, Einheiten und Regeln stammen aus dem Vorschlag. Die Quelle 
 | `hourly_metrics` | Puls pro Stunde: Minimum, Schnitt, Maximum | Person, Stunde, Messwert |
 | `sleep_segments` | Schlafphasen mit Beginn und Ende | Person, Beginn, Phase |
 | `workouts` | Trainings von der Uhr und eigene | Person, Beginn, Art |
-| `entries` | Tagebuch, Ernährung, Gewohnheiten | Eigene Kennung |
+| `entries` | Tagebuch, Ernährung | Eigene Kennung |
+| `habits` | Gewohnheiten mit Name, Symbol und Wochenziel | Eigene Kennung |
+| `habit_checks` | Ein Haken pro Gewohnheit und Tag | Person, Gewohnheit, Tag |
 | `entry_fields` | Eigene Felder für das Tagebuch: Name und Art (Zahl oder Ja/Nein) | Eigene Kennung |
 | `sync_runs` | Jede Übertragung mit Zeit und Ergebnis | Eigene Kennung |
 | `shares` | Wer wem welchen Wert zeigt | Person, Empfänger, Messwert |

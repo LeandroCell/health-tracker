@@ -8,11 +8,15 @@ import { getWatch } from "../konto/uhr";
 import { ButtonLink, Loading, Section, Skeleton } from "../ui/bausteine";
 import { Moon } from "./mond";
 import { Nights } from "./naechte";
+import { Aurora } from "./nordlicht";
+import sky from "./nordlicht.module.css";
 import { type PhaseNight, typicalTimes } from "./phasen";
 import { type Sleep, summarize } from "./rechnen";
 import styles from "./schlaf.module.css";
+import { lightOf } from "./strahlen";
 import { balanceText, binsOf, compareText, lengthText, nightName, phasesText } from "./texte";
-import { getLatestNights, getNightsIn, getPhaseNights } from "./werte";
+import { Depth } from "./tiefe";
+import { getLatestNights, getNightsIn, getPhaseNights, getPhasesIn } from "./werte";
 
 export const TIME_ZONE = "Europe/Berlin";
 const percent = (part: number) => `${Math.round(part * 1000) / 10}%`;
@@ -175,11 +179,16 @@ function Times({ nights, latest }: { nights: PhaseNight[]; latest: string }) {
 
 /** Woche, Monat und Jahr mit den gemeinsamen Diagrammen. */
 export async function SleepHistory({ period, today }: { period: Period; today: string }) {
+  const [days, phases] = await Promise.all([getNightsIn(period), getPhasesIn(period)]);
+  const light = lightOf(phases.values(), period, today, TIME_ZONE);
+  const night = period.view === "tag" && phases.get(period.day);
   return (
     <Section title="Verlauf">
       <div className={styles.history}>
         <PeriodPicker period={period} today={today} />
-        <Chart title="Schlafdauer" shape="bars" format="duration" period={period} timeZone={TIME_ZONE} days={await getNightsIn(period)} />
+        {light && <Aurora key={`${period.view} ${light.rays[0]!.day}`} light={light} />}
+        {night && <section className={sky.sky} data-single aria-label="Phasen dieser Nacht"><Depth key={night.day} night={phasesText(night)} /></section>}
+        <Chart title="Schlafdauer" shape="bars" format="duration" period={period} timeZone={TIME_ZONE} days={days} />
       </div>
     </Section>
   );

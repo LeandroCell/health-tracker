@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { createDatabase, queryAs } from "../tests/support/supabase";
@@ -16,9 +15,6 @@ const habitsOf = async (person: string) => (await as(person, "select public.my_h
 
 beforeAll(async () => {
   db = await createDatabase();
-  // Solange es noch keine Migration gibt, gilt der Vorschlag.
-  const { rows } = await db.query<{ there: boolean }>("select to_regclass('public.habits') is not null as there");
-  if (!rows[0]!.there) await db.exec(readFileSync(new URL("tabellen-vorschlag.sql", import.meta.url), "utf8"));
 });
 afterAll(() => db.close());
 
@@ -55,6 +51,13 @@ test("ändern und löschen trifft nur eigene Zeilen, auch ohne Einschränkung im
   await as(A, "delete from public.habits");
   expect((await habitsOf(A)).list).toEqual([]);
   expect((await habitsOf(B)).list).toMatchObject([{ name: "Dehnen", archived_at: null, days: ["2026-01-15"] }]);
+});
+
+test("bekommt eine Person eine neue Kennung, ziehen ihre Haken mit um", async () => {
+  const C = "00000000-0000-4000-8000-00000000000c";
+  await db.query("update public.habits set person_id = $1 where person_id = $2", [C, A]);
+  expect((await habitsOf(C)).list).toMatchObject([{ id: HABIT, days: ["2026-01-15"] }]);
+  expect((await habitsOf(A)).list).toEqual([]);
 });
 
 test("mit einer Gewohnheit verschwinden ihre Haken", async () => {
