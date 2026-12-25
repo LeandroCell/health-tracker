@@ -1,5 +1,6 @@
 // Bricht den Build ab, falls diese Datei je in den Browser gelangen würde.
 import "server-only";
+import type { SavedRow } from "./faellig";
 import type { DailyMetric } from "./pruefen";
 
 /** Fehler mit selbst geschriebenem Text. Nur solche Texte dürfen ins Protokoll. */
@@ -28,6 +29,12 @@ export async function isTooFast(person: string) {
   });
   const runs: unknown[] = await request(`sync_runs?${query}`);
   return runs.length >= LIMIT;
+}
+
+/** Welche Tageswerte der Uhr seit `from` da sind, ohne die Werte selbst. */
+export function readSaved(person: string, from: string): Promise<SavedRow[]> {
+  const query = new URLSearchParams({ select: "day,metric,updated_at", person_id: `eq.${person}`, source: "eq.apple", day: `gte.${from}` });
+  return request(`daily_metrics?${query}`);
 }
 
 const callDatabase = (name: string, args: object): Promise<string | null> =>

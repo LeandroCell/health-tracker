@@ -48,7 +48,7 @@ export function splitMetrics({ timeZone, dailyMetrics }: IngestRequest, now: Dat
   return { accepted, rejected };
 }
 
-function isTimeZone(name: string) {
+export function isTimeZone(name: string) {
   // Intl nimmt auch Abstände wie „+01:00“ an. Die kennen keine Zeitumstellung.
   if (!/^[A-Za-z]/.test(name)) return false;
   try {

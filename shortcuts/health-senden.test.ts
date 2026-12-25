@@ -110,6 +110,44 @@ describe("Kurzbefehl „Health senden“", () => {
     expect(impossible.notes[0]).toContain("abgelehnt");
   });
 
+  it("fragt zuerst, was fehlt, mit Schlüssel und Zeitzone", () => {
+    const { asked } = run(build(), { now, samples: all, key: KEY });
+    expect(asked).toEqual([{ url: `${ADDRESS}/next?timeZone=Europe/Berlin`, headers: { Authorization: `Bearer ${KEY}` }, body: "" }]);
+  });
+
+  it("schickt bei der letzten Nacht nur den Schlaf von heute", () => {
+    const { sent, stopped } = run(build(), { now, samples: all, key: KEY, next: { daysAgo: 0 } });
+    expect(stopped).toBe("");
+    expect(metrics(sent)).toEqual([{ day: "2026-01-16", metric: "sleep_minutes", value: 420 }]);
+  });
+
+  it.each([1, 2, 3, 4, 5, 6, 7])("holt den Tag vor %i Tagen nach", (ago) => {
+    const day = 16 - ago;
+    const name = `2026-01-${String(day).padStart(2, "0")}`;
+    const samples = [
+      sample("Steps", at(day, 12), 1000), sample("Steps", at(day - 1, 12), 5), sample("Steps", at(day + 1, 12), 7),
+      sample("Resting Heart Rate", at(day, 0), 50), sample("Heart Rate Variability", at(day, 3), 60),
+      sample("Sleep", at(day - 1, 23), "Kern", undefined, at(day, 5)), sample("Sleep", at(day, 23), "Kern", undefined, at(day + 1, 7)),
+    ];
+    const { sent, stopped } = run(build(), { now, samples: samples.filter(({ start }) => start <= now), key: KEY, next: { daysAgo: ago } });
+    expect(stopped).toBe("");
+    expect(metrics(sent)).toEqual([
+      { day: name, metric: "steps", value: 1000 }, { day: name, metric: "resting_hr", value: 50 },
+      { day: name, metric: "hrv_sdnn", value: 60 }, { day: name, metric: "sleep_minutes", value: 360 },
+    ]);
+  });
+
+  it("liest und schickt nichts, wenn nichts fehlt", () => {
+    expect(run(build(), { now, samples: [], key: KEY, next: { daysAgo: null } })).toMatchObject({ sent: [], notes: [], stopped: "" });
+  });
+
+  it("meldet einen falschen Schlüssel schon bei der Frage und schickt dann nichts", () => {
+    const next = { error: { code: "UNAUTHORIZED", message: "Schlüssel fehlt oder ist ungültig." } };
+    const { sent, notes, stopped } = run(build(), { now, samples: all, key: "falsch", next });
+    expect({ sent, stopped, count: notes.length }).toEqual({ sent: [], stopped: "", count: 1 });
+    expect(notes[0]).toContain("Nicht angenommen: Schlüssel fehlt oder ist ungültig.");
+  });
+
   it("enthält keinen Schlüssel und fragt beim Hinzufügen danach", () => {
     const workflow = build();
     expect(toPlist(workflow)).not.toMatch(/ht_[\w-]{20}/);

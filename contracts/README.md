@@ -52,6 +52,7 @@ Weitere Tabellen, etwa für Trainingssätze oder Blutwerte, kommen mit ihrer Stu
 - **Doppelt senden** ist ausdrücklich erlaubt. Derselbe Datensatz wird überschrieben. Weglassen löscht nichts.
 - **Unmöglicher Wert:** Nur dieser Eintrag wird abgelehnt und in `rejected` genannt, die übrigen werden gespeichert (Antwort 200).
 - **Falsche Form:** Die ganze Übertragung wird abgelehnt (422), nichts wird gespeichert.
+- **Was fehlt:** `GET /api/ingest/next?timeZone=…` nennt mit demselben Schlüssel den nächsten Tag, der noch fehlt, höchstens sieben Tage zurück. `0` ist der Schlaf der letzten Nacht, `null` heißt, dass nichts fehlt. Die Antwort enthält keine Messwerte. Ab 1.7.
 - **Fehler** haben immer die Form `{ "error": { "code", "message" } }` und enthalten nie gesendete Werte.
 
 ## Beispieldaten
