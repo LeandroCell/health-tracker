@@ -87,7 +87,6 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
         })[p.WFContentItemPropertyName as string]));
       }
       case "getitemfromlist": return list(attached(p.WFInput))[0];
-      case "nothing": return undefined;
       case "gettext": return render(p.WFTextActionText);
       case "text.match":
         return render(p.text).match(new RegExp(render(p.WFMatchTextPattern), p.WFMatchTextCaseSensitive ? "g" : "gi")) ?? undefined;
@@ -146,7 +145,7 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
           }
         } else {
           const input = list(attached((p.WFInput as { Variable: unknown }).Variable));
-          const holds = p.WFCondition === 4 ? asText(input) === p.WFConditionalActionString : input.length > 0 === (p.WFCondition === 100);
+          const holds = input.length > 0 === (p.WFCondition === 100);
           if (holds) block(i + 1, end, depth);
         }
         i = end;

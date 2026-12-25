@@ -126,18 +126,18 @@ export function when(condition, input, pattern, inner) {
   add("conditional", { GroupingIdentifier: group, WFControlFlowMode: 2 });
 }
 
-/** Führt `inner` nur aus, wenn die Variable genau diesen Text enthält. */
-export function ifText(name, value, inner) {
-  const group = uuid();
-  add("conditional", {
-    GroupingIdentifier: group, WFControlFlowMode: 0, WFCondition: 4, WFConditionalActionString: value,
-    WFInput: { Type: "Variable", Variable: attach(variable(name)) },
-  });
-  inner();
-  add("conditional", { GroupingIdentifier: group, WFControlFlowMode: 2 });
-}
+const escapePattern = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Muster für genau einen dieser Texte. */
+export const exactly = (...values) => `^(${values.map(escapePattern).join("|")})$`;
 
-export const clearVariable = (name) => setVariable(name, add("nothing", {}, "Nothing"));
+/**
+ * Führt `inner` nur aus, wenn die Variable genau diesen Text enthält.
+ * Nicht über „Wenn … ist“: Damit brach „Health senden 5“ auf dem iPhone vermutlich ab („Wähle einen Wert für jeden Parameter“).
+ */
+export const ifText = (name, value, inner) => when(HAS_MATCH, text(variable(name)), exactly(value), inner);
+
+/** Leert eine Variable. Eine Suche ohne Treffer liefert nichts. */
+export const clearVariable = (name) => setVariable(name, matchText("-", "^x$"));
 export const joinLines = (ref) => add("text.combine", { text: attach(ref), WFTextSeparator: "New Lines" }, "Combined Text");
 
 export const append = (name, ref) => add("appendvariable", { WFVariableName: name, WFInput: attach(ref) });
