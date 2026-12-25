@@ -1,0 +1,118 @@
+.stage {
+  margin-top: 24px;
+}
+
+/* Der Fokus springt nur zum Vorlesen hierher, bedienen lässt sich die Fläche nicht. */
+.stage.stage:focus-visible {
+  outline: none;
+}
+
+/* Eine große Fläche für den einen Schritt, der gerade dran ist. */
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 36px 24px 28px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+
+.drop h2,
+.hero h2 {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
+}
+
+.drop h2 {
+  margin-top: 8px;
+  font-size: min(1.5rem, 52px);
+}
+
+.drop p {
+  max-width: 26rem;
+  color: var(--label-2);
+  text-wrap: balance;
+}
+
+.drop > button {
+  margin-top: 16px;
+}
+
+.drop > div:last-child {
+  justify-content: center;
+}
+
+.file {
+  display: none;
+}
+
+/* Ziehen geht nur mit der Maus. */
+.drop .mouse {
+  padding-top: 6px;
+  font-size: 0.8125rem;
+}
+
+@media not (hover: hover) {
+  .drop .mouse {
+    display: none;
+  }
+}
+
+.gap {
+  margin-top: 14px;
+}
+
+.hero {
+  padding: 4px 4px 18px;
+}
+
+.hero h2 {
+  font-size: min(1.75rem, 56px);
+}
+
+.hero p {
+  padding-top: 4px;
+  color: var(--label-2);
+}
+
+.paused {
+  margin: -18px 0 28px;
+}
+
+.percent {
+  font-size: min(3.5rem, 96px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.percent small {
+  padding-left: 2px;
+  color: var(--label-2);
+  font-size: 0.45em;
+  font-weight: 600;
+}
+
+.bar {
+  width: 100%;
+  max-width: 20rem;
+  height: 8px;
+  margin: 16px 0 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--fill);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.25s var(--ease);
+}
