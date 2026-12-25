@@ -36,7 +36,7 @@ export const areas: Area[] = [
   {
     name: "Trends", href: "/trends", icon: "chart", modules: [
       {
-        slug: "schlaf", name: "Schlaf", short: "Dauer, Phasen und Regelmäßigkeit", icon: "moon", color: "#5856d6", stage: 2, source: "Apple Watch und Garmin",
+        slug: "schlaf", name: "Schlaf", short: "Dauer, Schlafkonto, Regelmäßigkeit", icon: "moon", color: "#5856d6", stage: 2, source: "Apple Watch und Garmin", href: "/trends/schlaf",
         points: ["Wie lange und wie regelmäßig du schläfst", "Tief-, Kern- und REM-Phasen", "Schlafdefizit über mehrere Tage"],
       },
       {
