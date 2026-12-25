@@ -48,8 +48,10 @@ Weitere Tabellen, etwa für Trainingssätze oder Blutwerte, kommen mit ihrer Stu
 - **Schlüssel** im Kopf der Anfrage: `Authorization: Bearer <Schlüssel>`. Die Person ergibt sich nur daraus. Ein Feld für die Person gibt es nicht, unbekannte Felder werden abgelehnt.
 - **Nur Apple.** Garmin-Daten holt der Server selbst, sie laufen nicht über diese Adresse.
 - **Stufe 0** sendet nur `dailyMetrics`. `sleepSegments` kommt ab 1.5 dazu.
-- **Schlafdauer:** Enthält eine Übertragung Schlafphasen für einen Tag, berechnet der Server `sleep_minutes` daraus. Der mitgeschickte Tageswert gilt nur ohne Phasen.
-- **Doppelt senden** ist ausdrücklich erlaubt. Derselbe Datensatz wird überschrieben. Weglassen löscht nichts.
+- **Eine Nacht** geht am Ort von 18 bis 18 Uhr und zählt zum Tag des Aufwachens. Es zählt der Beginn jeder Phase.
+- **Schlafdauer:** Enthält eine Übertragung Schlafphasen für eine Nacht, berechnet der Server `sleep_minutes` daraus, auf ganze Minuten gerundet. Überschneiden sich Phasen, zählt die Zeit einmal. Der mitgeschickte Tageswert gilt nur ohne Phasen.
+- **Schlafphasen ersetzen die ganze Nacht:** Kommen für eine Nacht Phasen an, verschwinden alle bisherigen Apple-Phasen dieser Nacht. Eine Nacht gehört deshalb immer vollständig in eine Übertragung. Andere Nächte und andere Quellen bleiben unberührt. Nächte nur mit Wachzeit oder mit mehr als 24 Stunden Schlaf werden nicht gespeichert und ändern nichts.
+- **Doppelt senden** ist ausdrücklich erlaubt. Derselbe Datensatz wird überschrieben. Weglassen löscht nichts, außer bei Phasen einer gesendeten Nacht.
 - **Unmöglicher Wert:** Nur dieser Eintrag wird abgelehnt und in `rejected` genannt, die übrigen werden gespeichert (Antwort 200).
 - **Falsche Form:** Die ganze Übertragung wird abgelehnt (422), nichts wird gespeichert.
 - **Was fehlt:** `GET /api/ingest/next?timeZone=…` nennt mit demselben Schlüssel den nächsten Tag, der noch fehlt, höchstens sieben Tage zurück. `0` ist der Schlaf der letzten Nacht, `null` heißt, dass nichts fehlt. Die Antwort enthält keine Messwerte. Ab 1.7.

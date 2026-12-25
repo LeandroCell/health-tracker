@@ -21,7 +21,7 @@ Nicht die allgemeine Region „Europe“ nehmen: Dazu gehören auch London und Z
 In **beiden** Projekten: SQL Editor öffnen, den ganzen Inhalt von `supabase/migrations/20261222000000_empfang_stufe_0.sql` einfügen, „Run“.
 
 Der SQL Editor vermerkt das nicht in der Liste der Migrationen. Falls wir später auf `supabase db push` umsteigen, tragen wir vorher jede so ausgeführte Datei nach:
-`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000 20261227000000 20261228000000`
+`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000 20261227000000 20261228000000 20261229000000 20261230000000`
 
 ## 3. Server verbinden
 
@@ -139,6 +139,18 @@ where table_name = 'entries' and grantee = 'authenticated' and column_name like 
 ```
 
 Die Sicherung nimmt die Spalten von selbst mit und muss nicht neu eingerichtet werden.
+
+## 12. Schlafphasen (1.5, Teil 2)
+
+**Erst wenn Justin der neuen Regel in `contracts/README.md` zugestimmt hat, und bevor die App Phasen annimmt.** Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261230000000_schlafphasen.sql` im SQL Editor ausführen. Supabase warnt vor einer „destructive operation“: Gemeint ist die alte Fassung von `save_ingest`, die sofort durch die neue ersetzt wird. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `5`, `true`, `false`, `false`:
+
+```sql
+select pronargs, has_function_privilege('service_role', oid, 'execute') as server,
+  has_function_privilege('authenticated', oid, 'execute') as konto, has_function_privilege('anon', oid, 'execute') as offen
+from pg_proc where proname = 'save_ingest';
+```
 
 ## Nach Stufe 0
 
