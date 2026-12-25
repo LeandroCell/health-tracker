@@ -15,6 +15,7 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 </picture>
 
 - **Erholung:** Schlaf, Ruhepuls und HRV ziehen je an einer Seite der Form. Verglichen wird mit deinen letzten 30 Tagen, los geht es nach 14.
+- **Hinweis:** Liegen mehrere Werte am selben Tag weit außerhalb deines üblichen Bereichs, steht das in „Heute“. Ohne Diagnose.
 - **Gewicht:** Täglich wiegen in ein paar Sekunden, dazu Fotos und Umfänge. Die Linie bleibt ruhig, auch wenn die Waage schwankt. Fotos verschlüsselt der Server, bevor er sie speichert.
 - **Schlaf:** Dauer, Regelmäßigkeit und Schlafkonto, Nacht für Nacht.
 - **Automatik:** Der Kurzbefehl fragt den Server, was fehlt, und holt bis zu sieben Tage von selbst nach.

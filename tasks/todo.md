@@ -6,7 +6,7 @@ Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für
 
 Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Stand“, ist sie gebaut, und die Abnahme fehlt noch. Die Roadmap im README zählt beides als gebaut.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.7, 1.8, 2.1 und 2.7. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Leandro: 3.3 oder 5.1, dazu 1.11, sobald die Uhr da ist.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.7, 1.8, 2.1, 2.5 und 2.7. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Leandro: 3.3 oder 5.1, dazu 1.11, sobald die Uhr da ist.
 
 ## Stufe 0: Techniktest
 
@@ -102,6 +102,8 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
   - Zwischenstand 25.12.2026: Vorgezogen. Dauer, Schlafkonto, Regelmäßigkeit der Dauer und Verlauf sind da, automatisch getestet. Offen: Schlafphasen und Einschlafzeiten (brauchen 1.5, Teil 2, und 1.7), Test auf dem iPhone und mit echten Werten.
 - [ ] **2.4 · Leandro · Modul Herz und Körper.** Puls, HRV, VO₂max, Blutsauerstoff, Temperatur, Blutdruck. *Braucht: 2.1, 2.2*
 - [ ] **2.5 · Justin · Persönlicher Normalbereich.** Hinweis, wenn mehrere Werte gleichzeitig ungewöhnlich sind. Ohne Diagnose. *Braucht: 2.3, 2.4*
+  - Stand 25.12.2026: Vorgezogen vor 2.3 und 2.4, mit Schlaf, Ruhepuls und HRV. „Heute“ zeigt einen Hinweis, wenn mindestens zwei davon am selben Tag zwei Standardabweichungen vom eigenen Schnitt abweichen, mindestens aber 45 Minuten, 3 Schläge oder 9 Millisekunden. Offen: Test auf dem iPhone und mit echten Werten, weitere Herzwerte nach 2.4.
+  - Prüfen: Ein einzelner auffälliger Wert, veraltete Werte und weniger als 14 Vergleichstage lösen keinen Hinweis aus.
 - [x] **2.6 · Leandro · Export und Löschen.** Jeder kann alle eigenen Daten herunterladen oder entfernen. *Braucht: 1.10*
   - Erledigt am 22.12.2026, vorgezogen vor 1.10: Migration in beiden Projekten ausgeführt und dort mit erfundenen Personen geprüft, das Herunterladen klappt auf dem iPhone. Steht auf der Seite „Konto“. Nach 1.4 den Download noch einmal als App vom Home-Bildschirm testen. Justins Werte aus Stufe 0 erreicht es erst, wenn sie zu Justins Konto gehören. Spätere Tabellen kommen mit ihrer Aufgabe dazu.
   - Prüfen: Die Datei enthält jede Tabelle mit persönlichen Daten. Nach dem Löschen ist nichts Eigenes übrig und vom anderen alles noch da.
