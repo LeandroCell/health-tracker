@@ -41,6 +41,21 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, accepted_count: 1, rejected_count: 0 }),
     change: "accepted_count = 9",
   },
+  weight_entries: {
+    readable: true,
+    row: (person_id) => ({ person_id, day: "2026-01-15", weight: 80.4, note: "erfunden", details: "{}" }),
+    change: "person_id = person_id", // Das Ändern eigener Messungen prüft ein eigener Test.
+  },
+  weight_photos: {
+    readable: true,
+    row: (person_id) => ({ person_id, id: person_id, content: "verschlüsselt" }),
+    change: "content = 'x'",
+  },
+  weight_profile: {
+    readable: true,
+    row: (person_id) => ({ person_id, height: 180, age: 30, goal: 75 }),
+    change: "person_id = person_id",
+  },
 };
 
 let db: PGlite;
@@ -86,6 +101,9 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     ingest_keys: "SELECT",
     sleep_segments: "INSERT SELECT UPDATE",
     sync_runs: "INSERT SELECT",
+    weight_entries: "INSERT SELECT",
+    weight_photos: "INSERT SELECT",
+    weight_profile: "INSERT SELECT",
   });
 });
 
@@ -124,6 +142,11 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated entry_fields UPDATE", columns: "archived_at" },
     { right: "authenticated ingest_keys INSERT", columns: "key_hash" },
     { right: "authenticated ingest_keys UPDATE", columns: "revoked_at" },
+    { right: "authenticated weight_entries INSERT", columns: "day details note weight" },
+    { right: "authenticated weight_entries UPDATE", columns: "day details note weight" },
+    { right: "authenticated weight_photos INSERT", columns: "content id" },
+    { right: "authenticated weight_profile INSERT", columns: "age goal goal_is_normal height" },
+    { right: "authenticated weight_profile UPDATE", columns: "age goal goal_is_normal height" },
   ]);
 });
 
@@ -229,6 +252,33 @@ describe("eigene Einträge im Tagebuch", () => {
   test.each(["breathing_minutes", "meditation_minutes"])("ein Eintrag darf nur aus Minuten bestehen: %s", async (column) => {
     await as(PERSON_A, `insert into public.entries (id, occurred_at, time_zone, ${column}) values ($1, '2026-01-16T07:00:00Z', 'Europe/Berlin', 5)`, [NEW_ID]);
     expect((await db.query(`select person_id, ${column} as minutes from public.entries where id = $1`, [NEW_ID])).rows).toEqual([{ person_id: PERSON_A, minutes: 5 }]);
+  });
+});
+
+describe("Gewicht und Fotos", () => {
+  const as = (person: string, sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(person), sql, params);
+
+  test("anlegen: die Person kommt aus der Anmeldung", async () => {
+    await db.exec("truncate weight_profile, weight_entries, weight_photos");
+    await as(PERSON_A, "insert into public.weight_profile (height, age, goal) values (180, 30, 75)");
+    await as(PERSON_A, "insert into public.weight_entries (day, weight) values ('2026-01-16', 80)");
+    await as(PERSON_A, "insert into public.weight_photos (id, content) values ($1, 'x')", [PERSON_A]);
+    for (const table of ["weight_profile", "weight_entries", "weight_photos"]) {
+      expect((await db.query(`select person_id from public.${table}`)).rows).toEqual([{ person_id: PERSON_A }]);
+    }
+  });
+
+  test("beide können am selben Tag messen, ändern trifft nur eigene Zeilen", async () => {
+    await as(PERSON_A, "update public.weight_entries set weight = 70");
+    await as(PERSON_A, "update public.weight_profile set height = 170");
+    expect((await db.query("select weight from public.weight_entries order by person_id")).rows).toEqual([{ weight: 70 }, { weight: 80.4 }]);
+    expect((await db.query("select height from public.weight_profile order by person_id")).rows).toEqual([{ height: 170 }, { height: 180 }]);
+  });
+
+  test("die Kennung eines fremden Fotos überschreibt es nicht", async () => {
+    const before = await everything("weight_photos");
+    await expect(as(PERSON_A, "insert into public.weight_photos (id, content) values ($1, 'x')", [PERSON_B])).rejects.toThrow("duplicate key");
+    expect(await everything("weight_photos")).toEqual(before);
   });
 });
 

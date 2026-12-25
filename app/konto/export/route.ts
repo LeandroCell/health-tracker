@@ -1,3 +1,4 @@
+import { unlockAll } from "../../../gewicht/schloss";
 import { explain } from "../../../konto/fehler";
 import { getAuthClient, requirePerson } from "../../../konto/sitzung";
 
@@ -10,6 +11,7 @@ export async function GET() {
     const supabase = await getAuthClient();
     const { data, error } = await supabase.rpc("export_my_data");
     if (error) throw error;
+    if (data.weight_photos) data.weight_photos = unlockAll(data.weight_photos);
     const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
     const file = new Blob([JSON.stringify({ konto: email, erstellt: new Date().toISOString(), daten: data }, null, 2)]);
     // Als Datenstrom, denn fertige Antworten begrenzt Vercel auf 4,5 MB.
