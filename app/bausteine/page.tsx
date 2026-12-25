@@ -35,7 +35,7 @@ export default function BlocksPage() {
       </Section>
       <Section title="Kacheln">
         <Tiles>
-          <Tile name="Tagebuch" detail="Stimmung und Notizen" badge={{ icon: "book", color: "#b84f14" }} href="/eintragen/tagebuch" />
+          <Tile name="Tagebuch" detail="Stimmung und Notizen" badge={{ icon: "book", color: "#b84f14" }} href="/tagebuch" />
           <Tile name="Ernährung" detail="Essen und Wasser" badge={{ icon: "fork", color: "#33801a" }} tag="Stufe 5" href="/eintragen/ernaehrung" />
         </Tiles>
       </Section>
