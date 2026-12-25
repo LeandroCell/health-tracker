@@ -172,3 +172,38 @@ test("von Trends hin und wieder zurück", async ({ page }) => {
   await page.getByRole("link", { name: "Trends" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Trends" })).toBeVisible();
 });
+
+test("der Regler über den Fotos folgt dem Finger, wo man ihn auch anfasst", async ({ page }) => {
+  await signIn(page);
+  await setUp(page);
+  await measure(page, "90", 14, async () => dialog(page).getByLabel("Foto Seite").setInputFiles(file(await makePhoto(page, "#336699"))));
+  await measure(page, "88", 0, async () => dialog(page).getByLabel("Foto Seite").setInputFiles(file(await makePhoto(page, "#996633"))));
+  const slider = page.getByRole("slider", { name: "Vorher und nachher überblenden" });
+  await page.locator("#stage").scrollIntoViewIfNeeded();
+  // Das iPhone bewegt einen eigenen Regler nur am unsichtbaren Griff. Finger werden deshalb als reine Zeigerereignisse nachgestellt.
+  const drag = (steps: [string, number, number][]) => page.locator("#stage").evaluate((stage, list) => {
+    const box = stage.getBoundingClientRect();
+    const [x, y] = [box.left + box.width / 2, box.top + box.height * 0.56];
+    const target = document.elementFromPoint(x, y)!;
+    for (const [type, dx, dy] of list) target.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerType: "touch", pointerId: 7, clientX: x + dx * box.width, clientY: y + dy * box.height }));
+  }, steps);
+  await drag([["pointerdown", 0, 0], ["pointermove", 0.1, 0], ["pointermove", 0.25, 0], ["pointerup", 0.25, 0]]);
+  await expect(slider).toHaveValue("75");
+  expect(await page.locator("#stage").evaluate((stage) => stage.style.getPropertyValue("--p"))).toBe("75%");
+  // Beim Scrollen über das Foto bleibt der Regler stehen.
+  await drag([["pointerdown", 0, 0], ["pointermove", 0, 0.1], ["pointercancel", 0, 0.1], ["pointermove", 0.3, 0.1]]);
+  await expect(slider).toHaveValue("75");
+  // Antippen springt an die Stelle.
+  await drag([["pointerdown", -0.3, 0], ["pointerup", -0.3, 0]]);
+  await expect(slider).toHaveValue("20");
+
+  const box = (await page.locator("#stage").boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.2, box.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6, box.y + 60, { steps: 4 });
+  await page.mouse.up();
+  await expect(slider).toHaveValue("60");
+  await slider.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(slider).toHaveValue("60.5");
+});
