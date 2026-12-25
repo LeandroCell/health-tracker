@@ -17,7 +17,9 @@ Tabellen, Messwerte, Einheiten und Regeln stammen aus dem Vorschlag. Die Quelle 
 | `hourly_metrics` | Puls pro Stunde: Minimum, Schnitt, Maximum | Person, Stunde, Messwert |
 | `sleep_segments` | Schlafphasen mit Beginn und Ende | Person, Beginn, Phase |
 | `workouts` | Trainings von der Uhr und eigene | Person, Beginn, Art |
-| `entries` | Tagebuch, Ernährung, Gewohnheiten | Eigene Kennung |
+| `entries` | Tagebuch, Ernährung | Eigene Kennung |
+| `habits` | Gewohnheiten mit Name, Symbol und Wochenziel | Eigene Kennung |
+| `habit_checks` | Ein Haken pro Gewohnheit und Tag | Person, Gewohnheit, Tag |
 | `entry_fields` | Eigene Felder für das Tagebuch: Name und Art (Zahl oder Ja/Nein) | Eigene Kennung |
 | `sync_runs` | Jede Übertragung mit Zeit und Ergebnis | Eigene Kennung |
 | `shares` | Wer wem welchen Wert zeigt | Person, Empfänger, Messwert |
@@ -53,8 +55,13 @@ Weitere Tabellen, etwa für Trainingssätze oder Blutwerte, kommen mit ihrer Stu
 - **Schlafphasen ersetzen die ganze Nacht:** Kommen für eine Nacht Phasen an, verschwinden alle bisherigen Apple-Phasen dieser Nacht. Dafür reicht schon eine einzige Phase, eine Nacht gehört deshalb immer vollständig in eine Übertragung. Andere Nächte und andere Quellen bleiben unberührt. Phasen einer Nacht mit weniger als einer halben Minute oder mehr als 24 Stunden Schlaf, also auch nur mit Wachzeit, werden nicht gespeichert und ändern nichts.
 - **Doppelt senden** ist ausdrücklich erlaubt. Derselbe Datensatz wird überschrieben. Weglassen löscht nichts, außer bei Phasen einer gesendeten Nacht.
 - **Unmöglicher Wert:** Nur dieser Eintrag wird abgelehnt und in `rejected` genannt, die übrigen werden gespeichert (Antwort 200).
+- **Unmögliche Phase:** Endet eine Phase nicht nach ihrem Beginn, dauert sie über 24 Stunden oder liegt sie in der Zukunft, wird ihre ganze Nacht abgelehnt. Die übrigen Phasen dieser Nacht stehen mit `NIGHT_INCOMPLETE` in `rejected`, die gespeicherte Nacht bleibt vollständig.
 - **Falsche Form:** Die ganze Übertragung wird abgelehnt (422), nichts wird gespeichert.
 - **Was fehlt:** `GET /api/ingest/next?timeZone=…` nennt mit demselben Schlüssel den nächsten Tag, der noch fehlt, höchstens sieben Tage zurück. `0` ist der Schlaf der letzten Nacht, `null` heißt, dass nichts fehlt. Die Antwort enthält keine Messwerte. Ab 1.7.
+- **Messwerte verlangen:** Schickt der Kurzbefehl `version=5` oder höher mit, kann die Antwort `read` enthalten: Namen von Messwerten, dazu `readDaysAgo` (für welchen Tag) und `readAs` (Aufbau). Der Kurzbefehl schickt jeden davon einzeln und unverändert an `POST /api/ingest/health`, gerechnet wird auf dem Server. Zurzeit verlangt der Empfang nur `Sleep`. Fehlen einer der letzten sieben Nächte die Phasen, holt er sie auch dann nach, wenn `daysAgo` null ist.
+- **Aufbau von `/api/ingest/health`:** Reiner Text, weil Kurzbefehle Anführungszeichen in Gerätenamen nicht maskieren. Kopfzeilen `type`, `day`, `timeZone` und `as`, eine Leerzeile, dann die Messungen mit Beginn, Ende, Wert, Einheit und Quelle. Bei `rows` steht eine Messung je Zeile, getrennt durch Tabulatoren. Bei `columns` stehen die fünf Spalten untereinander, jede nach einer Zeile `---`.
+- **Nichts zu speichern** ist dort kein Fehler (200, `acceptedCount` 0): keine Messung an dem Tag oder ein Messwert ohne Tabelle.
+- **Schlaf über `/api/ingest/health`:** Gespeichert wird nur die Nacht von `day`, andere Nächte im Paket fallen weg. „Im Bett“ ist keine Phase, unbekannte Phasennamen zählen als `unspecified`.
 - **Fehler** haben immer die Form `{ "error": { "code", "message" } }` und enthalten nie gesendete Werte.
 
 ## Lesezugang

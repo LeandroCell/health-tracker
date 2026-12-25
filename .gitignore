@@ -31,3 +31,6 @@ test-results/
 # Von Next.js und TypeScript erzeugt
 next-env.d.ts
 *.tsbuildinfo
+
+# Vor dem Build aus node_modules kopiert, siehe ernaehrung/wasm-kopieren.mjs
+/public/zxing/

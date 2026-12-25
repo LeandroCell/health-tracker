@@ -31,6 +31,7 @@ async function open(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "Archiv" })).toBeVisible();
   return email;
 }
+const segments = async (page: Page) => (await (await page.request.get("/konto/export")).json()).daten.sleep_segments as object[];
 const stored = async (page: Page) => (await (await page.request.get("/konto/export")).json()).daten.daily_metrics as { day: string; metric: string; value: number }[];
 
 test("ohne Anmeldung geht es zum Anmelden, und nichts lässt sich speichern", async ({ request }) => {
@@ -53,13 +54,15 @@ test("wählen, prüfen, laden: Erst der Knopf schickt etwas ab", async ({ page }
 
   await upload(page).click();
   await expect(heading(page, "Alles da")).toBeVisible();
-  await expect(page.getByText("40 Werte")).toBeVisible();
-  expect(sent).toHaveLength(1);
+  await expect(page.getByText("50 Werte sind in deinem Konto, darunter 10 Nächte.")).toBeVisible();
+  expect(sent).toHaveLength(2);
+  expect(await segments(page)).toHaveLength(10);
   const values = await stored(page);
   expect(values).toHaveLength(40);
   expect(values).toContainEqual(expect.objectContaining({ day: "2024-01-04", metric: "steps", value: 8503 }));
-  await page.getByRole("link", { name: "Zu Heute" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Zu Heute" })).toBeVisible();
+  await page.getByRole("link", { name: "Nächte ansehen" }).click();
+  await expect(page.getByRole("region", { name: "Nächte im Überblick" })).toContainText("10 Nächte");
 });
 
 test("Internet weg mitten im Laden: danach geht es an derselben Stelle weiter", async ({ page }) => {
@@ -74,8 +77,9 @@ test("Internet weg mitten im Laden: danach geht es an derselben Stelle weiter", 
   expect(await stored(page)).toHaveLength(2000);
   await resume(page).click();
   await expect(heading(page, "Alles da")).toBeVisible();
-  await expect(page.getByText("2.400 Werte")).toBeVisible();
-  expect(calls).toBe(3);
+  await expect(page.getByText("3.000 Werte")).toBeVisible();
+  expect(calls).toBe(4);
+  expect(await segments(page)).toHaveLength(600);
   expect(await stored(page)).toHaveLength(2400);
 });
 
@@ -99,6 +103,8 @@ test("Abbrechen hält an, und zweimal laden ergibt dasselbe", async ({ page }) =
     await upload(page).click();
     await expect(heading(page, "Alles da")).toBeVisible();
     expect(await stored(page)).toHaveLength(12);
+    expect(await segments(page)).toHaveLength(3);
+    await expect(page.getByText("3 Nächte waren schon da und bleiben unverändert.")).toHaveCount(round);
     await page.getByRole("button", { name: "Noch eine Datei" }).click();
     await picker(page).setInputFiles(zipFile(days(3)));
   }
@@ -172,4 +178,14 @@ test("nach jedem Schritt liegt der Fokus auf dem neuen Inhalt", async ({ page })
   expect(await page.getByRole("group", { name: "1 Tag gefunden" }).evaluate((group) => getComputedStyle(group).outlineStyle)).toBe("none");
   await upload(page).click();
   await expect(page.getByRole("group", { name: "Alles da" })).toBeFocused();
+});
+
+test("ohne Schlaf in der Datei geht es ohne Nordlicht weiter", async ({ page }) => {
+  await open(page);
+  await picker(page).setInputFiles(zipFile([record("steps", "2024-01-03 18:00:00 +0100", "2024-01-03 18:10:00 +0100", 500)]));
+  await expect(heading(page, "1 Tag gefunden")).toBeVisible();
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await upload(page).click();
+  await expect(page.getByText("1 Wert ist in deinem Konto.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Nächte ansehen" })).toHaveCount(0);
 });

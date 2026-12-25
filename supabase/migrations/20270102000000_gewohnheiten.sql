@@ -1,4 +1,4 @@
--- Aufgabe 3.2: Gewohnheiten und Ziele. Vorschlag von Justin, Leandro prüft und führt aus.
+-- Aufgabe 3.2: Gewohnheiten und Ziele.
 -- Vor dem Veröffentlichen der App ausführen, sonst lässt sich die Seite „Gewohnheiten“ nicht laden.
 -- Jede Person sieht, ändert und löscht nur eigene Zeilen.
 
@@ -26,7 +26,8 @@ create table public.habit_checks (
   day date not null check (day >= '2000-01-01'),
   primary key (person_id, habit_id, day),
   -- Mit der Person im Verweis kann niemand etwas an eine fremde Gewohnheit hängen.
-  foreign key (person_id, habit_id) references public.habits (person_id, id) on delete cascade
+  -- Bekommt eine Person nach einem Verlust eine neue Kennung (docs/sicherung.md), ziehen die Haken mit um.
+  foreign key (person_id, habit_id) references public.habits (person_id, id) on update cascade on delete cascade
 );
 
 alter table public.habits enable row level security;
@@ -60,7 +61,7 @@ $$;
 revoke execute on function public.my_habits() from public, anon, service_role;
 grant execute on function public.my_habits() to authenticated;
 
--- Beide wie in 20261229000000, ergänzt um die neuen Tabellen.
+-- Beide wie in 20270101000000, ergänzt um die neuen Tabellen.
 create or replace function public.export_my_data() returns jsonb
 language sql stable set search_path = '' as $$
   select jsonb_build_object(
@@ -74,7 +75,9 @@ language sql stable set search_path = '' as $$
     'habits', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id' order by t.created_at, t.id), '[]') from public.habits t),
     'habit_checks', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id' order by t.habit_id, t.day), '[]') from public.habit_checks t),
     'sync_runs', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id' order by t.received_at, t.id), '[]') from public.sync_runs t),
-    'ingest_keys', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id' order by t.created_at, t.key_hash), '[]') from public.ingest_keys t)
+    'ingest_keys', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id' order by t.created_at, t.key_hash), '[]') from public.ingest_keys t),
+    'read_keys', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id' order by t.created_at, t.key_hash), '[]') from public.read_keys t),
+    'settings', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id'), '[]') from public.settings t)
   );
 $$;
 
@@ -83,6 +86,8 @@ language plpgsql set search_path = '' as $$
 begin
   -- Löschen und Übertragung warten aufeinander, siehe 20261226000000.
   lock table public.ingest_keys in access exclusive mode;
+  -- Vor den Werten: Ein laufender Abruf wird erst fertig, ein späterer findet keinen Schlüssel mehr.
+  delete from public.read_keys where person_id = public.current_person();
   delete from public.ingest_keys where person_id = public.current_person();
   delete from public.daily_metrics where person_id = public.current_person();
   delete from public.sleep_segments where person_id = public.current_person();
@@ -94,5 +99,6 @@ begin
   delete from public.weight_photos where person_id = public.current_person();
   delete from public.habit_checks where person_id = public.current_person();
   delete from public.habits where person_id = public.current_person();
+  delete from public.settings where person_id = public.current_person();
 end;
 $$;

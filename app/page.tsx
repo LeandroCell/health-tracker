@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { TodayHabits, loadHabits } from "../gewohnheiten/heute";
 import { RefreshOnReturn } from "../heute/aktualisieren";
 import { LastTransfer } from "../heute/uebertragung";
 import { Overview, OverviewLoading } from "../heute/uebersicht";
@@ -12,10 +13,14 @@ const day = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", 
 
 export default async function TodayPage() {
   await requirePerson();
+  // Beginnt sofort, nicht erst nach den Werten. Sonst schöbe der Abschnitt sie nach unten, wenn sie schon dastehen.
+  const habits = loadHabits();
   return (
     <Page title="Heute" eyebrow={day.format(new Date())}>
       <RefreshOnReturn />
-      <Suspense fallback={<OverviewLoading />}><Overview /></Suspense>
+      <Suspense fallback={<OverviewLoading />}>
+        <Overview><Suspense><TodayHabits loading={habits} /></Suspense></Overview>
+      </Suspense>
       <Section title="Übertragung">
         <Suspense fallback={<Loading><Skeleton height={76} /></Loading>}><LastTransfer /></Suspense>
       </Section>

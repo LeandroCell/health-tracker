@@ -46,16 +46,16 @@ export function shiftDate(from, operation, magnitude, unit) {
 }
 
 const DAY = 16; // Kennzahl für „Tag“ in Datumsfiltern
-const betweenYesterdayAndToday = {
+export const betweenYesterdayAndToday = {
   Bounded: true, Operator: 1003, Property: "Start Date", Removable: true,
   Values: { Date: attach(variable("Gestern")), AnotherDate: attach(variable("Heute")), Unit: DAY },
 };
-const lastDays = (number) => ({
+export const lastDays = (number) => ({
   Bounded: true, Operator: 1001, Property: "Start Date", Removable: true,
   Values: { Number: String(number), Unit: DAY },
 });
 
-function findSamples(type, dateFilter, extra = {}) {
+export function findSamples(type, dateFilter, extra = {}) {
   return add("filter.health.quantity", {
     WFContentItemFilter: {
       Value: {
@@ -79,7 +79,7 @@ function findSamples(type, dateFilter, extra = {}) {
   }, "Health Samples");
 }
 
-const detail = (sample, property) =>
+export const detail = (sample, property) =>
   add("properties.health.quantity", { WFContentItemPropertyName: property, WFInput: attach(sample) }, property);
 
 const secondsBetween = (from, to) =>
@@ -126,6 +126,21 @@ export function when(condition, input, pattern, inner) {
   add("conditional", { GroupingIdentifier: group, WFControlFlowMode: 2 });
 }
 
+const escapePattern = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Muster für genau einen dieser Texte. */
+export const exactly = (...values) => `^(${values.map(escapePattern).join("|")})$`;
+
+/**
+ * Führt `inner` nur aus, wenn die Variable genau diesen Text enthält.
+ * Nicht über „Wenn … ist“: Mit diesem Vergleich und der Aktion „Nichts“ brach die erste Fassung 5 auf dem iPhone ab
+ * („Wähle einen Wert für jeden Parameter“). Ohne beide läuft sie. Welche von beiden schuld war, ist offen.
+ */
+export const ifText = (name, value, inner) => when(HAS_MATCH, text(variable(name)), exactly(value), inner);
+
+/** Leert eine Variable. Eine Suche ohne Treffer liefert nichts. */
+export const clearVariable = (name) => setVariable(name, matchText("-", "^x$"));
+export const joinLines = (ref) => add("text.combine", { text: attach(ref), WFTextSeparator: "New Lines" }, "Combined Text");
+
 export const append = (name, ref) => add("appendvariable", { WFVariableName: name, WFInput: attach(ref) });
 const statistic = (operation, name) =>
   add("statistics", { WFStatisticsOperation: operation, Input: attach(variable(name)) }, operation);
@@ -135,13 +150,13 @@ const matchText = (input, pattern) =>
 const difference = (left, right) =>
   add("math", { WFInput: attach(left), WFMathOperation: "-", WFMathOperand: attach(right) }, "Calculation Result");
 const number = (value) => add("number", { WFNumberActionNumber: value }, "Number");
-const line = (...parts) => add("gettext", { WFTextActionText: text(...parts) }, "Text");
+export const line = (...parts) => add("gettext", { WFTextActionText: text(...parts) }, "Text");
 
-/** Führt die Aktionen in `inner` für jeden Eintrag aus. */
-function forEach(list, inner) {
+/** Führt die Aktionen in `inner` für jeden Eintrag aus. Innerhalb einer anderen Schleife braucht iOS `depth` 2. */
+export function forEach(list, inner, depth = 1) {
   const loop = uuid();
   add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 0, WFInput: attach(list) });
-  inner(variable("Repeat Item"));
+  inner(variable(depth === 1 ? "Repeat Item" : `Repeat Item ${depth}`));
   add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 2 });
 }
 

@@ -35,7 +35,7 @@ test("Lesezugang erstellen, damit lesen, sperren: danach kommt sofort nichts meh
   page.once("dialog", (dialog) => dialog.accept());
   await accesses(page).getByRole("button", { name: /sperren/ }).click();
   await expect(page.getByText("Noch kein Lesezugang")).toBeVisible();
-  await expect(page.getByRole("status")).toBeFocused();
+  await expect(page.getByRole("region", { name: "Lesezugang für andere Programme" }).getByRole("status")).toBeFocused();
   expect((await read(request, key)).status()).toBe(401);
   await expect(page.getByRole("list", { name: "Schlüssel" }).getByRole("listitem")).toHaveCount(1);
 });

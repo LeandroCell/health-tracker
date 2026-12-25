@@ -74,11 +74,17 @@ function balanceOf(nights: DayValue[], byDay: Map<string, number>, day: string):
 
 function spreadOf(values: number[]): Sleep["spread"] {
   if (values.length < NEEDED) return null;
+  const [low, high] = middleHalf(values);
+  return { low, high, values };
+}
+
+/** Zwischen diesen beiden Werten liegt die mittlere Hälfte. */
+export function middleHalf(values: number[]): [low: number, high: number] {
   const sorted = values.toSorted((a, b) => a - b);
   const at = (part: number) => {
     const place = part * (sorted.length - 1);
     const below = Math.floor(place);
     return sorted[below]! + (place - below) * ((sorted[below + 1] ?? sorted[below]!) - sorted[below]!);
   };
-  return { low: at(0.25), high: at(0.75), values };
+  return [at(0.25), at(0.75)];
 }

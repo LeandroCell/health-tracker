@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 type Ref = { Type: string; OutputUUID?: string; VariableName?: string };
 type Params = Record<string, unknown> & { UUID?: string };
 type Action = { WFWorkflowActionIdentifier: string; WFWorkflowActionParameters: Params };
-export type Sample = { type: string; start: Date; end: Date; value: string | number; source: string };
+export type Sample = { type: string; start: Date; end: Date; value: string | number; source: string; unit?: string };
 export type Sent = { url: string; headers: Record<string, string>; body: string };
 type World = {
   now: Date;
@@ -30,6 +30,7 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
   let shown = "";
 
   const list = (v: unknown) => (Array.isArray(v) ? v : v === undefined || v === "" ? [] : [v]);
+  const single = (v: unknown[]) => (v.length === 1 ? v[0] : v);
   const read = (ref: Ref) => (ref.Type === "Variable" ? variables.get(ref.VariableName!) : results.get(ref.OutputUUID!));
   const attached = (p: unknown) => read((p as { Value: Ref }).Value);
   const asText = (v: unknown): string =>
@@ -52,7 +53,9 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
     const to = date!.Operator === 1003 ? (attached(date!.Values.AnotherDate) as Date) : world.now;
     const found = world.samples.filter((s) => s.type === name && s.start >= from && s.start <= to)
       .sort((a, b) => +a.start - +b.start);
-    if (!found.length && !p.WFHKSampleFilteringFillMissing) throw new Error(`Keine Daten: ${name}`);
+    // Bei Zahlen bricht iOS nur ab, wenn es sie noch nie gab. Beim Schlaf bricht der Nachbau immer ab, das ist der strengere Fall.
+    const known = name !== "Sleep" && world.samples.some((s) => s.type === name);
+    if (!found.length && !known && !p.WFHKSampleFilteringFillMissing) throw new Error(`Keine Daten: ${name}`);
     if (p.WFHKSampleFilteringGroupBy !== "Day") return found;
     const days = new Map<string, number[]>([[dayOf(from), []]]);
     for (const s of found) days.set(dayOf(s.start), [...(days.get(dayOf(s.start)) ?? []), Number(s.value)]);
@@ -69,12 +72,19 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
         const amount = Number(Magnitude) * (p.WFAdjustOperation === "Add" ? 1 : -1);
         return Unit === "days" ? midnight(date, amount) : new Date(+date + amount * 36e5);
       }
-      case "format.date": return p.WFDateFormat === "VV" ? "Europe/Berlin" : dayOf(asDate(p.WFDate));
+      case "format.date": {
+        if (p.WFDateFormat === "VV") return "Europe/Berlin";
+        const dates = list(read(refsIn(p.WFDate)[0]!)) as Date[];
+        return single(dates.map((date) => (p.WFDateFormat === "yyyy-MM-dd" ? dayOf(date) : date.toISOString().replace(/[.]\d+/, ""))));
+      }
       case "gettimebetweendates": return (+asDate(p.WFInput) - +asDate(p.WFTimeUntilFromDate)) / 1000;
       case "filter.health.quantity": return find(p);
       case "properties.health.quantity": {
-        const sample = list(attached(p.WFInput))[0] as Sample;
-        return { Value: sample.value, "Start Date": sample.start, "End Date": sample.end, Source: sample.source }[p.WFContentItemPropertyName as string];
+        const samples = list(attached(p.WFInput)) as Sample[];
+        if (!samples.length) throw new Error("Keine Messung zum Auslesen");
+        return single(samples.map((sample) => ({
+          Value: sample.value, "Start Date": sample.start, "End Date": sample.end, Source: sample.source, Unit: sample.unit ?? "count",
+        })[p.WFContentItemPropertyName as string]));
       }
       case "getitemfromlist": return list(attached(p.WFInput))[0];
       case "gettext": return render(p.WFTextActionText);
@@ -122,7 +132,7 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
   }
 
   /** Führt die Aktionen von `from` bis vor `to` aus. */
-  function block(from: number, to: number) {
+  function block(from: number, to: number, depth = 1) {
     for (let i = from; i < to; i++) {
       const p = actions[i]!.WFWorkflowActionParameters;
       const name = actions[i]!.WFWorkflowActionIdentifier.replace("is.workflow.actions.", "");
@@ -130,12 +140,13 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
         const end = actions.findIndex((a, j) => j > i && a.WFWorkflowActionParameters.GroupingIdentifier === p.GroupingIdentifier);
         if (name === "repeat.each") {
           for (const item of list(attached(p.WFInput))) {
-            variables.set("Repeat Item", item);
-            block(i + 1, end);
+            variables.set(depth === 1 ? "Repeat Item" : `Repeat Item ${depth}`, item);
+            block(i + 1, end, depth + 1);
           }
         } else {
-          const has = list(attached((p.WFInput as { Variable: unknown }).Variable)).length > 0;
-          if (has === (p.WFCondition === 100)) block(i + 1, end);
+          const input = list(attached((p.WFInput as { Variable: unknown }).Variable));
+          const holds = input.length > 0 === (p.WFCondition === 100);
+          if (holds) block(i + 1, end, depth);
         }
         i = end;
       } else {

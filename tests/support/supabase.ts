@@ -5,8 +5,8 @@ const migrations = new URL("../../supabase/migrations/", import.meta.url);
 
 /** Echtes Postgres im Arbeitsspeicher, mit denselben Rollen und Vorgaben wie bei Supabase. */
 export async function createDatabase() {
-  // Die Data API liefert ein Datum als Text „2026-12-22“, nicht als Zeitpunkt. 1082 ist in Postgres die Kennung für `date`.
-  const db = new PGlite({ parsers: { 1082: (day) => day } });
+  // Die Data API liefert ein Datum als Text „2026-12-22“, nicht als Zeitpunkt, und `numeric` als Zahl. 1082 und 1700 sind ihre Kennungen in Postgres.
+  const db = new PGlite({ parsers: { 1082: (day) => day, 1700: Number } });
   await db.exec(`
     create role anon;
     create role authenticated;
@@ -104,7 +104,7 @@ export function tableFetch(db: PGlite, secretKey: string, users: object[]): type
   };
 }
 
-/** Nimmt Aufrufe des Servers wie Supabase entgegen: POST /rest/v1/rpc/<Funktion>, Tageswerte mit Überschreiben, die letzten Übertragungen und welche Tage da sind. */
+/** Nimmt Aufrufe des Servers wie Supabase entgegen: POST /rest/v1/rpc/<Funktion>, Tageswerte mit Überschreiben, die letzten Übertragungen, welche Tage da sind und wann Schlafphasen begonnen haben. */
 export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
   return async (input, init) => {
     const { pathname, searchParams } = new URL(String(input));
@@ -112,7 +112,9 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
     const reads = (init?.method ?? "GET") === "GET";
     const counts = pathname === "/rest/v1/sync_runs" && reads;
     const saved = pathname === "/rest/v1/daily_metrics" && reads;
-    if (!counts && !saved && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
+    const phases = pathname === "/rest/v1/sleep_segments" && reads;
+    const nights = pathname === "/rest/v1/sleep_segments" && init?.method === "POST";
+    if (!counts && !saved && !phases && !nights && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
     const headers = new Headers(init?.headers);
     // Die neuen Schlüssel (sb_secret_…) gehören laut Supabase nur in „apikey“.
     if (headers.get("apikey") !== secretKey || headers.has("authorization")) return new Response(null, { status: 401 });
@@ -122,6 +124,33 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
       return db.transaction(async (tx) => {
         await tx.exec("set local role service_role");
         const { rows } = await tx.query("select id from public.sync_runs where person_id = $1 and received_at >= $2 limit $3", [value("person_id", "eq"), value("received_at", "gte"), searchParams.get("limit")]);
+        return Response.json(rows);
+      });
+    }
+    if (nights) {
+      if (!headers.get("prefer")?.includes("resolution=ignore-duplicates")) return new Response(null, { status: 409 });
+      const [first] = JSON.parse(String(init!.body)) as object[];
+      const columns = Object.keys(first!).join(", ");
+      return db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        await tx.query(`insert into public.sleep_segments (${columns}) select ${columns} from jsonb_populate_recordset(null::public.sleep_segments, $1::jsonb) on conflict (${searchParams.get("on_conflict")}) do nothing`, [init!.body]);
+        return new Response(null, { status: 201 });
+      }).catch((error: Error) => Response.json({ message: error.message }, { status: 400 }));
+    }
+    if (phases && !searchParams.has("source")) {
+      const [from, to] = searchParams.getAll("start_at").map((text) => text.replace(/^[gl]te\./, ""));
+      return db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        const { rows } = await tx.query("select start_at from public.sleep_segments where person_id = $1 and start_at between $2 and $3 order by start_at limit $4 offset $5",
+          [searchParams.get("person_id")!.replace("eq.", ""), from, to, searchParams.get("limit"), searchParams.get("offset")]);
+        return Response.json(rows);
+      });
+    }
+    if (phases) {
+      const value = (key: string, operator: string) => searchParams.get(key)!.replace(`${operator}.`, "");
+      return db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        const { rows } = await tx.query("select start_at from public.sleep_segments where person_id = $1 and source = $2 and start_at >= $3 limit 1000", [value("person_id", "eq"), value("source", "eq"), value("start_at", "gte")]);
         return Response.json(rows);
       });
     }

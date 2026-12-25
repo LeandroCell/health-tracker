@@ -21,7 +21,7 @@ Nicht die allgemeine Region „Europe“ nehmen: Dazu gehören auch London und Z
 In **beiden** Projekten: SQL Editor öffnen, den ganzen Inhalt von `supabase/migrations/20261222000000_empfang_stufe_0.sql` einfügen, „Run“.
 
 Der SQL Editor vermerkt das nicht in der Liste der Migrationen. Falls wir später auf `supabase db push` umsteigen, tragen wir vorher jede so ausgeführte Datei nach:
-`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000 20261227000000 20261228000000 20261229000000 20261230000000 20261231000000 20270101000000`
+`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000 20261227000000 20261228000000 20261229000000 20261230000000 20261231000000 20270101000000 20270102000000 20270103000000`
 
 ## 3. Server verbinden
 
@@ -170,7 +170,7 @@ Die Sicherung lässt Leseschlüssel absichtlich aus und muss nicht neu eingerich
 
 ## 14. Gewählte Uhr (1.13)
 
-**Vor dem Zusammenführen der App**, sonst zeigen „Konto“, „Schlaf“ und „Herz und Körper“ nur eine Störung, ohne Übertragung auch „Heute“. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270101000000_uhr.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**In beiden Projekten am 25.12.2026 ausgeführt, nicht noch einmal ausführen.** Bei neuen Projekten vor dem Veröffentlichen der App, sonst zeigen „Konto“, „Schlaf“ und „Herz und Körper“ nur eine Störung, ohne Übertragung auch „Heute“. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270101000000_uhr.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `4`, `true`, `true`:
 
@@ -182,6 +182,56 @@ select (select relrowsecurity from pg_class where oid = 'public.settings'::regcl
 ```
 
 Danach die Sicherung auf dem PC neu einrichten, sonst fehlt darin die gewählte Uhr.
+
+## 15. Gewohnheiten (3.2)
+
+**In beiden Projekten am 25.12.2026 ausgeführt, nicht noch einmal ausführen.** Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Gewohnheiten“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270102000000_gewohnheiten.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `7`, `true`, `true`, `true`, `false`:
+
+```sql
+select (select count(*) from pg_class where oid in ('public.habits'::regclass, 'public.habit_checks'::regclass) and relrowsecurity) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename in ('habits', 'habit_checks')) as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.habit_checks%public.settings%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.habit_checks%public.settings%' as loeschen,
+  has_function_privilege('authenticated', 'public.my_habits()', 'execute') as konto,
+  has_function_privilege('anon', 'public.my_habits()', 'execute') as offen;
+```
+
+Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Gewohnheiten.
+
+## 16. Erinnerung (3.3)
+
+Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Konto“ nicht anzeigen, sobald `MITTEILUNGEN_SCHLUESSEL` eingetragen ist (`mitteilungen/anleitung.md`). Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270103000000_mitteilungen.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `7`, `true`, `true`, `true`, `false`:
+
+```sql
+select (select count(*) from pg_class where oid in ('public.reminders'::regclass, 'public.push_devices'::regclass) and relrowsecurity) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename in ('reminders', 'push_devices')) as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.push_devices%public.settings%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.push_devices%public.settings%' as loeschen,
+  has_function_privilege('service_role', 'public.take_due_reminders(timestamptz)', 'execute') as server,
+  has_function_privilege('authenticated', 'public.take_due_reminders(timestamptz)', 'execute') as konto;
+```
+
+Danach die Sicherung auf dem PC neu einrichten, sonst fehlt darin die Uhrzeit der Erinnerung. Die Geräte bleiben absichtlich draußen.
+
+## 17. Eigene Lebensmittel (5.1)
+
+Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270104000000_lebensmittel.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `4`, `true`, `true`, `false`:
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.foods'::regclass) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'foods') as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.foods%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.foods%' as loeschen,
+  has_column_privilege('authenticated', 'public.foods', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.foods', 'person_id', 'update') as person;
+```
+
+Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die eigenen Lebensmittel.
 
 ## Nach Stufe 0
 

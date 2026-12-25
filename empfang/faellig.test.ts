@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextTask, type SavedRow } from "./faellig";
+import { nextTask, nightWithoutPhases, type SavedRow } from "./faellig";
 
 const ZONE = "Europe/Berlin";
 const now = new Date("2026-01-16T07:00:00Z"); // 8 Uhr in Berlin
@@ -39,5 +39,19 @@ describe("Was als Nächstes fehlt", () => {
     expect(day(1)).toBe(yesterday);
     expect(tasks(rows, at)).toEqual([null]);
     expect(tasks(rows.filter((r) => r.day !== yesterday), at)).toEqual([1]);
+  });
+});
+
+describe("Nächte ohne Phasen", () => {
+  const nights = ["16", "15", "14", "09"].map((day) => row(`2026-01-${day}`, "sleep_minutes"));
+  const missing = (starts: string[], rows = nights, at = now) => nightWithoutPhases(rows, starts, at, ZONE);
+  it("die jüngste zuerst, dann die nächste", () => {
+    expect(missing([])).toBe(0);
+    expect(missing(["2026-01-15T22:00:00Z"])).toBe(1);
+    expect(missing(["2026-01-15T22:00:00Z", "2026-01-15T05:00:00Z", "2026-01-13T17:00:00Z"])).toBe(7);
+    expect(missing(["2026-01-15T22:00:00Z", "2026-01-15T05:00:00Z", "2026-01-13T17:00:00Z", "2026-01-08T23:00:00Z"])).toBeNull();
+  });
+  it("fragt nicht nach Nächten ohne Schlaf und nicht weiter als sieben Tage zurück", () => {
+    expect(missing([], [row("2026-01-08", "sleep_minutes"), ...week])).toBeNull();
   });
 });

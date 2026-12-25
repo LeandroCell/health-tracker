@@ -20,3 +20,18 @@ export function broken(error: unknown) {
   console.error("Empfang:", error instanceof StorageError ? error.message : error instanceof Error ? error.name : "unbekannter Fehler");
   return fail(500, "INTERNAL_ERROR", "Serverfehler. Bitte später noch einmal senden.");
 }
+
+const MAX_BYTES = 1_000_000;
+
+/** Liest höchstens MAX_BYTES. Die Größenangabe im Kopf der Anfrage kann fehlen oder falsch sein. */
+export async function readText(request: Request) {
+  const decoder = new TextDecoder();
+  let text = "";
+  let size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength;
+    if (size > MAX_BYTES) return null;
+    text += decoder.decode(chunk, { stream: true });
+  }
+  return text + decoder.decode();
+}

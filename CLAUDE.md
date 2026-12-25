@@ -33,7 +33,7 @@ Lies zuerst `SPEC.md`, `tasks/plan.md`, `tasks/todo.md` und `contracts/README.md
 | Zuständig | Ordner |
 |---|---|
 | Justin | `empfang`, `import`, `shortcuts`, `ui`, `heute`, `schlaf`, `gewicht`, `gewohnheiten`, `training`, `challenges`, `labor`, `widgets` |
-| Leandro | `supabase`, `konto`, `garmin`, `diagramme`, `herz`, `tagebuch`, `ernaehrung`, `freigaben`, `coach`, `akte` |
+| Leandro | `supabase`, `konto`, `garmin`, `diagramme`, `herz`, `tagebuch`, `ernaehrung`, `freigaben`, `coach`, `akte`, `mitteilungen` |
 | Gemeinsam | `contracts`, `CLAUDE.md`, `SPEC.md`, `tasks`, `docs`, `.github` |
 
 Ausnahme: `empfang` baut in Aufgabe 0.5 Leandro, ab 1.5 gehört der Ordner Justin. In `tasks/todo.md` hakt jeder seine eigenen Aufgaben ab.

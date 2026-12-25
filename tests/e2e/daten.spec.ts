@@ -24,14 +24,15 @@ test("Herunterladen liefert alle eigenen Werte und nichts vom anderen", async ({
 
   const other = await (await browser.newContext({ baseURL })).newPage();
   await signIn(other);
-  expect((await download(other)).content.daten).toEqual({ daily_metrics: [], sleep_segments: [], entries: [], entry_fields: [], weight_profile: [], weight_entries: [], weight_photos: [], sync_runs: [], ingest_keys: [], read_keys: [], settings: [] });
+  expect((await download(other)).content.daten).toEqual({ daily_metrics: [], sleep_segments: [], entries: [], entry_fields: [], weight_profile: [], weight_entries: [], weight_photos: [], habits: [], habit_checks: [], foods: [], sync_runs: [], ingest_keys: [], read_keys: [], reminders: [], push_devices: [], settings: [] });
   await other.context().close();
 });
 
-test("die Seite zum Löschen nennt auch das Tagebuch", async ({ page }) => {
+test("die Seite zum Löschen nennt auch das Tagebuch und die eigenen Lebensmittel", async ({ page }) => {
   await signIn(page);
   await page.getByRole("link", { name: "Alle Daten löschen" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Tagebuch" })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "deine eigenen Lebensmittel" })).toBeVisible();
 });
 
 test("der Download wird nirgends zwischengespeichert und braucht eine Anmeldung", async ({ page, request }) => {

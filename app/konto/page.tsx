@@ -1,19 +1,23 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { signOut } from "../../konto/aktionen";
 import styles from "../../konto/einstellungen.module.css";
 import { Keys } from "../../konto/schluessel";
 import { requirePerson } from "../../konto/sitzung";
 import { getOverview } from "../../konto/uebersicht";
 import { getWatch } from "../../konto/uhr";
 import { WatchChoice } from "../../konto/uhr-auswahl";
-import { Button, Card, List, Notice, Page, Row, Section } from "../../ui/bausteine";
+import { SignOut } from "../../mitteilungen/abmelden";
+import { getPublicKey, getReminder } from "../../mitteilungen/erinnerung";
+import { ReminderSetting } from "../../mitteilungen/einstellung";
+import { Card, List, Notice, Page, Row, Section } from "../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Konto – Health Tracker" };
 
 export default async function AccountPage({ searchParams }: PageProps<"/konto">) {
   const { email } = await requirePerson();
-  const [{ keys, readKeys, transfers }, watch] = await Promise.all([getOverview(), getWatch()]);
+  // Ohne Schlüssel für Mitteilungen gibt es keine Erinnerung.
+  const publicKey = getPublicKey();
+  const [{ keys, readKeys, transfers }, watch, reminder] = await Promise.all([getOverview(), getWatch(), publicKey ? getReminder() : undefined]);
   const host = (await headers()).get("host");
   const downloadFailed = (await searchParams).download === "fehler";
   return (
@@ -53,8 +57,15 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
       </div>
 
       <Section title="Dieses Gerät" footnote="Andere Geräte bleiben angemeldet.">
-        <form className={styles.signOut} action={signOut}><Button type="submit" look="danger">Abmelden</Button></form>
+        <SignOut className={styles.signOut} />
       </Section>
+
+      {/* Ganz unten: Was hier geht, weiß erst der Browser. Der Hinweis dazu würde alles darunter verschieben, während man tippt. */}
+      {publicKey && reminder && (
+        <Section title="Erinnerung" footnote="Sie kommt bis zu 30 Minuten nach der Uhrzeit, und nur, wenn an dem Tag noch nichts im Tagebuch steht. Auf dem Sperrbildschirm stehen keine Werte. Beim Abmelden endet sie auf diesem Gerät.">
+          <ReminderSetting publicKey={publicKey} {...reminder} />
+        </Section>
+      )}
     </Page>
   );
 }

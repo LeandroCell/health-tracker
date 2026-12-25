@@ -15,7 +15,7 @@ beforeAll(async () => { db = await createDatabase(); });
 afterAll(() => db.close());
 
 beforeEach(async () => {
-  await db.exec("truncate daily_metrics, sync_runs");
+  await db.exec("truncate daily_metrics, sync_runs, sleep_segments");
   session.claims = { sub: PERSON_A };
   vi.stubEnv("SUPABASE_URL", "https://test.supabase.co");
   vi.stubEnv("SUPABASE_SECRET_KEY", "test-secret");
@@ -94,3 +94,47 @@ test("Störung: verständliche Antwort, und kein Wert im Protokoll", async () =>
   expect(log).toHaveBeenCalledTimes(2);
   expect(JSON.stringify([log.mock.calls, body])).not.toMatch(/7654|test-secret/);
 });
+
+/** Eine Nacht aus einstündigen Phasen, `from` ist der Beginn in UTC. */
+const hours = (from: string, ...phases: string[]) => phases.map((phase, index) => {
+  const at = (hour: number) => new Date(Date.parse(from) + hour * 3_600_000).toISOString();
+  return { start: at(index), end: at(index + 1), phase };
+});
+const slept = async () => (await db.query<{ row: string }>("select person_id::text || ' ' || to_char(start_at at time zone 'UTC', 'MM-DD HH24') || ' ' || phase || ' ' || source || ' ' || time_zone as row from sleep_segments order by person_id, start_at, phase")).rows.map(({ row: text }) => text.replace("00000000-0000-4000-8000-00000000000", ""));
+
+test("ergänzt alte Nächte, und zweimal laden ergibt dasselbe", async () => {
+  const segments = [...hours("2025-03-29T22:00:00Z", "core", "deep"), ...hours("2025-10-25T23:00:00Z", "rem")];
+  for (const kept of [0, 2]) expect((await send({ person: PERSON_A, segments })).body).toEqual({ saved: 3, refused: 0, kept });
+  expect(await slept()).toEqual(["a 03-29 22 core apple Europe/Berlin", "a 03-29 23 deep apple Europe/Berlin", "a 10-25 23 rem apple Europe/Berlin"]);
+});
+
+test("eine Nacht, die schon Phasen hat, bleibt unverändert, auch wenn sie früher begonnen hat", async () => {
+  await db.query("insert into sleep_segments (person_id, start_at, end_at, phase, source, time_zone) values ($1, '2026-01-13 20:00Z', '2026-01-13 21:00Z', 'core', 'apple', 'Europe/Berlin'), ($2, '2026-01-12 23:00Z', '2026-01-13 00:00Z', 'rem', 'apple', 'Europe/Berlin')", [PERSON_A, PERSON_B]);
+  await send({ person: PERSON_A, segments: [...hours("2026-01-12T23:00:00Z", "deep"), ...hours("2026-01-13T23:00:00Z", "deep", "rem")] });
+  expect(await slept()).toEqual(["a 01-12 23 deep apple Europe/Berlin", "a 01-13 20 core apple Europe/Berlin", "b 01-12 23 rem apple Europe/Berlin"]);
+});
+
+test("sieht auch hinter 5000 gespeicherten Phasen nach, ob es eine Nacht schon gibt", async () => {
+  await db.query("insert into sleep_segments (person_id, start_at, end_at, phase, source, time_zone) select $1, t, t + interval '1 minute', 'core', 'apple', 'Europe/Berlin' from generate_series('2026-01-01 20:00Z'::timestamptz, '2026-01-05 08:00Z', interval '1 minute') t", [PERSON_A]);
+  await send({ person: PERSON_A, segments: [...hours("2026-01-01T23:00:00Z", "deep"), ...hours("2026-01-04T23:00:00Z", "deep")] });
+  expect((await slept()).filter((text) => text.includes("deep"))).toEqual([]);
+});
+
+test("Phasen: falsche Form, fremdes Konto und unmögliche Nächte", async () => {
+  const [good] = hours("2026-01-12T23:00:00Z", "deep");
+  for (const segments of [[], "text", null, [{ ...good, phase: "inBed" }], [{ ...good, start: "gestern" }], Array(5001).fill(good)]) {
+    expect((await send({ person: PERSON_A, segments })).status, JSON.stringify(segments)?.slice(0, 60)).toBe(422);
+  }
+  expect((await send({ person: PERSON_B, segments: [good] })).status).toBe(409);
+  expect((await send({ person: PERSON_A, segments: hours("2026-01-16T23:00:00Z", "deep") })).body).toEqual({ saved: 0, refused: 1, kept: 0 });
+  expect(await slept()).toEqual([]);
+});
+
+test("genau 5000 gespeicherte Phasen: Das Nachsehen hört auf", async () => {
+  await db.query("insert into sleep_segments (person_id, start_at, end_at, phase, source, time_zone) select $1, t, t + interval '1 minute', 'core', 'apple', 'Europe/Berlin' from generate_series('2026-01-02 00:00Z'::timestamptz, '2026-01-02 00:00Z'::timestamptz + interval '4999 minutes', interval '1 minute') t", [PERSON_A]);
+  const fetch = vi.fn(supabaseFetch(db, "test-secret"));
+  vi.stubGlobal("fetch", fetch);
+  await send({ person: PERSON_A, segments: [...hours("2026-01-01T23:00:00Z", "deep"), ...hours("2026-01-06T23:00:00Z", "deep")] });
+  expect(fetch.mock.calls.length).toBeLessThan(15);
+  expect((await slept()).filter((text) => text.includes("deep"))).toEqual(["a 01-06 23 deep apple Europe/Berlin"]);
+}, 10_000);

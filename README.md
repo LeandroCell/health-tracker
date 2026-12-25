@@ -1,9 +1,9 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/titel-dunkel.webp">
-  <img src="docs/bilder/titel-hell.webp" width="100%" alt="Health Tracker. Zwei Uhren, eine App. Drei Ansichten der App mit erfundenen Werten: In der Mitte zeigt eine leuchtende grüne Form die Erholung „Gut“, Grund: länger geschlafen, ruhigerer Puls. Links stehen Schlaf 8:10 Stunden, Ruhepuls 51 und HRV 62 Millisekunden. Rechts eine orange Form mit „Niedrig“, Grund: kürzer geschlafen, schnellerer Puls.">
+  <img src="docs/bilder/titel-hell.webp" width="100%" alt="Health Tracker. Zwei Uhren, eine App. Drei Ansichten der App mit erfundenen Werten. Links der Schlaf: ein voller Mond, 8:10 Stunden, darunter die Phasen der Nacht als Säulen. In der Mitte zeigt eine leuchtende grüne Form die Erholung „Gut“, Grund: länger geschlafen, ruhigerer Puls. Rechts der Gewichtsverlauf mit Prognose.">
 </picture>
 
-Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und verbindet sie mit Training, Essen und Alltag. Wir bauen sie für genau zwei Personen: Justin mit Apple Watch und Leandro mit Garmin. Zusätzliche Kosten: 0&nbsp;€.
+Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und vergleicht dich nur mit dir selbst. Wir bauen sie für genau zwei Personen: Justin mit Apple Watch und Leandro mit Garmin. Zusätzliche Kosten: 0&nbsp;€.
 
 **[Roadmap](#roadmap)** · **[Module](#module)** · **[Aufgaben](tasks/todo.md)** · **[Spezifikation](SPEC.md)** · **[Entscheidungen](docs/decisions.md)**
 
@@ -11,16 +11,23 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/funktionen-dunkel.webp">
-  <img src="docs/bilder/funktionen-hell.webp" width="100%" alt="Vier Funktionen. Erholung: Gut, Normal oder Niedrig, immer mit dem Grund dazu. Tagebuch: Stimmung, Energie, Stress, Koffein und eigene Felder. Atemübung: ruhige Minuten, die danach im Tagebuch stehen. Automatik: Die Uhr misst, das iPhone sendet beim Öffnen einer App, die App erklärt die Werte.">
+  <img src="docs/bilder/funktionen-hell.webp" width="100%" alt="Schlaf: Unter dem Mond hängen die Phasen der Nacht an einer Wasserlinie, je tiefer der Schlaf, desto länger die Säule. Erholung: Gut, Normal oder Niedrig, immer mit dem Grund dazu. Gewicht: eine Linie mit Prognose. Gewohnheiten: zwölf grüne Ringe aus je sieben Stücken, in der Mitte die Serie. Tagebuch: Stimmung, Energie, Stress, Koffein und eigene Felder. Atemübung: ruhige Minuten, die danach im Tagebuch stehen. Kommt von selbst: Die Uhr misst, das iPhone sendet beim Öffnen einer App, die App erklärt die Werte.">
 </picture>
 
-- **Erholung:** Schlaf, Ruhepuls und HRV ziehen je an einer Seite der Form. Verglichen wird mit deinen letzten 30 Tagen, los geht es nach 14.
-- **Hinweis:** Liegen mehrere Werte am selben Tag weit außerhalb deines üblichen Bereichs, steht das in „Heute“. Ohne Diagnose.
-- **Gewicht:** Täglich wiegen in ein paar Sekunden, dazu Fotos und Umfänge. Die Linie bleibt ruhig, auch wenn die Waage schwankt. Fotos verschlüsselt der Server, bevor er sie speichert.
-- **Schlaf:** Dauer, Regelmäßigkeit und Schlafkonto, Nacht für Nacht.
-- **Automatik:** Der Kurzbefehl fragt den Server, was fehlt, und holt bis zu sieben Tage von selbst nach.
-- **Deine Daten:** Alles lässt sich herunterladen oder löschen. Eine verschlüsselte Sicherung läuft jede Woche.
-- **Auf dem Home-Bildschirm:** Die Web-App startet wie eine normale App, in Hell und Dunkel.
+### Für jeden Tag
+
+- **Erholung:** Schlaf, Ruhepuls und HRV ziehen je an einer Seite der Form. Verglichen wird mit deinen letzten 30 Tagen, los geht es nach 14. Liegen mehrere Werte weit außerhalb deines üblichen Bereichs, steht das dabei.
+- **Schlaf:** Jede Nacht zum Antippen, mit Wach, REM, Kern und Tief. Ein ganzes Jahr leuchtet als Nordlicht, jede Nacht ist ein Strahl vom Einschlafen bis zum Aufwachen. Dazu Schlafkonto, Regelmäßigkeit und deine üblichen Zeiten.
+- **Gewicht:** Wiegen dauert ein paar Sekunden, Fotos und Umfänge sind freiwillig. Fotos verschlüsselt der Server, bevor er sie speichert.
+- **Gewohnheiten:** Bis zu zwölf eigene, mit einem Ziel von 1 bis 7 Tagen pro Woche. Abhaken geht direkt auf „Heute“. Jeder Haken wird ein Stück im Ring der Woche, dazu kommen Serien und Meilensteine.
+- **Tagebuch:** Stimmung, Energie, Stress, Alkohol und eigene Felder. Koffein kommt per Tipp dazu, auch für Energydrinks.
+
+### Im Hintergrund
+
+- **Automatik:** Beim Öffnen einer App fragt der Kurzbefehl den Server, was fehlt, und holt bis zu sieben Tage nach. Er kennt 166 Messwerte aus Apple Health. Was er liest, bestimmt der Server, deshalb brauchen neue Funktionen keinen neuen Kurzbefehl.
+- **Archiv:** Der Export aus Apple Health bringt die alten Werte in die App, auch die Schlafphasen früherer Nächte.
+- **Deine Daten:** Alles lässt sich herunterladen oder löschen. Eigene Programme lesen mit einem Schlüssel, der nichts ändern kann. Einmal pro Woche entsteht eine verschlüsselte Sicherung.
+- **Home-Bildschirm:** Die Web-App startet wie eine normale App, in Hell und Dunkel.
 
 Alle Werte in den Bildern sind erfunden.
 
@@ -31,7 +38,7 @@ Alle Werte in den Bildern sind erfunden.
   <img src="docs/bilder/roadmap-hell.svg" width="100%" alt="Roadmap mit zehn Stufen: 0 Techniktest, 1 Fundament, 2 Schlaf, Herz und Archiv, 3 Tagebuch und Gewohnheiten, 4 Training, 5 Ernährung, 6 Zu zweit, 7 Claude als Coach, 8 Labor und Gesundheitsakte, 9 Ausbau. Der Fortschritt steht in tasks/todo.md.">
 </picture>
 
-**Als Nächstes:** das gemeinsame Datenformat beschließen, die Schlafphasen empfangen und sieben Tage ohne Zutun durchlaufen. Garmin kommt dazu, sobald die Uhr da ist.
+**Als Nächstes:** Morgenbericht und Rückblick am Abend, das Modul Herz und Körper und eine Tabelle für alle 166 Messwerte. Die Schlafphasen müssen noch zeigen, dass sie auf dem iPhone jeden Morgen von selbst ankommen. Garmin folgt, sobald die Uhr da ist.
 
 Gezählt wird, was gebaut ist. Welche Abnahme noch fehlt, steht bei der [Aufgabe](tasks/todo.md).
 
@@ -39,7 +46,7 @@ Gezählt wird, was gebaut ist. Welche Abnahme noch fehlt, steht bei der [Aufgabe
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/module-dunkel.svg">
-  <img src="docs/bilder/module-hell.svg" width="100%" alt="Zwölf Module. Justin: Heute, Schlaf, Archiv, Gewohnheiten, Training, Labor. Leandro: Herz und Körper, Tagebuch, Ernährung, Gesundheitsakte. Beide: Zu zweit, Coach. Heute und Tagebuch laufen schon.">
+  <img src="docs/bilder/module-hell.svg" width="100%" alt="Zwölf Module. Justin: Heute, Schlaf, Archiv, Gewohnheiten, Training, Labor. Leandro: Herz und Körper, Tagebuch, Ernährung, Gesundheitsakte. Beide: Zu zweit, Coach. Heute, Schlaf, Archiv, Gewohnheiten und Tagebuch laufen schon.">
 </picture>
 
 ## Weg der Daten
@@ -60,7 +67,7 @@ npm ci
 npm run dev
 ```
 
-`npm run check` führt alle Prüfungen aus. Vor dem ersten Mal braucht es die Testbrowser, der Befehl dazu steht in der [Spezifikation](SPEC.md). Nach dem Abhaken einer Aufgabe zeichnet `node docs/bilder/erzeugen.mjs` Roadmap und Module neu.
+`npm run check` führt alle Prüfungen aus. Vor dem ersten Mal braucht es die Testbrowser, der Befehl dazu steht in der [Spezifikation](SPEC.md). Nach dem Abhaken einer Aufgabe zeichnet `node docs/bilder/erzeugen.mjs` Roadmap und Module neu. Hat sich die App verändert, fotografiert `node docs/bilder/aufnahmen.mjs` sie nach `npm run build` für die Bilder oben.
 
 ## Dokumente
 

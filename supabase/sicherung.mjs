@@ -15,11 +15,16 @@ export const TABLES = [
   { name: "weight_profile", order: "person_id" },
   { name: "weight_entries", order: "person_id,day" },
   { name: "settings", order: "person_id" },
+  { name: "reminders", order: "person_id" },
+  // Haken verweisen auf Gewohnheiten und kommen beim Zurückspielen deshalb danach.
+  { name: "habits", order: "id" },
+  { name: "habit_checks", order: "person_id,habit_id,day" },
+  { name: "foods", order: "id" },
   // Ein Foto ist groß. Die Fotos bleiben verschlüsselt, den Schlüssel hat Justin.
   { name: "weight_photos", order: "id", page: 10 },
 ];
-/** Schlüssel erzeugt nach einem Verlust jeder neu. */
-export const NOT_INCLUDED = ["ingest_keys", "read_keys"];
+/** Schlüssel erzeugt nach einem Verlust jeder neu, und jedes Gerät für Mitteilungen wird neu eingeschaltet. */
+export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices"];
 
 const PAGE = 1000;
 // Aufbau der Datei: Kennung, Salz (16), Startwert (12), Prüfwert (16), verschlüsselter Inhalt.
@@ -117,6 +122,9 @@ export async function backUp(access, folder) {
   /** @type {Record<string, object[]>} */
   const tables = {};
   for (const table of TABLES) tables[table.name] = await readTable(access, table);
+  // Entstand eine Gewohnheit erst, als ihre Tabelle schon gelesen war, fehlt sie hier. Ihre Haken würden das Zurückspielen abbrechen.
+  const habits = new Set(tables.habits?.map((row) => /** @type {{ id: string }} */ (row).id));
+  tables.habit_checks = tables.habit_checks?.filter((row) => habits.has(/** @type {{ habit_id: string }} */ (row).habit_id)) ?? [];
   const createdAt = new Date().toISOString();
   const bytes = encrypt({ createdAt, source: access.url, accounts: await readAccounts(access), tables }, access.password);
 

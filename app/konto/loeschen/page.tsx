@@ -15,9 +15,12 @@ export default async function DeletePage() {
           <ul className={styles.points}>
             <li>alle Messwerte und Schlafphasen</li>
             <li>alle Einträge im Tagebuch und eigene Felder</li>
+            <li>alle Gewohnheiten mit ihren Haken</li>
+            <li>deine eigenen Lebensmittel</li>
             <li>alle Gewichtsmessungen, Umfänge und Fotos</li>
             <li>alle Übertragungen</li>
             <li>deine gewählte Uhr</li>
+            <li>deine Erinnerung und die Geräte dafür</li>
             <li>alle Schlüssel und Lesezugänge, danach kann nichts mehr senden und kein Programm mehr lesen</li>
           </ul>
         </Card>

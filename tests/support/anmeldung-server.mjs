@@ -28,6 +28,20 @@ function createSession(user, id = randomUUID()) {
   return { access_token, refresh_token, token_type: "bearer", expires_in: lifetime, expires_at: now + lifetime, user: describe(user) };
 }
 
+// Nachbau von Open Food Facts mit erfundenen Produkten. Unbekannte Nummern ergeben 404 wie beim Original.
+const nutrition = (per, nutrients) => ({ aggregated_set: { preparation: "as_sold", per, nutrients } });
+const foods = {
+  "2001234567893": [200, { status: "success", product: { product_name: "Haferkekse", brands: "Musterbäckerei", nutrition: nutrition("100g", {
+    "energy-kcal": { value: 452, unit: "kcal" }, fat: { value: 18.5, unit: "g" }, "saturated-fat": { value: 7.2, unit: "g" }, carbohydrates: { value: 62, unit: "g" },
+    sugars: { value: 21.4, unit: "g" }, fiber: { value: 5.1, unit: "g" }, proteins: { value: 7.9, unit: "g" }, salt: { value: 0.62, unit: "g" },
+  }) } }],
+  // Lücken und Unmögliches: Fett und Ballaststoffe fehlen, Zucker liegt über den Kohlenhydraten.
+  "2009876543213": [200, { status: "success", product: { product_name: "Apfelschorle", nutrition: nutrition("100ml", { "energy-kj": { value: 100 }, carbohydrates: { value: 5 }, sugars: { value: 6 } }) } }],
+  "2005550002229": [500, { status: "failure" }],
+  "2005550003332": [429, {}],
+  "2005550004445": [200, { status: "success", product: { product_name: "<img src=x onerror=alert(1)>Kekse", brands: "<b>Marke</b>", nutrition: nutrition("100g", {}) } }],
+};
+
 const describe = ({ id, email }) => ({ id, email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" });
 
 const server = createServer(async (request, response) => {
@@ -40,6 +54,11 @@ const server = createServer(async (request, response) => {
   const fail = (status, code) => send(status, { code, error_code: code, msg: code });
 
   if (route === "GET /bereit") return send(200, {});
+  if (request.method === "GET" && url.pathname.startsWith("/api/v3.6/product/")) {
+    const code = url.pathname.split("/").at(-1);
+    const [status, data] = Object.hasOwn(foods, code) ? foods[code] : [404, { status: "failure", result: { id: "product_not_found" } }];
+    return send(status, data);
+  }
   // Nur für Tests: Störung für ein einzelnes Konto ein- und ausschalten. „daten“ stört nur Herunterladen und Löschen, die Anmeldung geht weiter.
   if (route === "POST /stoerung") {
     users.get(body.email).broken = body.broken;

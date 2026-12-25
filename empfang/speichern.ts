@@ -1,7 +1,7 @@
 // Bricht den Build ab, falls diese Datei je in den Browser gelangen würde.
 import "server-only";
 import type { SavedRow } from "./faellig";
-import type { DailyMetric } from "./pruefen";
+import type { DailyMetric, SleepSegment } from "./pruefen";
 
 /** Fehler mit selbst geschriebenem Text. Nur solche Texte dürfen ins Protokoll. */
 export class StorageError extends Error {}
@@ -12,8 +12,8 @@ export function findPerson(keyHash: string) {
 }
 
 /** Kennung der Übertragung, oder null, wenn der Schlüssel inzwischen gesperrt ist. */
-export function saveIngest(keyHash: string, timeZone: string, metrics: DailyMetric[], rejectedCount: number) {
-  return callDatabase<string | null>("save_ingest", { p_key_hash: keyHash, p_time_zone: timeZone, p_metrics: metrics, p_rejected_count: rejectedCount });
+export function saveIngest(keyHash: string, timeZone: string, metrics: DailyMetric[], segments: SleepSegment[], rejectedCount: number) {
+  return callDatabase<string | null>("save_ingest", { p_key_hash: keyHash, p_time_zone: timeZone, p_metrics: metrics, p_sleep_segments: segments, p_rejected_count: rejectedCount });
 }
 
 const LIMIT = 60;
@@ -35,6 +35,13 @@ export async function isTooFast(person: string) {
 export function readSaved(person: string, from: string): Promise<SavedRow[]> {
   const query = new URLSearchParams({ select: "day,metric,updated_at", person_id: `eq.${person}`, source: "eq.apple", day: `gte.${from}` });
   return request(`daily_metrics?${query}`);
+}
+
+/** Wann die gespeicherten Schlafphasen der Uhr seit `from` begonnen haben, ohne die Phasen selbst. */
+export async function readPhaseStarts(person: string, from: string) {
+  const query = new URLSearchParams({ select: "start_at", person_id: `eq.${person}`, source: "eq.apple", start_at: `gte.${from}` });
+  const rows: { start_at: string }[] = await request(`sleep_segments?${query}`);
+  return rows.map(({ start_at }) => start_at);
 }
 
 export const callDatabase = <Result>(name: string, args: object): Promise<Result> =>
