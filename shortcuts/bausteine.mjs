@@ -37,7 +37,7 @@ export function text(...parts) {
 
 export const setVariable = (name, ref) => add("setvariable", { WFVariableName: name, WFInput: attach(ref) });
 
-function shiftDate(from, operation, magnitude, unit) {
+export function shiftDate(from, operation, magnitude, unit) {
   return add("adjustdate", {
     WFAdjustOperation: operation,
     WFDate: text(from),
@@ -50,10 +50,10 @@ const betweenYesterdayAndToday = {
   Bounded: true, Operator: 1003, Property: "Start Date", Removable: true,
   Values: { Date: attach(variable("Gestern")), AnotherDate: attach(variable("Heute")), Unit: DAY },
 };
-const lastThreeDays = {
+const lastDays = (number) => ({
   Bounded: true, Operator: 1001, Property: "Start Date", Removable: true,
-  Values: { Number: "3", Unit: DAY },
-};
+  Values: { Number: String(number), Unit: DAY },
+});
 
 function findSamples(type, dateFilter, extra = {}) {
   return add("filter.health.quantity", {
@@ -99,6 +99,17 @@ export function dayValue(name, type, unit, fillMissing = false) {
   setVariable(name, detail(first, "Value"));
 }
 
+/** Führt `inner` nur aus, wenn es zu `ref` einen Wert gibt (HAS_MATCH) oder keinen (NO_MATCH). */
+export function ifValue(condition, ref, inner) {
+  const group = uuid();
+  add("conditional", {
+    GroupingIdentifier: group, WFControlFlowMode: 0, WFCondition: condition,
+    WFInput: { Type: "Variable", Variable: attach(ref) },
+  });
+  inner();
+  add("conditional", { GroupingIdentifier: group, WFControlFlowMode: 2 });
+}
+
 /** Führt die Aktionen in `inner` nur aus, wenn das Muster im Text vorkommt (100) oder fehlt (101). */
 export const HAS_MATCH = 100;
 export const NO_MATCH = 101;
@@ -119,26 +130,70 @@ export const append = (name, ref) => add("appendvariable", { WFVariableName: nam
 const statistic = (operation, name) =>
   add("statistics", { WFStatisticsOperation: operation, Input: attach(variable(name)) }, operation);
 
+const matchText = (input, pattern) =>
+  add("text.match", { text: input, WFMatchTextPattern: pattern, WFMatchTextCaseSensitive: false }, "Matches");
+const difference = (left, right) =>
+  add("math", { WFInput: attach(left), WFMathOperation: "-", WFMathOperand: attach(right) }, "Calculation Result");
+const number = (value) => add("number", { WFNumberActionNumber: value }, "Number");
+const line = (...parts) => add("gettext", { WFTextActionText: text(...parts) }, "Text");
+
+/** Führt die Aktionen in `inner` für jeden Eintrag aus. */
+function forEach(list, inner) {
+  const loop = uuid();
+  add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 0, WFInput: attach(list) });
+  inner(variable("Repeat Item"));
+  add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 2 });
+}
+
 /**
  * „Gruppieren nach Tag“ zählt Schritte von iPhone und Watch doppelt (auf dem iPhone geprüft).
- * Deshalb beide getrennt summieren und die höhere Summe nehmen. Trägt man die Uhr nur einen Teil
- * des Tages, fehlen die Schritte des anderen Geräts.
+ * Deshalb zählen alle Schritte der Uhr. Die vom iPhone kommen nur dazu, wenn die Uhr mindestens
+ * 60 Sekunden davor und danach nichts gemessen hat. So kommt fast genau der Wert aus Health heraus.
+ *
+ * Die Messungen sind nach Beginn sortiert, ein Durchlauf reicht: Der Abstand zur Uhr davor steht sofort
+ * fest. Für den Abstand danach merkt sich jede iPhone-Messung die Nummer der nächsten Uhr-Messung.
  */
 export function steps() {
   const samples = findSamples("Steps", betweenYesterdayAndToday, { WFHKSampleFilteringUnit: "count" });
-  const loop = uuid();
-  add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 0, WFInput: attach(samples) });
-  const item = variable("Repeat Item");
-  const value = detail(item, "Value");
-  const line = text(secondsBetween(detail(item, "Start Date"), variable("Heute")), " | ", detail(item, "Source"));
-  when(HAS_MATCH, line, WATCH_PATTERN, () => append("SchritteWatch", value));
-  when(HAS_MATCH, line, OTHER_PATTERN, () => append("SchritteAndere", value));
-  add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 2 });
-  append("Schrittsummen", statistic("Sum", "SchritteWatch"));
-  append("Schrittsummen", statistic("Sum", "SchritteAndere"));
-  setVariable("Schritte", statistic("Maximum", "Schrittsummen"));
+  const one = number("1");
+  append("UhrNummer", one);
+  append("UhrEnde", number("0"));
+  const nextNumber = () => statistic("Sum", "UhrNummer");
+
+  forEach(samples, (item) => {
+    const value = detail(item, "Value");
+    const startDate = detail(item, "Start Date");
+    // Ab 18 Uhr am Vorabend gezählt, also immer größer als 0.
+    const start = secondsBetween(variable("SchlafVon"), startDate);
+    const end = secondsBetween(variable("SchlafVon"), detail(item, "End Date"));
+    const source = text(secondsBetween(startDate, variable("Heute")), " | ", detail(item, "Source"));
+    when(HAS_MATCH, source, WATCH_PATTERN, () => {
+      append("GezaehlteSchritte", value);
+      append("UhrBeginn", line("#", nextNumber(), ";", start));
+      append("UhrEnde", end);
+      append("UhrNummer", one);
+    });
+    when(HAS_MATCH, source, OTHER_PATTERN, () => {
+      const gap = difference(start, statistic("Maximum", "UhrEnde"));
+      when(HAS_MATCH, text(gap), GAP_PATTERN, () =>
+        append("NurIphone", line(nextNumber(), ";", end, ";", value)));
+    });
+  });
+
+  // Nach der letzten Uhr-Messung kommt keine mehr.
+  append("UhrBeginn", line("#", nextNumber(), ";999999"));
+  const starts = add("text.combine", { text: attach(variable("UhrBeginn")), WFTextSeparator: "New Lines" }, "Combined Text");
+  ifValue(HAS_MATCH, variable("NurIphone"), () => forEach(variable("NurIphone"), (item) => {
+    const next = matchText(text(starts), text("(?<=#", matchText(text(item), "^[0-9]+"), ";)[0-9]+"));
+    const gap = difference(next, matchText(text(item), "(?<=;)[0-9]+(?=;)"));
+    when(HAS_MATCH, text(gap), GAP_PATTERN, () =>
+      append("GezaehlteSchritte", matchText(text(item), "[^;]+$")));
+  }));
+  setVariable("Schritte", statistic("Sum", "GezaehlteSchritte"));
 }
 
+// Mindestens 60 Sekunden.
+const GAP_PATTERN = "^([6-9][0-9]|[0-9]{3,})([.,][0-9]+)?$";
 // Zeile „Sekunden bis heute | Quelle“. Null oder negativ heißt: Schritte von heute, zählen nicht.
 export const WATCH_PATTERN = "^[1-9][^|]*[|].*watch";
 export const OTHER_PATTERN = "^[1-9][^|]*[|](?!.*watch)";
@@ -165,15 +220,21 @@ export function dates() {
   const now = add("date", { WFDateActionMode: "Current Date" }, "Date");
   setVariable("Heute", add("adjustdate", { WFAdjustOperation: "Get Start of Day", WFDate: text(now) }, "Adjusted Date"));
   setVariable("Gestern", shiftDate(variable("Heute"), "Subtract", "1", "days"));
-  // Schlaf zählt zum Tag des Aufwachens: vorgestern 18 Uhr bis gestern 18 Uhr.
+  sleepWindow();
+}
+
+/** Zeitfenster für den Schlaf des Tages, der bei `Gestern` beginnt und bei `Heute` endet. */
+export function sleepWindow() {
+  // Schlaf zählt zum Tag des Aufwachens: 18 Uhr am Vorabend bis 18 Uhr.
   setVariable("SchlafVon", shiftDate(variable("Gestern"), "Subtract", "6", "hr"));
   setVariable("SchlafBis", shiftDate(variable("Heute"), "Subtract", "6", "hr"));
 }
 
-/** Schlaf in Minuten, gerundet. */
-export function sleepMinutes() {
-  // Bei Schlaf soll der Filter „liegt zwischen“ nichts finden. Deshalb drei Tage holen und selbst eingrenzen.
-  const sleep = findSamples("Sleep", lastThreeDays);
+/** Bei Schlaf soll der Filter „liegt zwischen“ nichts finden. Deshalb ganze Tage holen und selbst eingrenzen. */
+export const findSleep = (days) => findSamples("Sleep", lastDays(days));
+
+/** Schlaf im Zeitfenster in Minuten, gerundet. */
+export function sleepMinutes(sleep = findSleep(3)) {
   const loop = uuid();
   add("repeat.each", { GroupingIdentifier: loop, WFControlFlowMode: 0, WFInput: attach(sleep) });
   const item = variable("Repeat Item");

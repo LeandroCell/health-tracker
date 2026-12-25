@@ -2,7 +2,7 @@
 
 Der Kurzbefehl schickt Schritte, Ruhepuls, HRV und Schlaf von gestern an unsere Datenbank. Einmal eingerichtet, läuft er von selbst.
 
-**Status:** Läuft auf dem iPhone und startet automatisch. Tag 1 von 3 des Vergleichs ist bestanden.
+**Status:** Läuft auf dem iPhone und startet automatisch. Justin hat den Vergleich am 25.12.2026 nach zwei bestandenen Tagen beendet. Die Werte erscheinen in Justins Konto.
 
 **Der Schlüssel ist geheim.** Er gehört in den Passwortmanager und in den Kurzbefehl, nie ins Repo, in einen Chat oder in ein Gespräch mit Claude. Den Kurzbefehl danach nicht mehr teilen, denn der Schlüssel steht darin.
 

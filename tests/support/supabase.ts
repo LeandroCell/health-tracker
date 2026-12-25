@@ -5,7 +5,8 @@ const migrations = new URL("../../supabase/migrations/", import.meta.url);
 
 /** Echtes Postgres im Arbeitsspeicher, mit denselben Rollen und Vorgaben wie bei Supabase. */
 export async function createDatabase() {
-  const db = new PGlite();
+  // Die Data API liefert ein Datum als Text „2026-12-22“, nicht als Zeitpunkt. 1082 ist in Postgres die Kennung für `date`.
+  const db = new PGlite({ parsers: { 1082: (day) => day } });
   await db.exec(`
     create role anon;
     create role authenticated;
@@ -47,10 +48,18 @@ export async function restAs(db: PGlite, claims: object, method: string, url: UR
   const table = `public.${name(url.pathname.replace("/rest/v1/", ""))}`;
   const params: unknown[] = [];
   const place = (value: unknown) => `$${params.push(value)}`;
-  const { select, order, limit, offset, ...filters } = Object.fromEntries(url.searchParams);
+  const { select, order, limit, offset } = Object.fromEntries(url.searchParams);
+  // Ein Zeitraum nennt dieselbe Spalte zweimal, mit gte und lte.
+  const filters = [...url.searchParams].filter(([key]) => !["select", "order", "limit", "offset"].includes(key));
   const columns = () => (select ?? "").split(",").map(name).join(", ");
   const assignments = method === "PATCH" ? Object.entries(body).map(([key, value]) => `${name(key)} = ${place(value)}`).join(", ") : "";
-  const conditions = Object.entries(filters).map(([key, value]) => (value === "is.null" ? `${name(key)} is null` : `${name(key)} = ${place(value.replace(/^eq\./, ""))}`));
+  const conditions = filters.map(([key, value]) => {
+    const list = value.match(/^in\.\((.+)\)$/)?.[1];
+    if (list) return `${name(key)} in (${list.split(",").map(place).join(", ")})`;
+    const range = value.match(/^([gl])te\.(.+)$/);
+    if (range) return `${name(key)} ${range[1] === "g" ? ">=" : "<="} ${place(range[2])}`;
+    return value === "is.null" ? `${name(key)} is null` : `${name(key)} = ${place(value.replace(/^eq\./, ""))}`;
+  });
   const where = conditions.length ? `where ${conditions.join(" and ")}` : "";
   const direction = (part: string) => `${name(part.replace(/\.(asc|desc)$/, ""))} ${part.endsWith(".desc") ? "desc" : "asc"}`;
   const sorted = order ? `order by ${order.split(",").map(direction).join(", ")}` : "";
@@ -95,15 +104,50 @@ export function tableFetch(db: PGlite, secretKey: string, users: object[]): type
   };
 }
 
-/** Nimmt Aufrufe wie Supabase entgegen (POST /rest/v1/rpc/<Funktion>) und führt sie in der Datenbank aus. */
+/** Nimmt Aufrufe des Servers wie Supabase entgegen: POST /rest/v1/rpc/<Funktion>, Tageswerte mit Überschreiben, die letzten Übertragungen und welche Tage da sind. */
 export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
   return async (input, init) => {
-    const name = new URL(String(input)).pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/)?.[1];
-    if (!name || init?.method !== "POST") return new Response(null, { status: 404 });
-    const headers = new Headers(init.headers);
+    const { pathname, searchParams } = new URL(String(input));
+    const name = pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/)?.[1];
+    const reads = (init?.method ?? "GET") === "GET";
+    const counts = pathname === "/rest/v1/sync_runs" && reads;
+    const saved = pathname === "/rest/v1/daily_metrics" && reads;
+    if (!counts && !saved && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
+    const headers = new Headers(init?.headers);
     // Die neuen Schlüssel (sb_secret_…) gehören laut Supabase nur in „apikey“.
     if (headers.get("apikey") !== secretKey || headers.has("authorization")) return new Response(null, { status: 401 });
-    if (!init.signal) throw new Error("Aufruf ohne Zeitlimit");
+    if (!init?.signal) throw new Error("Aufruf ohne Zeitlimit");
+    if (counts) {
+      const value = (key: string, operator: string) => searchParams.get(key)!.replace(`${operator}.`, "");
+      return db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        const { rows } = await tx.query("select id from public.sync_runs where person_id = $1 and received_at >= $2 limit $3", [value("person_id", "eq"), value("received_at", "gte"), searchParams.get("limit")]);
+        return Response.json(rows);
+      });
+    }
+    if (saved) {
+      const value = (key: string, operator: string) => searchParams.get(key)!.replace(`${operator}.`, "");
+      return db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        const { rows } = await tx.query("select day, metric, updated_at from public.daily_metrics where person_id = $1 and source = $2 and day >= $3", [value("person_id", "eq"), value("source", "eq"), value("day", "gte")]);
+        return Response.json(rows);
+      });
+    }
+    const refused = (error: Error) => Response.json({ message: error.message }, { status: 400 });
+    if (!name) {
+      if (!headers.get("prefer")?.includes("resolution=merge-duplicates")) return new Response(null, { status: 409 });
+      const [first] = JSON.parse(String(init.body)) as object[];
+      const columns = Object.keys(first!).join(", ");
+      return db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        await tx.query(
+          `insert into public.daily_metrics (${columns}) select ${columns} from jsonb_populate_recordset(null::public.daily_metrics, $1::jsonb)
+           on conflict (${searchParams.get("on_conflict")}) do update set ${Object.keys(first!).map((column) => `${column} = excluded.${column}`).join(", ")}`,
+          [init.body],
+        );
+        return new Response(null, { status: 201 });
+      }).catch(refused);
+    }
     const args = Object.entries(JSON.parse(String(init.body)) as Record<string, unknown>);
     const list = args.map(([key], index) => `${key} => $${index + 1}`).join(", ");
     const run = db.transaction(async (tx) => {
@@ -112,6 +156,6 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
       return Response.json(rows[0]?.result ?? null);
     });
     // Lehnt die Datenbank ab, antwortet Supabase mit einem Fehlerstatus und dem Text der Datenbank.
-    return run.catch((error: Error) => Response.json({ message: error.message }, { status: 400 }));
+    return run.catch(refused);
   };
 }

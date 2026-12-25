@@ -1,10 +1,12 @@
 # Aufgaben
 
-59 Aufgaben: 27 Justin, 27 Leandro, 5 gemeinsam. „Braucht“ nennt Aufgaben, die vorher fertig sein müssen. Zusätzlich muss die vorige Stufe bestanden sein; nur 4 und 5 starten gemeinsam nach Stufe 3.
+60 Aufgaben: 27 Justin, 28 Leandro, 5 gemeinsam. „Braucht“ nennt Aufgaben, die vorher fertig sein müssen. Zusätzlich muss die vorige Stufe bestanden sein; nur 4 und 5 starten gemeinsam nach Stufe 3.
 
 Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt. Als Nächstes: 0.6 (Justin). Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6 und 3.1 vorgezogen. Als Nächstes für Leandro: 3.3 oder 3.5, dazu 1.11, sobald die Uhr da ist.
+Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Stand“, ist sie gebaut, und die Abnahme fehlt noch. Die Roadmap im README zählt beides als gebaut.
+
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.7, 1.8, 2.1, 2.5 und 2.7. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Leandro: 3.3 oder 5.1, dazu 1.11, sobald die Uhr da ist.
 
 ## Stufe 0: Techniktest
 
@@ -26,7 +28,8 @@ Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
 - [x] **0.5 · Leandro · Empfang bauen.** Adresse nimmt erfundene Testwerte an und lehnt Anfragen ohne Schlüssel ab. *Braucht: 0.2, 0.3*
   - Erledigt am 22.12.2026: automatische Tests grün, lokal gegen `health-test` geprüft. Online mit erfundenen Werten: gültiger Schlüssel 200 mit vier Werten, ohne und mit falschem Schlüssel 401.
   - Prüfen: Automatische Tests mit den Dateien aus `contracts/fixtures`: gültig 200, ohne Schlüssel 401, falsche Form 422, unmöglicher Wert abgelehnt und gemeldet.
-- [ ] **0.6 · Justin · Kurzbefehl senden lassen.** Echte Werte kommen an, drei Tage lang mit Apple Health vergleichen. *Braucht: 0.4, 0.5*
+- [x] **0.6 · Justin · Kurzbefehl senden lassen.** Echte Werte kommen an, drei Tage lang mit Apple Health vergleichen. *Braucht: 0.4, 0.5*
+  - Erledigt am 25.12.2026, von Justin vorzeitig beendet: Ruhepuls, HRV und Schlaf haben den Vergleich bestanden. Die Schritte haben nach der Korrektur an zwei Tagen gepasst, der dritte Vergleich entfällt.
   - Prüfen: Protokoll nach `docs/pruefprotokoll-0.6.md`, ausgefüllt außerhalb des Repos.
 - [x] **0.7 · Beide · Zusammenarbeit testen.** Jeder ändert eine Kleinigkeit, der andere prüft sie, danach geht sie online. *Braucht: 0.2*
   - Erledigt am 22.12.2026 mit den Pull Requests 2, 4 und 7, siehe „Weg einer Änderung“ in `docs/decisions.md`.
@@ -36,6 +39,7 @@ Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
 **Stopp-Regel:** Fehlt ein Wert, planen wir ihn über den Komplettexport ein, bevor es weitergeht.
 
 - [ ] **Stufe 0 bestanden**, Testdaten gelöscht
+  - Stand 25.12.2026: Statt sie zu löschen, haben wir die Werte in Justins Konto übernommen. Leandro bestätigt noch.
 
 ## Stufe 1: Fundament
 
@@ -47,23 +51,27 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Stand: vorgezogen, Migration und Tests fertig. In beiden Projekten ausgeführt und dort geprüft. Offen: Abgleich mit 1.1.
   - Prüfen: Automatische Tests versuchen Lesen, Schreiben, Ändern und Löschen mit dem falschen Konto und ohne Anmeldung, für jede Tabelle.
 - [ ] **1.3 · Leandro · Anmeldung.** Zwei Konten mit Passwort, neue Registrierungen gesperrt. *Braucht: 1.2*
-  - Stand: vorgezogen, Code und Tests fertig. Registrierung in beiden Projekten gesperrt und geprüft, Anmeldung online und auf dem iPhone klappt. Danach auf Passwort ohne Code umgestellt, auch in beiden Projekten. Offen: Justins Konto und die Bremse gegen Raten in der Firewall von Vercel (Justin, siehe `docs/anmeldung-einrichten.md`).
+  - Stand: vorgezogen, Code und Tests fertig. Registrierung in beiden Projekten gesperrt und geprüft, Anmeldung online und auf dem iPhone klappt. Danach auf Passwort ohne Code umgestellt, auch in beiden Projekten. Die Bremse gegen Raten in der Firewall von Vercel ist an und geprüft (siehe `docs/anmeldung-einrichten.md`). Offen: Justins Konto.
   - Prüfen: Registrierung schlägt auch direkt über die Schnittstelle fehl. Ohne Anmeldung sind keine Daten lesbar.
-- [ ] **1.4 · Justin · App-Gerüst.** Navigation, hell und dunkel, gemeinsame Bausteine, Symbol auf dem Home-Bildschirm. *Braucht: 0.7*
-  - Stand: Vorgezogen vor den Abschluss von Stufe 0, gebaut und automatisch getestet. Offen: auf dem iPhone ansehen und zum Home-Bildschirm hinzufügen. Alle Bausteine zeigt die Vorschau unter `/bausteine`, in der echten App gibt es die Seite nicht.
+- [x] **1.4 · Justin · App-Gerüst.** Navigation, hell und dunkel, gemeinsame Bausteine, Symbol auf dem Home-Bildschirm. *Braucht: 0.7*
+  - Erledigt am 25.12.2026, vorgezogen vor den Abschluss von Stufe 0: automatisch getestet, auf dem iPhone vom Home-Bildschirm aus geprüft. Alle Bausteine zeigt die Vorschau unter `/bausteine`, in der echten App gibt es die Seite nicht.
   - Beachten: Ein neues Modul bekommt seine Seite unter `app/<bereich>/<modul>/page.tsx`, sie ersetzt dann die Ankündigung. Liegt es an einer anderen Adresse, trägt man sie in `ui/bereiche.ts` als `href` ein, etwa für das Tagebuch.
   - Prüfen: Alle fünf Bereiche auf iPhone und PC erreichbar, auch per Tastatur und mit großer Schrift.
 - [ ] **1.5 · Justin · Endgültiger Empfang.** Justin übernimmt den Code aus 0.5. Zweimal senden ergibt dasselbe Ergebnis. *Braucht: 1.2*
+  - Zwischenstand 25.12.2026: Vorgezogen. Teil 1 ist da: Bremse gegen zu viele Übertragungen, dazu Tests für sieben Tage auf einmal, doppeltes Senden und beide Zeitumstellungen. Das reicht für 1.7. Teil 2, die Schlafphasen: Leandros `save_ingest` nimmt sie an und ersetzt gesendete Nächte ganz. Justin hat der Regel in `contracts/` zugestimmt, die SQL-Datei ist seit dem 25.12.2026 in beiden Projekten ausgeführt. Offen: Justins Empfang und Kurzbefehl.
+  - Beachten: Korrigiert Apple eine Nacht nachträglich, bleiben alte Phasen stehen, wenn wir nur überschreiben. Vorschlag für 1.1: Der Empfang ersetzt jede gesendete Nacht ganz.
   - Prüfen: Test sendet zweimal, auch gleichzeitig, und zählt die Datensätze. Tests für beide Zeitumstellungen.
 - [x] **1.6 · Leandro · Schlüssel und Status.** Schlüssel erstellen und sperren, letzte Übertragung anzeigen. *Braucht: 1.3, 1.4*
   - Erledigt am 22.12.2026, vorgezogen vor 1.4: Migration in beiden Projekten ausgeführt und dort geprüft, Erstellen, Kopieren und Sperren klappen auf dem iPhone. Steht auf der Seite „Konto“ und zieht mit ihr in das App-Gerüst aus 1.4 um.
   - Prüfen: Gesperrter Schlüssel wird sofort abgelehnt. In der Datenbank steht kein Schlüssel im Klartext.
 - [ ] **1.7 · Justin · Kurzbefehl fertigstellen.** Startet automatisch und schickt sieben Tage, beim ersten Mal 30. *Braucht: 1.5, 1.6*
+  - Stand 25.12.2026: Gebaut und auf Justins iPhone eingerichtet, die letzten sieben Tage sind angekommen. Der Server nennt den fehlenden Tag, höchstens sieben zurück, dazu kommt die letzte Nacht. Die 30 Tage beim ersten Mal übernimmt der Import (2.1). Offen: drei Tage ohne Zutun, siehe `shortcuts/anleitung-1.7.md`.
   - Beachten: Als Auslöser eignet sich das Öffnen einer App, die man morgens immer nutzt. Dann ist das iPhone entsperrt.
   - Prüfen: Läuft drei Tage ohne Zutun. Nach einem Tag ohne Internet ist die Lücke gefüllt.
 - [ ] **1.8 · Justin · Heute-Ansicht.** Schlaf, Ruhepuls, HRV, Schritte. Erholung mit Begründung, sobald 14 Tage Daten da sind. *Braucht: 1.4, 1.5*
   - Beachten: Drei Stufen (gut, normal, niedrig) im Vergleich zum eigenen Schnitt der letzten 30 Tage. Keine Punktzahl, sie würde mehr Genauigkeit vortäuschen.
   - Prüfen: Tests mit 13 und 14 Tagen, mit fehlendem Wert und ganz ohne Daten.
+  - Stand 25.12.2026: Vorgezogen und gebaut, die automatischen Tests sind da. Auf dem iPhone läuft die Form flüssig, geprüft ohne Werte. Offen: Test mit echten Werten. Werte der letzten Nacht erst mit 1.7.
 - [x] **1.9 · Leandro · Wöchentliche Sicherung.** Verschlüsselt auf Leandros PC. *Braucht: 1.2*
   - Erledigt am 23.12.2026: Läuft auf Leandros PC jeden Sonntag. Mit Justins Zustimmung einmal in `health-test` zurückgespielt, Anzahl und Inhalt der Zeilen waren gleich. Danach dort sofort gelöscht.
   - Prüfen: Einmal wirklich ins Testprojekt zurückgespielt, Anzahl der Datensätze stimmt. Danach dort wieder gelöscht.
@@ -72,8 +80,12 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 - [ ] **1.11 · Leandro · Garmin anbinden.** Server holt täglich Schlaf, Puls, HRV und Schritte, soweit Garmin sie liefert. *Braucht: 1.6 und die Uhr*
   - Beachten: Vor dem Erstellen des Schlüssels Garmins Zusatzbedingungen lesen. Zusätzlich zum täglichen Lauf beim Öffnen der App abrufen.
   - Prüfen: Liste, welche Werte Garmin liefert, steht in `contracts/README.md`. Drei Tage mit Garmin Connect vergleichen. Fehlende Werte zeigt die App als nicht verfügbar. Schlüssel liegt verschlüsselt und steht in keinem Protokoll.
+- [ ] **1.12 · Leandro · Lesezugang.** Ein eigenes Programm, etwa ein Dashboard, liest die eigenen Werte. Eigener Schlüssel, nur lesen, sperrbar. *Braucht: 1.6 und 1.5, Teil 2 von Leandro*
+  - Stand 25.12.2026: Neu dazugekommen, Justin ist einverstanden. Gebaut und automatisch getestet: `GET /api/read`, Schlüssel auf der Seite „Konto“, Format in `contracts/README.md`. Offen: Prüfung durch Justin, die SQL-Datei in beiden Projekten (`docs/supabase-einrichten.md`, Schritt 13), Test auf dem iPhone und mit dem Dashboard.
+  - Beachten: 9.3 kann dieselbe Grundlage nutzen, braucht aber einen Schlüssel mit weniger Werten. Neue Messwerte erscheinen erst, wenn sie jemand in `read_values` und im Vertrag einträgt.
+  - Prüfen: Nur eigene Werte, auch wenn beide am selben Tag welche haben. Der Schlüssel des Kurzbefehls kann nicht lesen, der Leseschlüssel nicht senden. Gesperrt heißt sofort gesperrt. Fotos, Notizen, Größe, Alter und geschätzte Umfänge kommen nirgends vor.
 
-**Fertig, wenn:** Sieben Tage lang fehlt kein Tag und nichts ist doppelt. Eine Sicherung wurde erfolgreich zurückgespielt. 1.11 beginnt, sobald die Uhr da ist, und hält keine Stufe auf.
+**Fertig, wenn:** Sieben Tage lang fehlt kein Tag und nichts ist doppelt. Eine Sicherung wurde erfolgreich zurückgespielt. 1.11 beginnt, sobald die Uhr da ist. 1.11 und 1.12 halten keine Stufe auf.
 **Stopp-Regel:** Sieht einer Daten des anderen, wird nichts Neues gebaut, bis das behoben ist.
 
 - [ ] **Stufe 1 bestanden**, Rest geschätzt
@@ -83,18 +95,25 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 Die komplette Vergangenheit importieren und Trends sichtbar machen.
 
 - [ ] **2.1 · Justin · Import des Health-Exports.** Der PC liest die ZIP-Datei und lädt nur Tages- und Stundenwerte hoch. *Braucht: 1.10*
+  - Stand: Vorgezogen, die Tageswerte sind gebaut (Schlaf, Ruhepuls, HRV, Schritte), unter Trends > Archiv. Gelesen wird die Datei im Browser. Offen: der Vergleich mit Justins echtem Export und die Stundenwerte, für sie fehlt die Tabelle `hourly_metrics`.
+  - Beachten: Seit dem 25.12.2026 darf Justin den Export in der echten App hochladen. Alle Tage zählen nach deutscher Zeit, auf Reisen kann ein Wert am falschen Tag landen. Gewicht trägt man im Tracker ein (2.7), der Export bringt es nicht mit.
+  - Prüfen: Die fünf Tage aus der Vorschau stimmen mit Apple Health überein. Zweimal hochladen ändert nichts.
 - [x] **2.2 · Leandro · Diagramm-Bausteine.** Tag, Woche, Monat und Jahr. Gut lesbar auf iPhone und PC. *Braucht: 1.10*
   - Erledigt am 23.12.2026, vorgezogen vor 1.4 und 1.10: mit erfundenen Werten, auf dem iPhone getestet. Ansehen in der Vorschau unter `/diagramme`, in der echten App gibt es die Seite nicht. Nach 1.4 Farben und Abstände angleichen, sie stehen am Anfang von `diagramme/diagramme.module.css`.
   - Beachten: Die Bausteine laden keine Daten. Wer sie benutzt, übergibt höchstens einen Wert pro Tag, die Auswahl „von Hand vor Uhr“ passiert vorher. Die Stundenwerte brauchen noch ihre Tabelle. Ein anderer Zeitraum lässt sich nur mit Internet öffnen. Prozentwerte brauchen in 2.4 eine Obergrenze von 100 auf der Achse. Bei der Farbanpassung auch den schwachen Kontrast der Spanne prüfen (`--series-soft`).
   - Prüfen: Alle vier Ansichten auf iPhone und PC, auch per Tastatur und mit großer Schrift. Fehlende Werte bleiben Lücken. Tage mit Zeitumstellung haben 23 und 25 Stunden.
 - [ ] **2.3 · Justin · Modul Schlaf.** Dauer, Phasen, Regelmäßigkeit, Schlafdefizit. *Braucht: 2.1, 2.2*
+  - Zwischenstand 25.12.2026: Vorgezogen. Dauer, Schlafkonto, Regelmäßigkeit der Dauer und Verlauf sind da, automatisch getestet. Offen: Schlafphasen und Einschlafzeiten (brauchen 1.5, Teil 2, und 1.7), Test auf dem iPhone und mit echten Werten.
 - [ ] **2.4 · Leandro · Modul Herz und Körper.** Puls, HRV, VO₂max, Blutsauerstoff, Temperatur, Blutdruck. *Braucht: 2.1, 2.2*
 - [ ] **2.5 · Justin · Persönlicher Normalbereich.** Hinweis, wenn mehrere Werte gleichzeitig ungewöhnlich sind. Ohne Diagnose. *Braucht: 2.3, 2.4*
+  - Stand 25.12.2026: Vorgezogen vor 2.3 und 2.4, mit Schlaf, Ruhepuls und HRV. „Heute“ zeigt einen Hinweis, wenn mindestens zwei davon am selben Tag zwei Standardabweichungen vom eigenen Schnitt abweichen, mindestens aber 45 Minuten, 3 Schläge oder 9 Millisekunden. Offen: Test auf dem iPhone und mit echten Werten, weitere Herzwerte nach 2.4.
+  - Prüfen: Ein einzelner auffälliger Wert, veraltete Werte und weniger als 14 Vergleichstage lösen keinen Hinweis aus.
 - [x] **2.6 · Leandro · Export und Löschen.** Jeder kann alle eigenen Daten herunterladen oder entfernen. *Braucht: 1.10*
   - Erledigt am 22.12.2026, vorgezogen vor 1.10: Migration in beiden Projekten ausgeführt und dort mit erfundenen Personen geprüft, das Herunterladen klappt auf dem iPhone. Steht auf der Seite „Konto“. Nach 1.4 den Download noch einmal als App vom Home-Bildschirm testen. Justins Werte aus Stufe 0 erreicht es erst, wenn sie zu Justins Konto gehören. Spätere Tabellen kommen mit ihrer Aufgabe dazu.
   - Prüfen: Die Datei enthält jede Tabelle mit persönlichen Daten. Nach dem Löschen ist nichts Eigenes übrig und vom anderen alles noch da.
 - [ ] **2.7 · Justin · Weight Tracker übernehmen.** Justins fertiger Tracker kommt mit gleichem Aussehen in die App, samt Fotos und Messungen. *Braucht: 1.10*
   - Beachten: Umfänge aus Fotos schätzen entfällt, das würde API-Kosten verursachen. Von Hand eintragen geht weiter. Das Original bleibt in Betrieb, bis die Prüfung bestanden ist.
+  - Stand 25.12.2026: Vorgezogen vor 1.10. Der Tracker ist in der App, jedes Konto hat eigene Werte und verschlüsselte Fotos. Automatisch getestet, alle Werte stimmen mit dem Original überein. Tabellen, Foto-Schlüssel und alle alten Messungen sind da, auch die aus der bisherigen Gewichts-App. Tägliches Wiegen geht direkt im Tracker, mit Zeiträumen im Diagramm. Offen: tägliches Wiegen auf dem iPhone testen. Schritte in `gewicht/anleitung.md`.
 - [ ] **2.8 · Leandro · Garmin-Extras.** Body Battery, Stress und ältere Werte, soweit Garmin sie liefert. Hält die Stufe nicht auf. *Braucht: 1.11, 2.2*
 
 **Fertig, wenn:** Justins Archiv ist am PC sichtbar. Fünf zufällige Tage stimmen mit Apple Health überein. Der Weight Tracker zeigt dieselben Werte wie das Original.
@@ -106,13 +125,13 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
 Alles erfassen, was die Watch nicht messen kann.
 
 - [x] **3.1 · Leandro · Schnelle Eingabe.** Stimmung, Energie, Stress, Koffein, Alkohol, Notiz und eigene Felder. *Braucht: 2.2*
-  - Erledigt am 23.12.2026, vorgezogen: Justin hat den Tabellen zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet. Die wöchentliche Sicherung enthält das Tagebuch. Die Kachel im App-Gerüst verlinkt Justin nach 1.4.
+  - Erledigt am 23.12.2026, vorgezogen: Justin hat den Tabellen zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet. Die wöchentliche Sicherung enthält das Tagebuch. Die Kachel unter „Eintragen“ führt dorthin.
 - [ ] **3.2 · Justin · Gewohnheiten und Ziele.** Serien, Wochenziele und Meilensteine. *Braucht: 2.5*
 - [ ] **3.3 · Leandro · Mitteilungen.** Erinnerungen, die jeder einzeln an- und abschaltet. *Braucht: 3.1*
 - [ ] **3.4 · Justin · Morgen und Abend.** Morgenbericht und kurzer Rückblick am Abend. *Braucht: 3.1, 3.2*
   - Beachten: Tagebucheinträge nach Mitternacht zählen zum neuen Tag.
-- [ ] **3.5 · Leandro · Atemübung und Meditation.** Timer, dessen Ergebnis im Tagebuch landet. *Braucht: 3.1*
-  - In Arbeit seit 23.12.2026, vorgezogen. Offen: Justins Zustimmung zu zwei neuen Spalten in `entries`, danach `health-echt`, dazu der Test auf dem iPhone.
+- [x] **3.5 · Leandro · Atemübung und Meditation.** Timer, dessen Ergebnis im Tagebuch landet. *Braucht: 3.1*
+  - Erledigt am 23.12.2026, vorgezogen: Justin hat den zwei neuen Spalten in `entries` zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet.
 
 **Fertig, wenn:** Beide haben 14 Tage lang Einträge gemacht. Ein Eintrag dauert unter 15 Sekunden.
 

@@ -11,6 +11,8 @@ export type Module = {
   source: string;
   /** Nur bei fertigen Modulen, deren Seite woanders liegt. Dann entfällt der Hinweis auf die Stufe. */
   href?: string;
+  /** Die Seite hat einen eigenen Aufbau ohne den Rahmen der App. Dann lädt der Browser sie ganz normal. */
+  standalone?: true;
 };
 export type Area = { name: string; href: string; icon: IconName; modules: Module[] };
 
@@ -36,7 +38,7 @@ export const areas: Area[] = [
   {
     name: "Trends", href: "/trends", icon: "chart", modules: [
       {
-        slug: "schlaf", name: "Schlaf", short: "Dauer, Phasen und Regelmäßigkeit", icon: "moon", color: "#5856d6", stage: 2, source: "Apple Watch und Garmin",
+        slug: "schlaf", name: "Schlaf", short: "Dauer, Schlafkonto, Regelmäßigkeit", icon: "moon", color: "#5856d6", stage: 2, source: "Apple Watch und Garmin", href: "/trends/schlaf",
         points: ["Wie lange und wie regelmäßig du schläfst", "Tief-, Kern- und REM-Phasen", "Schlafdefizit über mehrere Tage"],
       },
       {
@@ -44,11 +46,11 @@ export const areas: Area[] = [
         points: ["Ruhepuls und HRV im Verlauf", "VO₂max, Blutsauerstoff und Temperatur", "Blutdruck"],
       },
       {
-        slug: "gewicht", name: "Gewicht", short: "Verlauf, Fotos und Messungen", icon: "scale", color: "#a046b8", stage: 2, source: "Von Hand eingetragen",
-        points: ["Der fertige Weight Tracker mit gleichem Aussehen", "Fotos und Körpermaße"],
+        slug: "gewicht", name: "Gewicht", short: "Verlauf, Fotos und Messungen", icon: "scale", color: "#a046b8", stage: 2, source: "Von Hand eingetragen", href: "/trends/gewicht", standalone: true,
+        points: ["Gewichtsverlauf mit Ziel und Prognose", "Fotos im Vergleich", "Umfänge und geschätztes Körperfett"],
       },
       {
-        slug: "archiv", name: "Archiv", short: "Alle alten Health-Daten", icon: "archive", color: "#6e6e73", stage: 2, source: "Komplettexport aus Apple Health",
+        slug: "archiv", href: "/trends/archiv", name: "Archiv", short: "Alle alten Health-Daten", icon: "archive", color: "#6e6e73", stage: 2, source: "Komplettexport aus Apple Health",
         points: ["Tages- und Stundenwerte aus allen Jahren", "In denselben Diagrammen wie die neuen Werte"],
       },
       {
@@ -60,7 +62,7 @@ export const areas: Area[] = [
   {
     name: "Eintragen", href: "/eintragen", icon: "plus", modules: [
       {
-        slug: "tagebuch", name: "Tagebuch", short: "Stimmung, Energie, Notizen", icon: "book", color: "#b84f14", stage: 3, source: "Von Hand eingetragen",
+        slug: "tagebuch", name: "Tagebuch", short: "Stimmung, Energie, Notizen", icon: "book", color: "#b84f14", stage: 3, source: "Von Hand eingetragen", href: "/tagebuch",
         points: ["Stimmung, Energie und Stress", "Koffein und Alkohol", "Notiz und eigene Felder"],
       },
       {

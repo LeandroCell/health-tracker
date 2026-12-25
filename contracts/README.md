@@ -4,7 +4,7 @@
 
 Entspricht dem Ordner `shared` aus dem Vorschlag.
 
-- [`openapi.json`](openapi.json): Schnittstelle des Empfangs, `POST /api/ingest`
+- [`openapi.json`](openapi.json): Schnittstellen zum Senden, `POST /api/ingest`, und zum Lesen, `GET /api/read`
 - [`fixtures/`](fixtures): erfundene Beispieldaten für Kurzbefehl und Tests
 
 Tabellen, Messwerte, Einheiten und Regeln stammen aus dem Vorschlag. Die Quelle als Teil der Eindeutigkeit, `manual`, die Schnittstelle, die Grenzwerte und die Schlafphasen sind Ergänzungen.
@@ -48,11 +48,34 @@ Weitere Tabellen, etwa für Trainingssätze oder Blutwerte, kommen mit ihrer Stu
 - **Schlüssel** im Kopf der Anfrage: `Authorization: Bearer <Schlüssel>`. Die Person ergibt sich nur daraus. Ein Feld für die Person gibt es nicht, unbekannte Felder werden abgelehnt.
 - **Nur Apple.** Garmin-Daten holt der Server selbst, sie laufen nicht über diese Adresse.
 - **Stufe 0** sendet nur `dailyMetrics`. `sleepSegments` kommt ab 1.5 dazu.
-- **Schlafdauer:** Enthält eine Übertragung Schlafphasen für einen Tag, berechnet der Server `sleep_minutes` daraus. Der mitgeschickte Tageswert gilt nur ohne Phasen.
-- **Doppelt senden** ist ausdrücklich erlaubt. Derselbe Datensatz wird überschrieben. Weglassen löscht nichts.
+- **Eine Nacht** geht am Ort von 18 bis 18 Uhr und zählt zum Tag des Aufwachens. Es zählt der Beginn jeder Phase, genau 18:00:00 gehört schon zur nächsten Nacht. Maßgeblich ist die Zeitzone der Übertragung. Wird eine Nacht nach einer Reise aus einer anderen Zeitzone erneut gesendet, kann sich ihre Dauer deshalb verschieben.
+- **Schlafdauer:** Enthält eine Übertragung Schlafphasen für eine Nacht, berechnet der Server `sleep_minutes` daraus, auf ganze Minuten gerundet. Überschneiden sich Phasen, zählt die Zeit einmal. Der mitgeschickte Tageswert gilt nur, wenn dieselbe Übertragung keine Phasen für diese Nacht speichert. Eine spätere Übertragung ohne Phasen überschreibt die Dauer, die Phasen bleiben.
+- **Schlafphasen ersetzen die ganze Nacht:** Kommen für eine Nacht Phasen an, verschwinden alle bisherigen Apple-Phasen dieser Nacht. Dafür reicht schon eine einzige Phase, eine Nacht gehört deshalb immer vollständig in eine Übertragung. Andere Nächte und andere Quellen bleiben unberührt. Phasen einer Nacht mit weniger als einer halben Minute oder mehr als 24 Stunden Schlaf, also auch nur mit Wachzeit, werden nicht gespeichert und ändern nichts.
+- **Doppelt senden** ist ausdrücklich erlaubt. Derselbe Datensatz wird überschrieben. Weglassen löscht nichts, außer bei Phasen einer gesendeten Nacht.
 - **Unmöglicher Wert:** Nur dieser Eintrag wird abgelehnt und in `rejected` genannt, die übrigen werden gespeichert (Antwort 200).
 - **Falsche Form:** Die ganze Übertragung wird abgelehnt (422), nichts wird gespeichert.
+- **Was fehlt:** `GET /api/ingest/next?timeZone=…` nennt mit demselben Schlüssel den nächsten Tag, der noch fehlt, höchstens sieben Tage zurück. `0` ist der Schlaf der letzten Nacht, `null` heißt, dass nichts fehlt. Die Antwort enthält keine Messwerte. Ab 1.7.
 - **Fehler** haben immer die Form `{ "error": { "code", "message" } }` und enthalten nie gesendete Werte.
+
+## Lesezugang
+
+Ab 1.12. Ein eigenes Programm, etwa ein Dashboard, holt damit die Werte der Person ab. Ändern kann es nichts.
+
+`GET /api/read?from=2026-01-14&to=2026-01-15` mit `Authorization: Bearer <Leseschlüssel>`
+
+- **Eigener Schlüssel:** Er beginnt mit `hr_`, entsteht auf der Seite „Konto“ und lässt sich dort sperren. Der Schlüssel für den Kurzbefehl (`ht_`) kann nicht lesen, der Leseschlüssel nicht senden.
+- **Person:** Sie ergibt sich nur aus dem Schlüssel. Andere Angaben als `from` und `to` werden abgelehnt.
+- **Zeitraum:** Beide Tage sind Pflicht und zählen mit, höchstens 400 Tage. Die Antwort enthält immer den ganzen Zeitraum. Das Programm ersetzt damit seine Kopie, so kommen auch Änderungen und gelöschte Werte an.
+- **`dailyMetrics`:** Höchstens ein Wert pro Tag und Messwert, nach der Regel „von Hand vor der Uhr“. `source` nennt die Quelle.
+- **`sleepSegments`:** Alle Phasen der Nächte, deren Tag des Aufwachens im Zeitraum liegt. Maßgeblich ist die gespeicherte Zeitzone der Phase. Gibt es eine Nacht aus zwei Quellen, stehen beide da.
+- **`weightEntries`:** Gewicht in Kilogramm. `measurements` enthält nur Umfänge in Zentimetern, die sicher selbst gemessen sind. Aus Fotos geschätzte und solche ohne vermerkte Herkunft fehlen.
+- **`weightGoal`:** Das Zielgewicht, `null` ohne Angabe. Steht es im Tracker auf „automatisch“, folgt es aus der Größe.
+- **Nie enthalten:** Fotos, Notizen, Einschätzungen, Messlinien, Größe, Alter, E-Mail, Schlüssel, Tagebuch und alles vom anderen Konto.
+- **Fehlende Werte** fehlen in der Liste und sind nie 0. Ohne Werte sind die Listen leer.
+- **Neue Bereiche** kommen als neue Felder dazu. Das Programm übergeht Felder, die es nicht kennt. `schemaVersion` steigt nur, wenn sich ein vorhandenes Feld ändert.
+- **Bremse:** Höchstens 60 Abrufe je Schlüssel in zehn Minuten, danach 429. Die zehn Minuten beginnen mit dem ersten Abruf.
+- **Fehler:** 401 Schlüssel fehlt, falsch oder gesperrt, immer mit derselben Antwort. 422 falscher Zeitraum oder unbekannte Angabe.
+- **Von Server zu Server:** Webseiten anderer Adressen können die Antwort im Browser nicht lesen. Sie wird nirgends zwischengespeichert.
 
 ## Beispieldaten
 
@@ -65,4 +88,5 @@ Alle Zahlen sind erfunden.
 | `ingest-request-impossible.json` | `IngestRequest`, richtige Form, unmöglicher Ruhepuls |
 | `ingest-response.json` | `IngestResponse`, Antwort auf `ingest-request.json` |
 | `ingest-response-partial.json` | `IngestResponse`, Antwort auf `ingest-request-impossible.json` |
+| `read-response.json` | `ReadResponse`, Antwort von `GET /api/read` |
 | `error-unauthorized.json` | `Error` bei 401 |

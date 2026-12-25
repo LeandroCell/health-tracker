@@ -12,6 +12,8 @@ type World = {
   samples: Sample[];
   key?: string;
   respond?: (sent: Sent) => unknown;
+  /** Antwort des Empfangs auf die Frage, was fehlt. */
+  next?: unknown;
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -23,6 +25,7 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
   const results = new Map<string, unknown>();
   const variables = new Map<string, unknown>();
   const sent: Sent[] = [];
+  const asked: Sent[] = [];
   const notes: string[] = [];
   let shown = "";
 
@@ -47,7 +50,8 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
     const name = (type!.Values.Enumeration as { Value: string }).Value;
     const from = date!.Operator === 1003 ? (attached(date!.Values.Date) as Date) : new Date(+world.now - Number(date!.Values.Number) * 864e5);
     const to = date!.Operator === 1003 ? (attached(date!.Values.AnotherDate) as Date) : world.now;
-    const found = world.samples.filter((s) => s.type === name && s.start >= from && s.start <= to);
+    const found = world.samples.filter((s) => s.type === name && s.start >= from && s.start <= to)
+      .sort((a, b) => +a.start - +b.start);
     if (!found.length && !p.WFHKSampleFilteringFillMissing) throw new Error(`Keine Daten: ${name}`);
     if (p.WFHKSampleFilteringGroupBy !== "Day") return found;
     const days = new Map<string, number[]>([[dayOf(from), []]]);
@@ -62,7 +66,8 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
         const date = asDate(p.WFDate);
         if (p.WFAdjustOperation === "Get Start of Day") return midnight(date);
         const { Unit, Magnitude } = (p.WFDuration as { Value: { Unit: string; Magnitude: string } }).Value;
-        return Unit === "days" ? midnight(date, -Number(Magnitude)) : new Date(+date - Number(Magnitude) * 36e5);
+        const amount = Number(Magnitude) * (p.WFAdjustOperation === "Add" ? 1 : -1);
+        return Unit === "days" ? midnight(date, amount) : new Date(+date + amount * 36e5);
       }
       case "format.date": return p.WFDateFormat === "VV" ? "Europe/Berlin" : dayOf(asDate(p.WFDate));
       case "gettimebetweendates": return (+asDate(p.WFInput) - +asDate(p.WFTimeUntilFromDate)) / 1000;
@@ -74,14 +79,21 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
       case "getitemfromlist": return list(attached(p.WFInput))[0];
       case "gettext": return render(p.WFTextActionText);
       case "text.match":
-        return render(p.text).match(new RegExp(p.WFMatchTextPattern as string, p.WFMatchTextCaseSensitive ? "g" : "gi")) ?? undefined;
+        return render(p.text).match(new RegExp(render(p.WFMatchTextPattern), p.WFMatchTextCaseSensitive ? "g" : "gi")) ?? undefined;
       case "text.replace": return render(p.WFInput).replaceAll(p.WFReplaceTextFind as string, p.WFReplaceTextReplace as string);
       case "text.combine": return list(attached(p.text)).map(asText).join((p.WFTextCustomSeparator as string) ?? "\n");
       case "statistics": {
         const numbers = list(attached(p.Input)).map(Number);
         return p.WFStatisticsOperation === "Maximum" ? Math.max(...numbers) : numbers.reduce((a, b) => a + b, 0);
       }
-      case "math": return Number(attached(p.WFInput)) / Number(p.WFMathOperand);
+      case "number": return Number(p.WFNumberActionNumber);
+      case "math": {
+        const left = Number(attached(p.WFInput));
+        const right = Number(typeof p.WFMathOperand === "string" ? p.WFMathOperand : attached(p.WFMathOperand));
+        if (p.WFMathOperation === "÷") return left / right;
+        if (p.WFMathOperation === "-") return left - right;
+        throw new Error(`Rechenart fehlt im Nachbau: ${p.WFMathOperation}`);
+      }
       case "round": return Math.round(Number(attached(p.WFInput)));
       case "setvariable": return void variables.set(p.WFVariableName as string, attached(p.WFInput));
       case "appendvariable":
@@ -91,8 +103,12 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
         const request = {
           url: render(p.WFURL),
           headers: Object.fromEntries(items.map((i) => [render(i.WFKey), render(i.WFValue)])),
-          body: asText(attached(p.WFRequestVariable)),
+          body: p.WFHTTPMethod === "GET" ? "" : asText(attached(p.WFRequestVariable)),
         };
+        if (p.WFHTTPMethod === "GET") {
+          asked.push(request);
+          return world.next ?? { daysAgo: 1 };
+        }
         sent.push(request);
         return world.respond?.(request) ?? { syncRunId: "1", rejected: [] };
       }
@@ -135,5 +151,5 @@ export function run(workflow: { WFWorkflowActions: unknown[] }, world: World) {
   } catch (error) {
     stopped = (error as Error).message;
   }
-  return { sent, notes, shown, stopped };
+  return { sent, asked, notes, shown, stopped };
 }

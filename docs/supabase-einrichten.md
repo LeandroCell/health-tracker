@@ -21,7 +21,7 @@ Nicht die allgemeine Region „Europe“ nehmen: Dazu gehören auch London und Z
 In **beiden** Projekten: SQL Editor öffnen, den ganzen Inhalt von `supabase/migrations/20261222000000_empfang_stufe_0.sql` einfügen, „Run“.
 
 Der SQL Editor vermerkt das nicht in der Liste der Migrationen. Falls wir später auf `supabase db push` umsteigen, tragen wir vorher jede so ausgeführte Datei nach:
-`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000 20261227000000 20261228000000`
+`supabase migration repair --status applied 20261222000000 20261223000000 20261224000000 20261225000000 20261226000000 20261227000000 20261228000000 20261229000000 20261230000000 20261231000000`
 
 ## 3. Server verbinden
 
@@ -99,7 +99,7 @@ select cmd, roles from pg_policies where tablename = 'ingest_keys' order by cmd;
 
 Danach erstellt und sperrt jeder seine Schlüssel auf der Seite „Konto“. `supabase/neuer-schluessel.mjs` braucht nur noch, wer ohne Konto testet.
 
-Schlüssel aus Stufe 0 gehören noch zu keinem Konto. Bis Schritt 1 unter „Nach Stufe 0“ erledigt ist, fehlen sie und ihre Übertragungen auf der Seite „Konto“, obwohl der Kurzbefehl sendet.
+Der Schlüssel aus Stufe 0 gehört seit dem 25.12.2026 zu Justins Konto, siehe „Nach Stufe 0“.
 
 ## 9. Herunterladen und Löschen (2.6)
 
@@ -111,7 +111,7 @@ Kontrolle, erwartet werden vier Zeilen mit `{authenticated}`:
 select tablename, roles from pg_policies where schemaname = 'public' and cmd = 'DELETE' order by tablename;
 ```
 
-**Werte aus Stufe 0** gehören noch zu keinem Konto und fehlen deshalb in der Datei. Auch das Löschen erreicht sie nicht. Für Justin gilt „Daten herunterladen“ und „löschen“ also erst richtig, wenn die Schritte unter „Nach Stufe 0“ erledigt sind.
+**Werte aus Stufe 0** gehören seit dem 25.12.2026 zu Justins Konto. Herunterladen und Löschen erfassen sie damit auch.
 
 **Jede neue Tabelle mit persönlichen Daten** gehört in `export_my_data()` und `delete_my_data()`. Fehlt sie dort, scheitert `tests/unit/zugriffsrechte.test.ts`.
 
@@ -140,18 +140,42 @@ where table_name = 'entries' and grantee = 'authenticated' and column_name like 
 
 Die Sicherung nimmt die Spalten von selbst mit und muss nicht neu eingerichtet werden.
 
+## 12. Schlafphasen (1.5, Teil 2)
+
+**In beiden Projekten am 25.12.2026 ausgeführt, nicht noch einmal ausführen.** Bei neuen Projekten, bevor die App Phasen annimmt. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261230000000_schlafphasen.sql` im SQL Editor ausführen. Supabase warnt vor einer „destructive operation“: Gemeint ist die alte Fassung von `save_ingest`, die sofort durch die neue ersetzt wird. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `5`, `true`, `false`, `false`:
+
+```sql
+select pronargs, has_function_privilege('service_role', oid, 'execute') as server,
+  has_function_privilege('authenticated', oid, 'execute') as konto, has_function_privilege('anon', oid, 'execute') as offen
+from pg_proc where proname = 'save_ingest';
+```
+
+## 13. Lesezugang (1.12)
+
+**Vor dem Zusammenführen der App**, sonst zeigt die Seite „Konto“ nur eine Störung. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20261231000000_lesezugang.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `false`, `false`, `true`, `4`:
+
+```sql
+select has_function_privilege('service_role', oid, 'execute') as server,
+  has_function_privilege('authenticated', oid, 'execute') as konto, has_function_privilege('anon', oid, 'execute') as offen,
+  (select relrowsecurity from pg_class where oid = 'public.read_keys'::regclass) as regeln,
+  (select count(*) from pg_policies where tablename = 'read_keys') as anzahl
+from pg_proc where proname = 'read_values';
+```
+
+Die Sicherung lässt Leseschlüssel absichtlich aus und muss nicht neu eingerichtet werden.
+
 ## Nach Stufe 0
 
-Erst wenn Stufe 0 bestanden ist **und** beide Konten bestehen (1.3). Die Reihenfolge ist wichtig: Wer zuerst löscht, bekommt danach noch Werte unter der alten Person, die in keinem Konto erscheinen.
+**Erledigt am 25.12.2026 in `health-echt`.** Justins Schlüssel, die Werte und die Übertragungen aus Stufe 0 gehören jetzt zu Justins Konto. Sie wurden übernommen und nicht gelöscht.
 
-1. Schlüssel aus Stufe 0 gehören zu einer frei erzeugten Person. Jeder bekommt die Kennung des richtigen Kontos (Authentication > Users), der Kurzbefehl bleibt gleich:
+**In `health-echt` nie `truncate` ausführen.** Dort liegen ab jetzt echte Werte. Der Löschbefehl, der hier stand, ist deshalb entfernt.
 
-   `update public.ingest_keys set person_id = '<Kennung des Kontos>' where key_hash = '…';`
+Kontrolle, jede Zeile muss die richtige E-Mail zeigen:
 
-2. Kontrollieren. Jede Zeile muss die richtige E-Mail zeigen. Ist sie leer oder die des anderen, zuerst korrigieren:
+`select left(k.key_hash, 8) as schluessel, k.revoked_at, u.email from public.ingest_keys k left join auth.users u on u.id = k.person_id;`
 
-   `select left(k.key_hash, 8) as schluessel, k.revoked_at, u.email from public.ingest_keys k left join auth.users u on u.id = k.person_id;`
-
-3. Testdaten löschen. **Nur dieses eine Mal**, der Befehl löscht alle Werte ohne Rückfrage. Danach in `health-echt` nie wieder ausführen:
-
-   `truncate public.daily_metrics, public.sync_runs, public.sleep_segments;`
+Neue Schlüssel entstehen auf der Seite „Konto“ und gehören dort von Anfang an zum richtigen Konto.

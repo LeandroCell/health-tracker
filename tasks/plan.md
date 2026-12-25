@@ -51,6 +51,7 @@ Web-App (iPhone, PC) ─────────────────┴─�
 - **Ein Eingang für Messwerte von außen.** Der Empfang prüft Schlüssel, Form und Wertebereich. Dahinter gelten Daten als geprüft. Format: [`contracts/`](../contracts/README.md).
 - **Rechte in der Datenbank.** Row Level Security (Zugriffsregeln je Tabellenzeile) trennt die Konten. Ein Fehler in der Oberfläche zeigt dann trotzdem keine fremden Daten.
 - **Empfang und Garmin-Abruf laufen ohne angemeldete Person.** Sie umgehen diese Regeln je nach Umsetzung und müssen die Person selbst fest setzen. Dafür sind eigene Tests nötig.
+- **Ein Ausgang für eigene Programme.** `GET /api/read` gibt mit einem eigenen Leseschlüssel nur Werte dieser Person heraus und ändert keine. Schlüssel prüfen, zählen und lesen passiert in einer Funktion der Datenbank.
 - **Eindeutigkeit statt Zählung.** Ein zweites Senden überschreibt denselben Datensatz.
 - **Garmin-Zugang.** Der Schlüssel gilt höchstens ein Jahr und wird gegen ein Zugriffstoken mit 24 Stunden Laufzeit getauscht. Das Token holt der Server bei jedem täglichen Lauf neu.
 
@@ -78,6 +79,8 @@ Schützenswert sind die Gesundheitsdaten beider, Fotos, Schlüssel und Sicherung
 | Empfang | Daten landen beim Falschen | Person kommt nur aus dem Schlüssel | 0.5, 1.5 |
 | Empfang | Überlastung | Höchstgröße und Begrenzung pro Schlüssel | 1.5 |
 | Kurzbefehl | Schlüssel steckt im geteilten Kurzbefehl | Vor dem Teilen entfernen, bei Verdacht sperren | 1.7 |
+| Lesezugang | Leseschlüssel wird gestohlen | Nur lesen, ohne Fotos und Notizen, nur als Hash gespeichert, sofort sperrbar. „Zuletzt gelesen“ zeigt fremde Abrufe nur, wenn das eigene Programm gerade nicht liest | 1.12 |
+| Lesezugang | Ein Fehler gibt Werte des anderen oder Privates heraus | Person kommt nur aus dem Schlüssel. Die Funktion nennt jedes Feld einzeln, Neues ist zunächst nicht dabei | 1.12 |
 | Datenbank | Einer sieht Daten des anderen | Zugriffsregeln je Zeile, Tests mit falschem Konto | 1.2, 6.2 |
 | Anmeldung | Fremder registriert sich oder rät das Passwort | Registrierung gesperrt, lange Passwörter empfohlen, begrenzte Versuche | 1.3 |
 | Server | Verwaltungsschlüssel gelangt in den Browser | Nur auf dem Server, automatisch prüfen | 1.2 |

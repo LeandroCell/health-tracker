@@ -1,25 +1,31 @@
-// Zeichnet die Grafiken für das README, hell und dunkel.
+// Zeichnet Roadmap, Module und Datenweg für das README, hell und dunkel.
 // Der Fortschritt kommt aus tasks/todo.md. Aufruf: node docs/bilder/erzeugen.mjs
+// titel-*.webp und funktionen-*.webp sind Aufnahmen der App mit erfundenen Werten, die entstehen hier nicht.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const todo = readFileSync(new URL("../../tasks/todo.md", import.meta.url), "utf8");
-const stages = [...todo.matchAll(/^## Stufe (\d): (.+?)\r?$/gm)].map(([, nr, name]) => {
-  const tasks = [...todo.matchAll(new RegExp(`^- \\[(.)\\] \\*\\*${nr}\\.\\d+ ·`, "gm"))];
-  const passed = todo.includes(`- [x] **Stufe ${nr} bestanden**`);
-  return { nr: Number(nr), name, total: tasks.length, done: tasks.filter((t) => t[1] === "x").length, passed };
-});
-const total = stages.reduce((n, s) => n + s.total, 0);
-const done = stages.reduce((n, s) => n + s.done, 0);
-if (stages.length !== 10 || total !== 59) throw new Error(`todo.md anders als erwartet: ${stages.length} Stufen, ${total} Aufgaben`);
-const current = stages.find((s) => !s.passed)?.nr;
+// Gebaut ist eine Aufgabe, wenn sie abgehakt ist oder darunter eine Zeile „Stand“ steht. So erklärt es auch todo.md.
+const tasks = [...todo.matchAll(/^- \[(.)\] \*\*((\d)\.\d+) ·.*((?:\r?\n {2}- .*)*)/gm)].map(([, mark, id, stage, notes]) => ({ id, stage: Number(stage), built: mark === "x" || /^ {2}- Stand\b/m.test(notes) }));
+const stages = [...todo.matchAll(/^## Stufe (\d): (.+?)\r?$/gm)].map(([, nr, name]) => ({ nr: Number(nr), name, tasks: tasks.filter((task) => task.stage === Number(nr)) }));
+const count = (list) => list.filter((task) => task.built).length;
+const done = count(tasks);
+const total = tasks.length;
+if (stages.length !== 10 || total !== 60) throw new Error(`todo.md anders als erwartet: ${stages.length} Stufen, ${total} Aufgaben`);
+const isBuilt = (stage) => count(stage.tasks) === stage.tasks.length;
+const current = stages.find((stage) => !isBuilt(stage))?.nr;
+const isTaskBuilt = (id) => {
+  const task = tasks.find((entry) => entry.id === id);
+  if (!task) throw new Error(`Aufgabe ${id} fehlt in todo.md`);
+  return task.built;
+};
 
 const W = 720;
 const TEAL = "#30b0c7";
 const INDIGO = "#5856d6";
 const TEAL_DEEP = "#1b7d92"; // dunkler, damit weiße Schrift lesbar bleibt
 const themes = {
-  hell: { card: "#f2f2f7", tile: "#ffffff", label: "#000000", second: "#5c5c61", line: "#d1d1d6", track: "#e5e5ea", bar: INDIGO },
-  dunkel: { card: "#000000", tile: "#1c1c1e", label: "#ffffff", second: "#a1a1a8", line: "#3a3a3c", track: "#3a3a3c", bar: "#8e8cff" },
+  hell: { card: "#f2f2f7", tile: "#ffffff", label: "#000000", second: "#5c5c61", line: "#d1d1d6", track: "#dcdce2", bar: INDIGO, from: TEAL, good: "#1a6b3a", goodSoft: "#dff3e6" },
+  dunkel: { card: "#000000", tile: "#1c1c1e", label: "#ffffff", second: "#a1a1a8", line: "#3a3a3c", track: "#3a3a3c", bar: "#8e8cff", from: "#40c8e0", good: "#6fe39a", goodSoft: "#12351f" },
 };
 
 const text = (x, y, size, fill, value, { weight = 400, anchor = "start", spacing = 0 } = {}) =>
@@ -28,57 +34,44 @@ const tile = (x, y, w, h, t, r = 24) => `<rect x="${x}" y="${y}" width="${w}" he
 const svg = (h, title, t, body, style = "") =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${h}" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>${title}</title>${style}<rect width="${W}" height="${h}" rx="40" fill="${t.card}"/>${body}</svg>\n`;
 
-function titel(t) {
-  const values = [["Schlaf", "7 h 40"], ["Ruhepuls", "54"], ["HRV", "62 ms"]];
-  const style = `<style>
-@media (prefers-reduced-motion: no-preference) {
-  .l { animation: l 1.1s cubic-bezier(.22,1,.36,1) }
-  .r { animation: r 1.1s cubic-bezier(.22,1,.36,1) }
-  .m { animation: m 1.4s ease-out }
-}
-@keyframes l { from { transform: translateX(-70px) } }
-@keyframes r { from { transform: translateX(70px) } }
-@keyframes m { 0%, 65% { opacity: 0 } }
-</style>`;
-  return svg(740, "Health Tracker. Zwei Uhren, eine App.", t, `
-<g transform="translate(272 72) scale(2)">
-<circle class="l" cx="28" cy="28" r="28" fill="${TEAL}"/><circle class="r" cx="60" cy="28" r="28" fill="${INDIGO}"/>
-<path class="m" d="M44 5.02a28 28 0 0 1 0 45.96a28 28 0 0 1 0-45.96z" fill="#ffffff"/></g>
-${text(360, 280, 72, t.label, "Health Tracker", { weight: 700, anchor: "middle", spacing: -2 })}
-${text(360, 332, 30, t.second, "Zwei Uhren, eine App.", { anchor: "middle" })}
-${tile(40, 392, 640, 140, t, 28)}
-${text(72, 440, 24, t.second, "Erholung")}
-${text(72, 498, 46, t.label, "Gut", { weight: 700, spacing: -1 })}
-${text(648, 456, 24, t.second, "Alle drei Werte liegen", { anchor: "end" })}
-${text(648, 488, 24, t.second, "besser als dein Schnitt.", { anchor: "end" })}
-${values.map(([name, value], i) => `${tile(40 + i * 218, 548, 204, 120, t, 28)}${text(64 + i * 218, 594, 24, t.second, name)}${text(64 + i * 218, 640, 36, t.label, value, { weight: 700, spacing: -0.5 })}`).join("\n")}
-${text(360, 710, 22, t.second, "Entwurf mit erfundenen Werten", { anchor: "middle" })}`, style);
-}
+const gradient = (t) => `<defs><linearGradient id="g" x1="0" x2="1"><stop stop-color="${t.from}"/><stop offset="1" stop-color="${t.bar}"/></linearGradient></defs>`;
+const check = (x, y, color, scale = 1) => `<path transform="translate(${x} ${y}) scale(${scale})" d="M-8 0.500L-2.500 6L8 -5.500" fill="none" stroke="${color}" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>`;
+const contents = ["Weg von der Uhr in die App", "Konto, Heute, Sicherung", "Trends und alte Health-Daten", "Alles, was die Uhr nicht misst", "Pläne, Sätze, Bestwerte", "Barcode, Makros, Rezepte", "Teilen und Challenges", "Fragen zu eigenen Daten", "Experimente, PDF für den Arzt", "Jahresrückblick und Widgets"];
 
 function roadmap(t) {
-  const rowH = 76;
-  const top = 232;
-  const rows = stages.map((s, i) => {
+  const rowH = 96;
+  const top = 262;
+  const middle = (i) => top + i * rowH + rowH / 2;
+  const rows = stages.map((stage, i) => {
     const y = top + i * rowH;
-    const now = s.nr === current;
-    const width = (s.done / s.total) * 120;
-    const note = now ? "Hier sind wir" : s.nr === 4 || s.nr === 5 ? `Gleichzeitig mit Stufe ${9 - s.nr}` : "";
-    return `${i ? `<line x1="112" x2="680" y1="${y}" y2="${y}" stroke="${t.line}"/>` : ""}
-<circle cx="80" cy="${y + 38}" r="21" fill="${now || s.passed ? INDIGO : t.track}"/>
-${text(80, y + 46, 22, now || s.passed ? "#ffffff" : t.label, s.nr, { weight: 600, anchor: "middle" })}
-${text(120, y + (note ? 34 : 46), 25, t.label, s.name, { weight: now ? 700 : 500 })}
-${note ? text(120, y + 61, 20, t.second, note) : ""}
-<rect x="480" y="${y + 34}" width="120" height="8" rx="4" fill="${t.track}"/>
-${width ? `<rect x="480" y="${y + 34}" width="${width.toFixed(1)}" height="8" rx="4" fill="${t.bar}"/>` : ""}
-${text(656, y + 46, 22, t.second, `${s.done}/${s.total}`, { anchor: "end" })}`;
+    const now = stage.nr === current;
+    const full = isBuilt(stage);
+    const ink = now ? "#ffffff" : t.label;
+    const gap = 5;
+    const width = (196 - gap * (stage.tasks.length - 1)) / stage.tasks.length;
+    // Gebaute zuerst, damit die Leiste wie ein Fortschritt aussieht.
+    const bars = stage.tasks.map((_, k) => `<rect x="${(456 + k * (width + gap)).toFixed(1)}" y="${y + 58}" width="${width.toFixed(1)}" height="10" rx="5" fill="${k < count(stage.tasks) ? (now ? "#ffffff" : t.bar) : now ? "#ffffff55" : t.track}"/>`).join("");
+    return `${now ? `<rect x="28" y="${y + 2}" width="664" height="${rowH - 4}" rx="26" fill="${INDIGO}"/>` : ""}
+<circle cx="80" cy="${middle(i)}" r="23" fill="${now ? "#ffffff" : full ? INDIGO : t.track}"/>
+${full ? check(80, middle(i), "#ffffff", 1.15) : text(80, middle(i) + 8, 23, now ? INDIGO : t.label, stage.nr, { weight: 700, anchor: "middle" })}
+${text(124, y + 43, 27, ink, stage.name, { weight: 700, spacing: -0.3 })}
+${text(124, y + 73, 21, now ? "#ffffff" : t.second, contents[stage.nr])}
+${text(652, y + 43, 22, now ? "#ffffff" : t.second, `${count(stage.tasks)}/${stage.tasks.length}`, { anchor: "end", weight: 600 })}
+${bars}`;
   }).join("\n");
-  return svg(top + stages.length * rowH + 40, `Roadmap: ${done} von ${total} Aufgaben erledigt`, t, `
-${text(48, 116, 72, t.label, `${done} von ${total}`, { weight: 700, spacing: -2 })}
-${text(48, 160, 26, t.second, "Aufgaben erledigt")}
-<rect x="48" y="184" width="624" height="12" rx="6" fill="${t.track}"/>
-<rect x="48" y="184" width="${Math.max(12, (done / total) * 624).toFixed(1)}" height="12" rx="6" fill="${t.bar}"/>
-${tile(40, top, 640, stages.length * rowH, t, 28)}
-${rows}`);
+  const style = `<style>
+@media (prefers-reduced-motion: no-preference) { .p { animation: p 1.2s cubic-bezier(.22,1,.36,1); transform-origin: 48px 0 } }
+@keyframes p { from { transform: scaleX(0) } }
+</style>`;
+  return svg(top + stages.length * rowH + 40, `Roadmap: ${done} von ${total} Aufgaben gebaut`, t, `${gradient(t)}
+${text(46, 128, 96, t.label, done, { weight: 700, spacing: -4 })}
+${text(172, 92, 28, t.label, `von ${total} Aufgaben gebaut`, { weight: 700, spacing: -0.3 })}
+${text(172, 126, 23, t.second, current === undefined ? "Alle Stufen sind gebaut" : `Gerade dran: Stufe ${current}, ${stages[current].name}`)}
+<rect x="48" y="172" width="624" height="18" rx="9" fill="${t.track}"/>
+<rect class="p" x="48" y="172" width="${((done / total) * 624).toFixed(1)}" height="18" rx="9" fill="url(#g)"/>
+${tile(28, top - 12, 664, stages.length * rowH + 24, t, 34)}
+<line x1="80" x2="80" y1="${middle(0)}" y2="${middle(9)}" stroke="${t.track}" stroke-width="4"/>
+${rows}`, style);
 }
 
 function daten(t) {
@@ -86,50 +79,58 @@ function daten(t) {
 ${dot ? `<circle cx="${x + 36}" cy="${y + 46}" r="9" fill="${dot}"/>` : ""}
 ${dot ? text(x + 58, y + 55, 28, t.label, name, { weight: 700 }) : text(x + w / 2, y + 55, 28, t.label, name, { weight: 700, anchor: "middle" })}
 ${dot ? text(x + 28, y + 96, 23, t.second, sub) : text(x + w / 2, y + 96, 23, t.second, sub, { anchor: "middle" })}`;
-  const line = (d, color) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"/>`;
+  const line = (d, color) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" opacity="0.35"/><path class="f" d="${d}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="0.100 27.900"/>`;
+  const style = `<style>
+@media (prefers-reduced-motion: no-preference) { .f { animation: f 1.6s linear infinite } }
+@keyframes f { to { stroke-dashoffset: -28 } }
+</style>`;
   return svg(640, "Weg der Daten: Apple Watch und Garmin zur Datenbank in der EU, von dort zur Web-App", t, `
 ${line("M196 176 C196 232 344 208 344 254", TEAL)}
-${line("M524 176 C524 232 376 208 376 254", INDIGO)}
-${line("M360 390 V460", t.line)}
-${box(40, 48, 312, "Apple Watch", "Kurzbefehl sendet", TEAL)}
-${box(368, 48, 312, "Garmin", "Server holt ab", INDIGO)}
+<path d="M524 176 C524 232 376 208 376 254" fill="none" stroke="${t.bar}" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 13" opacity="0.6"/>
+${line("M360 390 V460", t.second)}
+${box(40, 48, 312, "Apple Watch", "iPhone sendet selbst", TEAL)}
+${box(368, 48, 312, "Garmin", "Folgt mit der Uhr", t.bar)}
 ${box(120, 260, 480, "Datenbank in der EU", "Jeder sieht nur die eigenen Daten")}
-${box(120, 466, 480, "Web-App", "iPhone und PC, hell und dunkel")}`);
+${box(120, 466, 480, "Web-App", "iPhone und PC, hell und dunkel")}`, style);
 }
 
+// Die Aufgabe vorn entscheidet: Ist sie gebaut, gilt das Modul als fertig.
 const modules = [
-  ["Heute", "Erholung mit Begründung", "J", "M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M5 19l1.7-1.7M17.3 6.7L19 5"],
-  ["Schlaf", "Phasen und Rhythmus", "J", "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.500 10.500z"],
-  ["Herz und Körper", "Puls, HRV, Blutdruck", "L", "M12 20S3.500 15 3.500 9.200A4.300 4.300 0 0 1 12 7.400A4.300 4.300 0 0 1 20.500 9.200C20.500 15 12 20 12 20z"],
-  ["Archiv", "Alte Health-Daten", "J", "M3 5h18v4H3zM5 9v10h14V9M10 13h4"],
-  ["Tagebuch", "Stimmung und Koffein", "L", "M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"],
-  ["Gewohnheiten", "Serien und Ziele", "J", "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM8 12.500l2.800 2.800L16 9.500"],
-  ["Training", "Pläne und Bestwerte", "J", "M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10"],
-  ["Ernährung", "Barcode und Makros", "L", "M4 6v12M8 6v12M11 6v12M15 6v12M17.500 6v12M20.500 6v12"],
-  ["Zu zweit", "Challenges, Vergleich", "JL", "M9 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM15 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12z"],
-  ["Coach", "Fragen an Claude", "JL", "M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5"],
-  ["Labor", "Eigene Experimente", "J", "M9 3h6M10 3v6L5 19a1.500 1.500 0 0 0 1.300 2h11.400A1.500 1.500 0 0 0 19 19L14 9V3M7.500 15h9"],
-  ["Gesundheitsakte", "PDF für den Arzt", "L", "M6 3h8l4 4v14H6zM12 10v6M9 13h6"],
+  ["1.8", "Heute", "Erholung mit Begründung", "J", "M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M5 19l1.7-1.7M17.3 6.7L19 5"],
+  ["2.3", "Schlaf", "Phasen und Rhythmus", "J", "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.500 10.500z"],
+  ["2.4", "Herz und Körper", "Puls, HRV, Blutdruck", "L", "M12 20S3.500 15 3.500 9.200A4.300 4.300 0 0 1 12 7.400A4.300 4.300 0 0 1 20.500 9.200C20.500 15 12 20 12 20z"],
+  ["2.1", "Archiv", "Alte Health-Daten", "J", "M3 5h18v4H3zM5 9v10h14V9M10 13h4"],
+  ["3.1", "Tagebuch", "Stimmung und Koffein", "L", "M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"],
+  ["3.2", "Gewohnheiten", "Serien und Ziele", "J", "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM8 12.500l2.800 2.800L16 9.500"],
+  ["4.3", "Training", "Pläne und Bestwerte", "J", "M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10"],
+  ["5.2", "Ernährung", "Barcode und Makros", "L", "M4 6v12M8 6v12M11 6v12M15 6v12M17.500 6v12M20.500 6v12"],
+  ["6.3", "Zu zweit", "Challenges, Vergleich", "JL", "M9 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM15 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12z"],
+  ["7.3", "Coach", "Fragen an Claude", "JL", "M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5"],
+  ["8.2", "Labor", "Eigene Experimente", "J", "M9 3h6M10 3v6L5 19a1.500 1.500 0 0 0 1.300 2h11.400A1.500 1.500 0 0 0 19 19L14 9V3M7.500 15h9"],
+  ["8.6", "Gesundheitsakte", "PDF für den Arzt", "L", "M6 3h8l4 4v14H6zM12 10v6M9 13h6"],
 ];
 
 function module(t) {
-  const cards = modules.map(([name, sub, who, icon], i) => {
+  const names = { J: "Justin", L: "Leandro", JL: "Beide" };
+  const ready = modules.filter(([task]) => isTaskBuilt(task)).length;
+  const cards = modules.map(([task, name, sub, who, icon], i) => {
     const x = 40 + (i % 2) * 328;
-    const y = 104 + Math.floor(i / 2) * 176;
+    const y = 144 + Math.floor(i / 2) * 176;
+    const built = isTaskBuilt(task);
     const fill = who === "J" ? TEAL_DEEP : who === "L" ? INDIGO : t.second;
-    const names = { J: "Justin", L: "Leandro", JL: "Beide" };
     const glyph = who === "JL" ? t.tile : "#ffffff";
     return `${tile(x, y, 312, 160, t, 28)}
 <rect x="${x + 24}" y="${y + 20}" width="48" height="48" rx="13" fill="${fill}"/>
 <path transform="translate(${x + 34} ${y + 30}) scale(1.167)" d="${icon}" fill="none" stroke="${glyph}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-${text(x + 288, y + 52, 21, t.second, names[who], { anchor: "end" })}
+${text(x + 86, y + 52, 21, t.second, names[who])}
+${built ? `<rect x="${x + 184}" y="${y + 26}" width="108" height="36" rx="18" fill="${t.goodSoft}"/>${check(x + 206, y + 44, t.good, 0.75)}${text(x + 222, y + 51, 20, t.good, "Läuft", { weight: 700 })}` : text(x + 288, y + 52, 21, t.second, `Stufe ${task[0]}`, { anchor: "end" })}
 ${text(x + 24, y + 104, 27, t.label, name, { weight: 700 })}
 ${text(x + 24, y + 136, 22, t.second, sub)}`;
   }).join("\n");
-  return svg(104 + 6 * 176 + 24, "Die zwölf geplanten Module", t, `${text(48, 70, 40, t.label, "Zwölf Module", { weight: 700, spacing: -1 })}${cards}`);
+  return svg(144 + 6 * 176 + 24, `Zwölf Module, ${ready} davon laufen`, t, `${text(48, 74, 44, t.label, "Zwölf Module", { weight: 700, spacing: -1 })}${text(48, 112, 24, t.second, `${ready} laufen, die anderen folgen in ihrer Stufe`)}${cards}`);
 }
 
 for (const [mode, t] of Object.entries(themes))
-  for (const [name, draw] of Object.entries({ titel, roadmap, daten, module }))
+  for (const [name, draw] of Object.entries({ roadmap, daten, module }))
     writeFileSync(new URL(`${name}-${mode}.svg`, import.meta.url), draw(t));
-console.log(`${done} von ${total} Aufgaben erledigt, 8 Grafiken geschrieben.`);
+console.log(`${done} von ${total} Aufgaben gebaut, 6 Grafiken geschrieben.`);

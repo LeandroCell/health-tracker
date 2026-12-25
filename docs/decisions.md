@@ -24,7 +24,7 @@
 | Der Tag eines Eintrags wird berechnet | Gespeichert sind Zeitpunkt und Zeitzone. Eine eigene Spalte für den Tag könnte beidem widersprechen. Einträge nach Mitternacht zählen zum neuen Tag, das berücksichtigt der Morgenbericht (3.4) | entschieden von beiden, 23.12.2026 |
 | 0 im Tagebuch ist erlaubt | „Kein Alkohol“ ist eine Angabe und etwas anderes als „nichts eingetragen“. Nicht Eingetragenes bleibt leer | entschieden von beiden, 23.12.2026 |
 | Koffein je Getränk | Richtwerte der EFSA (EU-Behörde für Lebensmittelsicherheit): [EFSA erklärt Koffein, 2015](https://www.efsa.europa.eu/sites/default/files/corporate_publications/files/efsaexplainscaffeine150527.pdf). Sie sind ungefähr und lassen sich überschreiben | entschieden von Leandro, 23.12.2026 |
-| Atemübung und Meditation im Tagebuch | Zwei Spalten in `entries` mit ganzen Minuten (1 bis 240). Gezählt wird die Zeit zwischen Beginn und Ende, deshalb stimmt sie auch nach gesperrtem Bildschirm. Als Zeitpunkt gilt der Beginn. Unter einer Minute wird nichts gespeichert | Vorschlag Leandro, Justin prüft |
+| Atemübung und Meditation im Tagebuch | Zwei Spalten in `entries` mit ganzen Minuten (1 bis 240). Gezählt wird die Zeit zwischen Beginn und Ende, deshalb stimmt sie auch nach gesperrtem Bildschirm. Als Zeitpunkt gilt der Beginn. Unter einer Minute wird nichts gespeichert | entschieden von beiden, 23.12.2026 |
 | Anmeldung läuft nur auf dem Server | Die Cookies sind so für Skripte im Browser unsichtbar. Der Browser spricht nie direkt mit Supabase | entschieden von Leandro, 22.12.2026 |
 | Bibliotheken für die Anmeldung | `@supabase/supabase-js` und `@supabase/ssr` (beide MIT). Anmeldung selbst zu bauen wäre riskanter | entschieden von Leandro, 22.12.2026 |
 | Sicherung über die Data API | Eigenes Skript mit AES-256-GCM statt `pg_dump`. So braucht der PC weder PostgreSQL noch das Passwort der Datenbank | entschieden von Leandro, 22.12.2026 |
@@ -32,6 +32,12 @@
 | „Eintragen“ statt „+“ | Die fünf Bereiche heißen Heute, Trends, Eintragen, Labor und Wir. Eine Leiste führt zu Bereichen, ein Pluszeichen sähe nach einer Aktion aus. Das Konto liegt oben rechts | entschieden von Justin, 23.12.2026 |
 | Ohne Anmeldung nur die Anmeldeseite | Alle fünf Bereiche verlangen ein Konto, auch solange sie noch leer sind | entschieden von Justin, 23.12.2026 |
 | Offline nur ein Hinweis | Der Service Worker speichert eine einzige Seite ohne persönliche Angaben. Gesundheitswerte bleiben so auf dem Server und liegen nicht unbemerkt auf dem Gerät | entschieden von Justin, 23.12.2026 |
+| Regel der Erholung | Schlaf, Ruhepuls und HRV werden mit den 30 Tagen davor verglichen. Ein Wert fällt auf ab 1,25 Standardabweichungen vom eigenen Schnitt, mindestens aber 15 Minuten, 1 Schlag oder 3 ms. Mehr bessere als schlechtere Werte ergeben „Gut“, umgekehrt „Niedrig“, sonst „Normal“. Nötig sind zwei der drei Werte mit je 14 Vergleichstagen. Eine Faustregel, keine medizinische Bewertung | entschieden von Justin, 25.12.2026 |
+| Heute zeigt den neuesten Tag | Der Kurzbefehl schickt bisher nur den Vortag, deshalb steht „Gestern“ über den Werten. Sind sie älter, steht der Tag da und die Erholung bleibt offen. Die letzte Nacht kommt mit 1.7 | entschieden von Justin, 25.12.2026 |
+| Leuchtende Form für die Erholung | Schlaf, Ruhepuls und HRV verziehen je eine Seite. Gezeichnet mit WebGL, ohne Bibliothek. Alles steht auch als Text da, ohne Grafikkarte bleibt eine einfarbige Scheibe, bei „Bewegung reduzieren“ steht die Form still | entschieden von Justin, 25.12.2026 |
+| Mond für den Schlaf | Der Mond ist voll, wenn eine Nacht so lang war wie der eigene Schnitt der 30 Nächte davor. Vor 14 Nächten zählt die längste. Alles steht auch als Text da, ohne Grafikkarte erscheint ein einfacher Mond. Er steht still, sobald er seine Phase erreicht hat. | Vorschlag von Justin, 25.12.2026 |
+| Schlafkonto | Sieben Nächte gegen den eigenen Schnitt der 30 Nächte davor, kein allgemeiner Richtwert. Eine fehlende Nacht zählt nicht als Minus. | Vorschlag von Justin, 25.12.2026 |
+| Gesendete Nacht ersetzt die alte | Apple berichtigt Schlafphasen nachträglich. Würden wir nur ergänzen, blieben falsche Phasen stehen. Dafür darf der Server Zeilen in `sleep_segments` löschen, sonst nirgends | entschieden von beiden, 25.12.2026 |
 | Garmin-Daten | Genutzt wird, was die Schnittstelle liefert. Der Rest gilt für Garmin als nicht verfügbar | entschieden, 22.12.2026 |
 | Quelle `manual` | Weight Tracker und eigene Trainings kommen von keiner Uhr | entschieden von Leandro, Justin bestätigt in 1.1 |
 | Quelle gehört zur Eindeutigkeit von `daily_metrics` | **Erweitert den Vorschlag.** Sonst überschreibt ein Wert den anderen, je nachdem, welcher später ankommt. Angezeigt wird von Hand vor Uhr. Wird der Handwert gelöscht, gilt wieder der Uhrwert | entschieden von Leandro, Justin bestätigt in 1.1 |
@@ -42,8 +48,12 @@
 | Eigene Sicherung | Wöchentlich, verschlüsselt, auf Leandros PC. Der Gratis-Tarif von Supabase enthält keine automatischen Sicherungen | Vorschlag |
 | Kein Datum in der Roadmap | Tempo noch unbekannt, Schätzung nach Stufe 1 | Vorschlag |
 | Ordner `contracts/` statt `shared/` | Gleicher Zweck wie `shared` im Vorschlag, Aufbau wie in unserem Projekt `chess-coach` | Entwurf |
+| Bremse im Empfang | Höchstens 60 gespeicherte Übertragungen pro Person in 10 Minuten, danach Antwort 429. Ein Lauf des Kurzbefehls braucht zwei. Gezählt wird in `sync_runs`, dafür ändert sich keine Tabelle | entschieden von Justin, 25.12.2026 |
+| Lesezugang mit eigenem Schlüssel | Ein gestohlener Leseschlüssel soll nichts schreiben und der Schlüssel im Kurzbefehl nichts lesen können. Deshalb eine eigene Tabelle `read_keys` und ein anderer Anfang (`hr_`). Die Bremse zählt je Schlüssel in festen Abschnitten von zehn Minuten, ein Protokoll jedes Abrufs wäre mehr als nötig | entschieden von beiden, 25.12.2026 |
+| Umfänge nur, wenn sicher selbst gemessen | Aus Fotos geschätzte und solche ohne vermerkte Herkunft liefert der Lesezugang nicht. So hält kein anderes Programm eine Schätzung für eine Messung | entschieden von Leandro, 25.12.2026 |
 | Empfang nimmt Teilmengen an | Ein unmöglicher Wert blockiert nicht die übrigen. Er wird abgelehnt und in der Antwort genannt | Entwurf |
 | Person kommt aus dem Schlüssel | Das Datenpaket nennt keine Person, so kann niemand unter fremdem Namen senden | Entwurf |
+| Import über eine eigene Adresse | Alte Health-Daten kommen über `/api/import`, nicht über den Empfang: Die Person kommt dort aus der Anmeldung, ein Schlüssel ist nicht nötig. Der Server schreibt mit `SUPABASE_SECRET_KEY`, weil angemeldete Personen Messwerte nur lesen dürfen. Ein Paket hat bis zu 2.000 Werte, damit die Bremse der Firewall reicht | Vorschlag, Leandro prüft |
 
 ## Weg einer Änderung (0.7)
 

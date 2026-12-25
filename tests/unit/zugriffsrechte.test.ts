@@ -31,6 +31,11 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, key_hash: person_id.slice(-1).repeat(64) }),
     change: "created_at = now()", // Das Sperren prüft ein eigener Test.
   },
+  read_keys: {
+    readable: true,
+    row: (person_id) => ({ person_id, key_hash: person_id.slice(-1).repeat(64) }),
+    change: "last_read_at = now()", // Das Sperren prüft ein eigener Test.
+  },
   sleep_segments: {
     readable: true,
     row: (person_id) => ({ person_id, start_at: "2026-01-14T22:00:00Z", end_at: "2026-01-14T23:00:00Z", phase: "deep", source: "apple", time_zone: "Europe/Berlin" }),
@@ -40,6 +45,21 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     readable: true,
     row: (person_id) => ({ person_id, accepted_count: 1, rejected_count: 0 }),
     change: "accepted_count = 9",
+  },
+  weight_entries: {
+    readable: true,
+    row: (person_id) => ({ person_id, day: "2026-01-15", weight: 80.4, note: "erfunden", details: "{}" }),
+    change: "person_id = person_id", // Das Ändern eigener Messungen prüft ein eigener Test.
+  },
+  weight_photos: {
+    readable: true,
+    row: (person_id) => ({ person_id, id: person_id, content: "verschlüsselt" }),
+    change: "content = 'x'",
+  },
+  weight_profile: {
+    readable: true,
+    row: (person_id) => ({ person_id, height: 180, age: 30, goal: 75 }),
+    change: "person_id = person_id",
   },
 };
 
@@ -84,8 +104,12 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     entries: "INSERT SELECT",
     entry_fields: "INSERT SELECT",
     ingest_keys: "SELECT",
-    sleep_segments: "INSERT SELECT UPDATE",
+    read_keys: "SELECT",
+    sleep_segments: "DELETE INSERT SELECT UPDATE",
     sync_runs: "INSERT SELECT",
+    weight_entries: "INSERT SELECT",
+    weight_photos: "INSERT SELECT",
+    weight_profile: "INSERT SELECT",
   });
 });
 
@@ -108,6 +132,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "delete_my_data", ...person },
     { name: "export_my_data", ...person },
     { name: "ingest_person", ...server },
+    { name: "read_values", ...server },
     { name: "save_ingest", ...server },
   ]);
 });
@@ -124,7 +149,21 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated entry_fields UPDATE", columns: "archived_at" },
     { right: "authenticated ingest_keys INSERT", columns: "key_hash" },
     { right: "authenticated ingest_keys UPDATE", columns: "revoked_at" },
+    { right: "authenticated read_keys INSERT", columns: "key_hash" },
+    { right: "authenticated read_keys UPDATE", columns: "revoked_at" },
+    { right: "authenticated weight_entries INSERT", columns: "day details note weight" },
+    { right: "authenticated weight_entries UPDATE", columns: "day details note weight" },
+    { right: "authenticated weight_photos INSERT", columns: "content id" },
+    { right: "authenticated weight_profile INSERT", columns: "age goal goal_is_normal height" },
+    { right: "authenticated weight_profile UPDATE", columns: "age goal goal_is_normal height" },
   ]);
+});
+
+test("der Server darf an Leseschlüsseln nur den Abruf vermerken", async () => {
+  const { rows } = await db.query(`
+    select string_agg(column_name, ' ' order by column_name) as columns from information_schema.column_privileges
+    where table_schema = 'public' and table_name = 'read_keys' and grantee = 'service_role' and privilege_type <> 'SELECT'`);
+  expect(rows).toEqual([{ columns: "last_read_at window_count window_start" }]);
 });
 
 test("keine Funktion läuft mit den Rechten ihres Besitzers", async () => {
@@ -140,48 +179,48 @@ test("wer die angemeldete Person ist, darf nur ein angemeldetes Konto abfragen",
   expect(rows).toEqual([{ config: ['search_path=""'], authenticated: true, anon: false, server: false }]);
 });
 
-describe("eigene Schlüssel", () => {
+describe.each(["ingest_keys", "read_keys"])("eigene Schlüssel: %s", (table) => {
   const NEW_HASH = "c".repeat(64);
-  const revoke = "update public.ingest_keys set revoked_at = now() where revoked_at is null";
+  const revoke = `update public.${table} set revoked_at = now() where revoked_at is null`;
   const as = (person: string, sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(person), sql, params);
 
   test("anlegen: die Person kommt aus der Anmeldung", async () => {
-    await as(PERSON_A, "insert into public.ingest_keys (key_hash) values ($1)", [NEW_HASH]);
-    const { rows } = await db.query("select person_id, revoked_at, created_at > now() - interval '1 minute' as fresh from public.ingest_keys where key_hash = $1", [NEW_HASH]);
+    await as(PERSON_A, `insert into public.${table} (key_hash) values ($1)`, [NEW_HASH]);
+    const { rows } = await db.query(`select person_id, revoked_at, created_at > now() - interval '1 minute' as fresh from public.${table} where key_hash = $1`, [NEW_HASH]);
     expect(rows).toEqual([{ person_id: PERSON_A, revoked_at: null, fresh: true }]);
   });
 
   test("anlegen geht nicht ohne Person, ohne Anmeldung und nicht mit etwas anderem als einer Prüfsumme", async () => {
-    const insert = "insert into public.ingest_keys (key_hash) values ($1)";
-    const before = await everything("ingest_keys");
+    const insert = `insert into public.${table} (key_hash) values ($1)`;
+    const before = await everything(table);
     await expect(queryAs(db, "authenticated", { role: "authenticated" }, insert, [NEW_HASH])).rejects.toThrow("row-level security");
     await expect(queryAs(db, "anon", null, insert, [NEW_HASH])).rejects.toThrow("permission denied");
     await expect(as(PERSON_A, insert, [`ht_${"a".repeat(43)}`])).rejects.toThrow("violates check constraint");
-    expect(await everything("ingest_keys")).toEqual(before);
+    expect(await everything(table)).toEqual(before);
   });
 
   test("sperren trifft nur eigene Schlüssel, auch ohne Einschränkung im Befehl", async () => {
     await as(PERSON_A, revoke);
-    const { rows } = await db.query("select person_id, revoked_at is not null as revoked from public.ingest_keys order by person_id");
+    const { rows } = await db.query(`select person_id, revoked_at is not null as revoked from public.${table} order by person_id`);
     expect(rows).toEqual([{ person_id: PERSON_A, revoked: true }, { person_id: PERSON_B, revoked: false }]);
   });
 
   test("gesperrt bleibt gesperrt, und der Zeitpunkt lässt sich nicht mehr ändern", async () => {
     await as(PERSON_A, revoke);
-    const before = await everything("ingest_keys");
-    await as(PERSON_A, "update public.ingest_keys set revoked_at = null");
-    await as(PERSON_A, "update public.ingest_keys set revoked_at = now() + interval '1 day'");
-    expect(await everything("ingest_keys")).toEqual(before);
-    await expect(as(PERSON_B, "update public.ingest_keys set revoked_at = null")).rejects.toThrow("row-level security");
+    const before = await everything(table);
+    await as(PERSON_A, `update public.${table} set revoked_at = null`);
+    await as(PERSON_A, `update public.${table} set revoked_at = now() + interval '1 day'`);
+    expect(await everything(table)).toEqual(before);
+    await expect(as(PERSON_B, `update public.${table} set revoked_at = null`)).rejects.toThrow("row-level security");
   });
+});
 
-  test("der gesperrte Schlüssel gilt für den Empfang sofort nicht mehr", async () => {
-    const hash = PERSON_A.slice(-1).repeat(64);
-    const personOf = async () => (await queryAs(db, "service_role", null, "select public.ingest_person($1) as person", [hash])).rows;
-    expect(await personOf()).toEqual([{ person: PERSON_A }]);
-    await as(PERSON_A, revoke);
-    expect(await personOf()).toEqual([{ person: null }]);
-  });
+test("der gesperrte Schlüssel gilt für den Empfang sofort nicht mehr", async () => {
+  const hash = PERSON_A.slice(-1).repeat(64);
+  const personOf = async () => (await queryAs(db, "service_role", null, "select public.ingest_person($1) as person", [hash])).rows;
+  expect(await personOf()).toEqual([{ person: PERSON_A }]);
+  await queryAs(db, "authenticated", signedIn(PERSON_A), "update public.ingest_keys set revoked_at = now() where revoked_at is null");
+  expect(await personOf()).toEqual([{ person: null }]);
 });
 
 describe("eigene Einträge im Tagebuch", () => {
@@ -229,6 +268,33 @@ describe("eigene Einträge im Tagebuch", () => {
   test.each(["breathing_minutes", "meditation_minutes"])("ein Eintrag darf nur aus Minuten bestehen: %s", async (column) => {
     await as(PERSON_A, `insert into public.entries (id, occurred_at, time_zone, ${column}) values ($1, '2026-01-16T07:00:00Z', 'Europe/Berlin', 5)`, [NEW_ID]);
     expect((await db.query(`select person_id, ${column} as minutes from public.entries where id = $1`, [NEW_ID])).rows).toEqual([{ person_id: PERSON_A, minutes: 5 }]);
+  });
+});
+
+describe("Gewicht und Fotos", () => {
+  const as = (person: string, sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(person), sql, params);
+
+  test("anlegen: die Person kommt aus der Anmeldung", async () => {
+    await db.exec("truncate weight_profile, weight_entries, weight_photos");
+    await as(PERSON_A, "insert into public.weight_profile (height, age, goal) values (180, 30, 75)");
+    await as(PERSON_A, "insert into public.weight_entries (day, weight) values ('2026-01-16', 80)");
+    await as(PERSON_A, "insert into public.weight_photos (id, content) values ($1, 'x')", [PERSON_A]);
+    for (const table of ["weight_profile", "weight_entries", "weight_photos"]) {
+      expect((await db.query(`select person_id from public.${table}`)).rows).toEqual([{ person_id: PERSON_A }]);
+    }
+  });
+
+  test("beide können am selben Tag messen, ändern trifft nur eigene Zeilen", async () => {
+    await as(PERSON_A, "update public.weight_entries set weight = 70");
+    await as(PERSON_A, "update public.weight_profile set height = 170");
+    expect((await db.query("select weight from public.weight_entries order by person_id")).rows).toEqual([{ weight: 70 }, { weight: 80.4 }]);
+    expect((await db.query("select height from public.weight_profile order by person_id")).rows).toEqual([{ height: 170 }, { height: 180 }]);
+  });
+
+  test("die Kennung eines fremden Fotos überschreibt es nicht", async () => {
+    const before = await everything("weight_photos");
+    await expect(as(PERSON_A, "insert into public.weight_photos (id, content) values ($1, 'x')", [PERSON_B])).rejects.toThrow("duplicate key");
+    expect(await everything("weight_photos")).toEqual(before);
   });
 });
 

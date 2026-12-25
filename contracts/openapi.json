@@ -11,7 +11,7 @@
       "post": {
         "operationId": "ingest",
         "summary": "Messwerte vom iPhone-Kurzbefehl annehmen",
-        "description": "Gefahrlos wiederholbar: Derselbe Datensatz wird überschrieben.",
+        "description": "Gefahrlos wiederholbar: Derselbe Datensatz wird überschrieben. Schlafphasen ersetzen die ganze Nacht.",
         "security": [{ "ingestKey": [] }],
         "requestBody": {
           "required": true,
@@ -30,11 +30,54 @@
           "500": { "$ref": "#/components/responses/Error" }
         }
       }
+    },
+    "/api/read": {
+      "get": {
+        "operationId": "read",
+        "summary": "Eigene Werte lesen, für ein eigenes Programm",
+        "description": "Ändert keine Messwerte. Liefert immer den ganzen Zeitraum, beide Tage eingeschlossen. Unbekannte Angaben werden abgelehnt.",
+        "security": [{ "readKey": [] }],
+        "parameters": [
+          { "name": "from", "in": "query", "required": true, "schema": { "type": "string", "format": "date" }, "description": "Erster Kalendertag." },
+          { "name": "to", "in": "query", "required": true, "schema": { "type": "string", "format": "date" }, "description": "Letzter Kalendertag, höchstens 400 Tage samt dem ersten." }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alle Werte des Zeitraums. Ohne Werte sind die Listen leer.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReadResponse" } } }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/ingest/next": {
+      "get": {
+        "operationId": "nextTask",
+        "summary": "Sagt dem Kurzbefehl, welchen Tag er als Nächstes schicken soll",
+        "description": "Ändert nichts und nennt keine Messwerte.",
+        "security": [{ "ingestKey": [] }],
+        "parameters": [
+          { "name": "timeZone", "in": "query", "required": true, "schema": { "type": "string" }, "description": "IANA-Name, etwa Europe/Berlin." }
+        ],
+        "responses": {
+          "200": {
+            "description": "Die nächste Aufgabe.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NextTask" } } }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" }
+        }
+      }
     }
   },
   "components": {
     "securitySchemes": {
-      "ingestKey": { "type": "http", "scheme": "bearer", "description": "Eigener Schlüssel pro Person, sperrbar." }
+      "ingestKey": { "type": "http", "scheme": "bearer", "description": "Eigener Schlüssel pro Person, sperrbar. Beginnt mit ht_." },
+      "readKey": { "type": "http", "scheme": "bearer", "description": "Eigener Schlüssel nur zum Lesen, sperrbar. Beginnt mit hr_." }
     },
     "responses": {
       "Error": {
@@ -83,6 +126,68 @@
           "syncRunId": { "type": "string", "format": "uuid" },
           "acceptedCount": { "type": "integer", "minimum": 0 },
           "rejected": { "type": "array", "items": { "$ref": "#/components/schemas/Rejection" } }
+        }
+      },
+      "NextTask": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["daysAgo"],
+        "properties": {
+          "daysAgo": { "type": ["integer", "null"], "minimum": 0, "maximum": 7, "description": "Vor wie vielen Tagen der Tag war. 0: nur der Schlaf der letzten Nacht. null: nichts fehlt." }
+        }
+      },
+      "ReadResponse": {
+        "type": "object",
+        "required": ["schemaVersion", "from", "to", "dailyMetrics", "sleepSegments", "weightEntries", "weightGoal"],
+        "properties": {
+          "schemaVersion": { "const": 1, "description": "Steigt nur, wenn sich ein vorhandenes Feld ändert. Neue Felder können jederzeit dazukommen." },
+          "from": { "type": "string", "format": "date" },
+          "to": { "type": "string", "format": "date" },
+          "dailyMetrics": { "type": "array", "description": "Höchstens ein Wert pro Tag und Messwert.", "items": { "$ref": "#/components/schemas/ReadMetric" } },
+          "sleepSegments": { "type": "array", "items": { "$ref": "#/components/schemas/ReadSegment" } },
+          "weightEntries": { "type": "array", "items": { "$ref": "#/components/schemas/ReadWeight" } },
+          "weightGoal": { "type": ["number", "null"], "description": "Zielgewicht in Kilogramm. null ohne Angabe." }
+        }
+      },
+      "ReadMetric": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["day", "metric", "source", "value"],
+        "properties": {
+          "day": { "type": "string", "format": "date" },
+          "metric": { "enum": ["steps", "resting_hr", "hrv_sdnn", "hrv_garmin", "sleep_minutes"] },
+          "source": { "enum": ["apple", "garmin", "manual"] },
+          "value": { "type": "number" }
+        }
+      },
+      "ReadSegment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["day", "start", "end", "phase", "source"],
+        "properties": {
+          "day": { "type": "string", "format": "date", "description": "Tag des Aufwachens." },
+          "start": { "type": "string", "format": "date-time", "pattern": "Z$", "description": "UTC." },
+          "end": { "type": "string", "format": "date-time", "pattern": "Z$", "description": "UTC, nach start." },
+          "phase": { "enum": ["awake", "core", "deep", "rem", "unspecified"] },
+          "source": { "enum": ["apple", "garmin", "manual"] }
+        }
+      },
+      "ReadWeight": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["day", "weight", "measurements"],
+        "properties": {
+          "day": { "type": "string", "format": "date" },
+          "weight": { "type": "number", "description": "Kilogramm." },
+          "measurements": {
+            "type": "object",
+            "description": "Selbst gemessene Umfänge in Zentimetern. Leer, wenn es keine gibt.",
+            "additionalProperties": false,
+            "properties": {
+              "neck": { "type": "number" }, "chest": { "type": "number" }, "waist": { "type": "number" }, "hip": { "type": "number" },
+              "arm": { "type": "number" }, "forearm": { "type": "number" }, "thigh": { "type": "number" }, "calf": { "type": "number" }
+            }
+          }
         }
       },
       "Rejection": {

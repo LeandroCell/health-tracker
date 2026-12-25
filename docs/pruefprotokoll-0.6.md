@@ -11,5 +11,5 @@ Links der Wert aus Apple Health, rechts der Wert aus der Datenbank.
 | HRV (Tagesschnitt) | höchstens 1 ms | / | / | / |
 | Schlafdauer | höchstens 5 Minuten | / | / | / |
 
-- **Alles stimmt:** weiter mit Stufe 1, Testdaten löschen.
+- **Alles stimmt:** weiter mit Stufe 1.
 - **Etwas weicht ab:** Kurzbefehl anpassen und erneut drei Tage prüfen. Klappt es nicht, kommt dieser Wert aus dem Komplettexport.

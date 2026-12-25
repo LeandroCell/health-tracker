@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
 import { parseIngest, splitMetrics } from "../../../empfang/pruefen";
-import { StorageError, findPerson, saveIngest } from "../../../empfang/speichern";
+import { isTooFast, saveIngest } from "../../../empfang/speichern";
+import { broken, checkKey, fail, reply, unauthorized } from "../../../empfang/zugang";
 
 const MAX_BYTES = 1_000_000;
 
@@ -8,16 +8,15 @@ export async function POST(request: Request) {
   try {
     return await ingest(request);
   } catch (error) {
-    // Fremde Fehlertexte können Werte oder den Schlüssel der Datenbank enthalten, deshalb nur ihre Art.
-    console.error("Empfang:", error instanceof StorageError ? error.message : error instanceof Error ? error.name : "unbekannter Fehler");
-    return fail(500, "INTERNAL_ERROR", "Serverfehler. Bitte später noch einmal senden.");
+    return broken(error);
   }
 }
 
 async function ingest(request: Request) {
-  const key = request.headers.get("authorization")?.match(/^Bearer (ht_[\w-]{43})$/i)?.[1];
-  const keyHash = key && createHash("sha256").update(key).digest("hex");
-  if (!keyHash || !(await findPerson(keyHash))) return unauthorized();
+  const access = await checkKey(request);
+  if (!access) return unauthorized();
+  const { keyHash, person } = access;
+  if (await isTooFast(person)) return fail(429, "RATE_LIMITED", "Zu viele Übertragungen. Bitte in zehn Minuten noch einmal senden.");
 
   const text = await readText(request);
   if (text === null) return fail(413, "PAYLOAD_TOO_LARGE", "Das Paket ist zu groß.");
@@ -48,7 +47,3 @@ async function readText(request: Request) {
   }
   return text + decoder.decode();
 }
-
-const unauthorized = () => fail(401, "UNAUTHORIZED", "Schlüssel fehlt oder ist ungültig.");
-const fail = (status: number, code: string, message: string) => reply(status, { error: { code, message } });
-const reply = (status: number, body: object) => Response.json(body, { status, headers: { "cache-control": "no-store" } });

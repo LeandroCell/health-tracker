@@ -10,8 +10,8 @@ describe("Kurzbefehl „Health lesen“", () => {
   it("nutzt nur Aktionen, die lesen, rechnen und anzeigen", () => {
     expect([...new Set(names)].sort()).toEqual([
       "adjustdate", "appendvariable", "conditional", "date", "filter.health.quantity", "getitemfromlist",
-      "gettimebetweendates", "math", "properties.health.quantity", "repeat.each", "round", "setvariable",
-      "showresult", "statistics", "text.match",
+      "gettext", "gettimebetweendates", "math", "number", "properties.health.quantity", "repeat.each", "round",
+      "setvariable", "showresult", "statistics", "text.combine", "text.match",
     ]);
     expect(toPlist(build())).not.toMatch(/https?:\/\/(?!www\.apple\.com\/DTDs)/);
   });

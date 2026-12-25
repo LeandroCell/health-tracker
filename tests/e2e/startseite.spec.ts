@@ -67,6 +67,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 320, height: 568 });
     await signIn(page);
     await page.goto("/");
+    await expect(page.getByRole("region", { name: "Erholung" })).toBeVisible();
+    await expect(page.getByText("Noch nichts angekommen")).toBeVisible();
     await expectReadable(page, 8);
   });
 }

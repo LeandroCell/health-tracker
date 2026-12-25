@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import type { PGlite } from "@electric-sql/pglite";
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
-import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST } from "../../app/api/ingest/route";
+import { GET } from "../../app/api/ingest/next/route";
 import openapi from "../../contracts/openapi.json";
 import { createDatabase, supabaseFetch } from "../support/supabase";
 
@@ -255,4 +256,105 @@ test.each(["anon", "authenticated"])("Rolle %s kommt nicht an die Funktionen des
   await db.exec(`set role ${role}`);
   await expect(db.query("select ingest_person($1)", [hash(KEY_A)])).rejects.toThrow("permission denied for function");
   await expect(db.query("select save_ingest($1, 'Europe/Berlin', '[]', 0)", [hash(KEY_A)])).rejects.toThrow("permission denied for function");
+});
+
+describe("Bremse", () => {
+  /** Trägt frühere Übertragungen ein, `minutes` vor der gestellten Uhrzeit. */
+  const earlier = (person: string, amount: number, minutes: number) =>
+    db.query(
+      "insert into sync_runs (person_id, received_at, accepted_count, rejected_count) select $1, $2::timestamptz, 1, 0 from generate_series(1, $3::int)",
+      [person, new Date(Date.now() - minutes * 60_000).toISOString(), amount],
+    );
+
+  test("nimmt 60 Übertragungen in zehn Minuten an, die nächste nicht mehr", async () => {
+    await earlier(PERSON_A, 59, 9);
+    expect((await send(fixture("ingest-request"))).status).toBe(200);
+    const before = await metrics();
+    await expectError(await send(daily({ day: "2026-01-14", metric: "steps", value: 100 })), 429, "RATE_LIMITED");
+    expect(await metrics()).toEqual(before);
+    expect(await count("sync_runs")).toBe(60);
+  });
+
+  test("gibt nach zehn Minuten wieder frei", async () => {
+    await earlier(PERSON_A, 60, 11);
+    expect((await send(fixture("ingest-request"))).status).toBe(200);
+  });
+
+  test("bremst die andere Person nicht", async () => {
+    await earlier(PERSON_A, 60, 1);
+    expect((await send(fixture("ingest-request"), KEY_B)).status).toBe(200);
+  });
+});
+
+describe("sieben Tage auf einmal", () => {
+  test.each([
+    ["im Frühjahr", "2026-03-31T08:00:00Z", ["2026-03-25", "2026-03-26", "2026-03-27", "2026-03-28", "2026-03-29", "2026-03-30", "2026-03-31"]],
+    ["im Herbst", "2026-10-27T08:00:00Z", ["2026-10-21", "2026-10-22", "2026-10-23", "2026-10-24", "2026-10-25", "2026-10-26", "2026-10-27"]],
+  ])("über die Zeitumstellung %s: jeder Tag genau einmal, auch gleichzeitig gesendet", async (_, now, days) => {
+    vi.setSystemTime(new Date(now));
+    const week = daily(...days.map((day, index) => ({ day, metric: "steps", value: 1000 + index })));
+    const responses = [await send(week), ...(await Promise.all([send(week), send(week)]))];
+    expect(await Promise.all(responses.map(async (response) => (await response.json()).acceptedCount))).toEqual([7, 7, 7]);
+    expect(await metrics()).toMatchObject(days.map((day, index) => ({ day, value: 1000 + index })));
+    expect(await count("daily_metrics")).toBe(7);
+  });
+
+  // Nach der Umstellung beginnt der Tag in Berlin eine Stunde früher oder später als am Tag davor.
+  test.each([
+    ["Frühjahr, 23:30 Uhr", "2026-03-29T21:30:00Z", "2026-03-30", false],
+    ["Frühjahr, 0:30 Uhr", "2026-03-29T22:30:00Z", "2026-03-30", true],
+    ["Herbst, 23:30 Uhr", "2026-10-25T22:30:00Z", "2026-10-26", false],
+    ["Herbst, 0:30 Uhr", "2026-10-25T23:30:00Z", "2026-10-26", true],
+  ])("Tageswechsel am Tag der Umstellung: %s", async (_, now, day, accepted) => {
+    vi.setSystemTime(new Date(now));
+    const { rejected } = await (await send(daily({ day, metric: "steps", value: 10 }))).json();
+    expect(rejected).toEqual(accepted ? [] : [{ list: "dailyMetrics", index: 0, code: "FUTURE_DATE" }]);
+  });
+});
+
+describe("was als Nächstes fehlt", () => {
+  const ask = (key: string | null = KEY_A, timeZone = "Europe/Berlin") =>
+    GET(new Request(`https://app.test/api/ingest/next?timeZone=${timeZone}`, { headers: key ? { authorization: `Bearer ${key}` } : {} }));
+  /** Alles, was über zehn Minuten hinweg an die Reihe kommt. */
+  const all = async (key = KEY_A) => {
+    const start = Date.now();
+    const found = new Set<number | null>();
+    for (let minute = 0; minute < 10; minute++) {
+      vi.setSystemTime(start + minute * 60_000);
+      const body = await (await ask(key)).json();
+      expect(matches("NextTask", body)).toBe(true);
+      found.add(body.daysAgo);
+    }
+    vi.setSystemTime(start);
+    return [...found].sort();
+  };
+  const fresh = () => db.query("update daily_metrics set updated_at = $1", [new Date().toISOString()]);
+
+  test("gesendete Tage fallen weg, bis nichts mehr fehlt", async () => {
+    expect(await all()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    await send(daily({ day: "2026-01-16", metric: "sleep_minutes", value: 400 }, ...["15", "14", "12", "11", "10", "09"].map((day) => ({ day: `2026-01-${day}`, metric: "steps", value: 5 }))));
+    await fresh();
+    expect(await all()).toEqual([3]);
+    await send(daily({ day: "2026-01-13", metric: "steps", value: 5 }));
+    expect(await all()).toEqual([null]);
+  });
+
+  test("die Werte der anderen Person zählen nicht", async () => {
+    await send(daily({ day: "2026-01-14", metric: "steps", value: 5 }), KEY_B);
+    await fresh();
+    expect(await all()).toContain(2);
+    expect(await all(KEY_B)).not.toContain(2);
+  });
+
+  test("nur mit gültigem Schlüssel und echter Zeitzone", async () => {
+    await expectError(await ask(null), 401, "UNAUTHORIZED");
+    await expectError(await ask(`ht_${"c".repeat(43)}`), 401, "UNAUTHORIZED");
+    await expectError(await ask(KEY_A, "Europe/Atlantis"), 422, "VALIDATION_ERROR");
+  });
+
+  test("Störung der Datenbank: allgemeine Antwort", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal("fetch", async () => new Response("kaputt", { status: 500 }));
+    await expectError(await ask(), 500, "INTERNAL_ERROR");
+  });
 });

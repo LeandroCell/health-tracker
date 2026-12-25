@@ -1,72 +1,84 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1184" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>Die zwölf geplanten Module</title><rect width="720" height="1184" rx="40" fill="#000000"/><text x="48" y="70" font-size="40" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-1">Zwölf Module</text><rect x="40" y="104" width="312" height="160" rx="28" fill="#1c1c1e"/>
-<rect x="64" y="124" width="48" height="48" rx="13" fill="#1b7d92"/>
-<path transform="translate(74 134) scale(1.167)" d="M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M5 19l1.7-1.7M17.3 6.7L19 5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="328" y="156" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Justin</text>
-<text x="64" y="208" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Heute</text>
-<text x="64" y="240" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Erholung mit Begründung</text>
-<rect x="368" y="104" width="312" height="160" rx="28" fill="#1c1c1e"/>
-<rect x="392" y="124" width="48" height="48" rx="13" fill="#1b7d92"/>
-<path transform="translate(402 134) scale(1.167)" d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.500 10.500z" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="656" y="156" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Justin</text>
-<text x="392" y="208" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Schlaf</text>
-<text x="392" y="240" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Phasen und Rhythmus</text>
-<rect x="40" y="280" width="312" height="160" rx="28" fill="#1c1c1e"/>
-<rect x="64" y="300" width="48" height="48" rx="13" fill="#5856d6"/>
-<path transform="translate(74 310) scale(1.167)" d="M12 20S3.500 15 3.500 9.200A4.300 4.300 0 0 1 12 7.400A4.300 4.300 0 0 1 20.500 9.200C20.500 15 12 20 12 20z" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="328" y="332" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Leandro</text>
-<text x="64" y="384" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Herz und Körper</text>
-<text x="64" y="416" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Puls, HRV, Blutdruck</text>
-<rect x="368" y="280" width="312" height="160" rx="28" fill="#1c1c1e"/>
-<rect x="392" y="300" width="48" height="48" rx="13" fill="#1b7d92"/>
-<path transform="translate(402 310) scale(1.167)" d="M3 5h18v4H3zM5 9v10h14V9M10 13h4" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="656" y="332" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Justin</text>
-<text x="392" y="384" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Archiv</text>
-<text x="392" y="416" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Alte Health-Daten</text>
-<rect x="40" y="456" width="312" height="160" rx="28" fill="#1c1c1e"/>
-<rect x="64" y="476" width="48" height="48" rx="13" fill="#5856d6"/>
-<path transform="translate(74 486) scale(1.167)" d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="328" y="508" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Leandro</text>
-<text x="64" y="560" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Tagebuch</text>
-<text x="64" y="592" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Stimmung und Koffein</text>
-<rect x="368" y="456" width="312" height="160" rx="28" fill="#1c1c1e"/>
-<rect x="392" y="476" width="48" height="48" rx="13" fill="#1b7d92"/>
-<path transform="translate(402 486) scale(1.167)" d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM8 12.500l2.800 2.800L16 9.500" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="656" y="508" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Justin</text>
-<text x="392" y="560" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Gewohnheiten</text>
-<text x="392" y="592" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Serien und Ziele</text>
-<rect x="40" y="632" width="312" height="160" rx="28" fill="#1c1c1e"/>
-<rect x="64" y="652" width="48" height="48" rx="13" fill="#1b7d92"/>
-<path transform="translate(74 662) scale(1.167)" d="M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="328" y="684" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Justin</text>
-<text x="64" y="736" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Training</text>
-<text x="64" y="768" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Pläne und Bestwerte</text>
-<rect x="368" y="632" width="312" height="160" rx="28" fill="#1c1c1e"/>
-<rect x="392" y="652" width="48" height="48" rx="13" fill="#5856d6"/>
-<path transform="translate(402 662) scale(1.167)" d="M4 6v12M8 6v12M11 6v12M15 6v12M17.500 6v12M20.500 6v12" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="656" y="684" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Leandro</text>
-<text x="392" y="736" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Ernährung</text>
-<text x="392" y="768" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Barcode und Makros</text>
-<rect x="40" y="808" width="312" height="160" rx="28" fill="#1c1c1e"/>
-<rect x="64" y="828" width="48" height="48" rx="13" fill="#a1a1a8"/>
-<path transform="translate(74 838) scale(1.167)" d="M9 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM15 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12z" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="328" y="860" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Beide</text>
-<text x="64" y="912" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Zu zweit</text>
-<text x="64" y="944" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Challenges, Vergleich</text>
-<rect x="368" y="808" width="312" height="160" rx="28" fill="#1c1c1e"/>
-<rect x="392" y="828" width="48" height="48" rx="13" fill="#a1a1a8"/>
-<path transform="translate(402 838) scale(1.167)" d="M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="656" y="860" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Beide</text>
-<text x="392" y="912" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Coach</text>
-<text x="392" y="944" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Fragen an Claude</text>
-<rect x="40" y="984" width="312" height="160" rx="28" fill="#1c1c1e"/>
-<rect x="64" y="1004" width="48" height="48" rx="13" fill="#1b7d92"/>
-<path transform="translate(74 1014) scale(1.167)" d="M9 3h6M10 3v6L5 19a1.500 1.500 0 0 0 1.300 2h11.400A1.500 1.500 0 0 0 19 19L14 9V3M7.500 15h9" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="328" y="1036" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Justin</text>
-<text x="64" y="1088" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Labor</text>
-<text x="64" y="1120" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Eigene Experimente</text>
-<rect x="368" y="984" width="312" height="160" rx="28" fill="#1c1c1e"/>
-<rect x="392" y="1004" width="48" height="48" rx="13" fill="#5856d6"/>
-<path transform="translate(402 1014) scale(1.167)" d="M6 3h8l4 4v14H6zM12 10v6M9 13h6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="656" y="1036" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Leandro</text>
-<text x="392" y="1088" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Gesundheitsakte</text>
-<text x="392" y="1120" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">PDF für den Arzt</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1224" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>Zwölf Module, 3 davon laufen</title><rect width="720" height="1224" rx="40" fill="#000000"/><text x="48" y="74" font-size="44" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-1">Zwölf Module</text><text x="48" y="112" font-size="24" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">3 laufen, die anderen folgen in ihrer Stufe</text><rect x="40" y="144" width="312" height="160" rx="28" fill="#1c1c1e"/>
+<rect x="64" y="164" width="48" height="48" rx="13" fill="#1b7d92"/>
+<path transform="translate(74 174) scale(1.167)" d="M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M5 19l1.7-1.7M17.3 6.7L19 5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="126" y="196" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Justin</text>
+<rect x="224" y="170" width="108" height="36" rx="18" fill="#12351f"/><path transform="translate(246 188) scale(0.75)" d="M-8 0.500L-2.500 6L8 -5.500" fill="none" stroke="#6fe39a" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/><text x="262" y="195" font-size="20" font-weight="700" fill="#6fe39a" text-anchor="start" letter-spacing="0">Läuft</text>
+<text x="64" y="248" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Heute</text>
+<text x="64" y="280" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Erholung mit Begründung</text>
+<rect x="368" y="144" width="312" height="160" rx="28" fill="#1c1c1e"/>
+<rect x="392" y="164" width="48" height="48" rx="13" fill="#1b7d92"/>
+<path transform="translate(402 174) scale(1.167)" d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.500 10.500z" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="454" y="196" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Justin</text>
+<text x="656" y="196" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Stufe 2</text>
+<text x="392" y="248" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Schlaf</text>
+<text x="392" y="280" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Phasen und Rhythmus</text>
+<rect x="40" y="320" width="312" height="160" rx="28" fill="#1c1c1e"/>
+<rect x="64" y="340" width="48" height="48" rx="13" fill="#5856d6"/>
+<path transform="translate(74 350) scale(1.167)" d="M12 20S3.500 15 3.500 9.200A4.300 4.300 0 0 1 12 7.400A4.300 4.300 0 0 1 20.500 9.200C20.500 15 12 20 12 20z" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="126" y="372" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Leandro</text>
+<text x="328" y="372" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Stufe 2</text>
+<text x="64" y="424" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Herz und Körper</text>
+<text x="64" y="456" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Puls, HRV, Blutdruck</text>
+<rect x="368" y="320" width="312" height="160" rx="28" fill="#1c1c1e"/>
+<rect x="392" y="340" width="48" height="48" rx="13" fill="#1b7d92"/>
+<path transform="translate(402 350) scale(1.167)" d="M3 5h18v4H3zM5 9v10h14V9M10 13h4" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="454" y="372" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Justin</text>
+<rect x="552" y="346" width="108" height="36" rx="18" fill="#12351f"/><path transform="translate(574 364) scale(0.75)" d="M-8 0.500L-2.500 6L8 -5.500" fill="none" stroke="#6fe39a" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/><text x="590" y="371" font-size="20" font-weight="700" fill="#6fe39a" text-anchor="start" letter-spacing="0">Läuft</text>
+<text x="392" y="424" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Archiv</text>
+<text x="392" y="456" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Alte Health-Daten</text>
+<rect x="40" y="496" width="312" height="160" rx="28" fill="#1c1c1e"/>
+<rect x="64" y="516" width="48" height="48" rx="13" fill="#5856d6"/>
+<path transform="translate(74 526) scale(1.167)" d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="126" y="548" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Leandro</text>
+<rect x="224" y="522" width="108" height="36" rx="18" fill="#12351f"/><path transform="translate(246 540) scale(0.75)" d="M-8 0.500L-2.500 6L8 -5.500" fill="none" stroke="#6fe39a" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/><text x="262" y="547" font-size="20" font-weight="700" fill="#6fe39a" text-anchor="start" letter-spacing="0">Läuft</text>
+<text x="64" y="600" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Tagebuch</text>
+<text x="64" y="632" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Stimmung und Koffein</text>
+<rect x="368" y="496" width="312" height="160" rx="28" fill="#1c1c1e"/>
+<rect x="392" y="516" width="48" height="48" rx="13" fill="#1b7d92"/>
+<path transform="translate(402 526) scale(1.167)" d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM8 12.500l2.800 2.800L16 9.500" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="454" y="548" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Justin</text>
+<text x="656" y="548" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Stufe 3</text>
+<text x="392" y="600" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Gewohnheiten</text>
+<text x="392" y="632" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Serien und Ziele</text>
+<rect x="40" y="672" width="312" height="160" rx="28" fill="#1c1c1e"/>
+<rect x="64" y="692" width="48" height="48" rx="13" fill="#1b7d92"/>
+<path transform="translate(74 702) scale(1.167)" d="M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="126" y="724" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Justin</text>
+<text x="328" y="724" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Stufe 4</text>
+<text x="64" y="776" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Training</text>
+<text x="64" y="808" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Pläne und Bestwerte</text>
+<rect x="368" y="672" width="312" height="160" rx="28" fill="#1c1c1e"/>
+<rect x="392" y="692" width="48" height="48" rx="13" fill="#5856d6"/>
+<path transform="translate(402 702) scale(1.167)" d="M4 6v12M8 6v12M11 6v12M15 6v12M17.500 6v12M20.500 6v12" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="454" y="724" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Leandro</text>
+<text x="656" y="724" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Stufe 5</text>
+<text x="392" y="776" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Ernährung</text>
+<text x="392" y="808" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Barcode und Makros</text>
+<rect x="40" y="848" width="312" height="160" rx="28" fill="#1c1c1e"/>
+<rect x="64" y="868" width="48" height="48" rx="13" fill="#a1a1a8"/>
+<path transform="translate(74 878) scale(1.167)" d="M9 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM15 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12z" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="126" y="900" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Beide</text>
+<text x="328" y="900" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Stufe 6</text>
+<text x="64" y="952" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Zu zweit</text>
+<text x="64" y="984" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Challenges, Vergleich</text>
+<rect x="368" y="848" width="312" height="160" rx="28" fill="#1c1c1e"/>
+<rect x="392" y="868" width="48" height="48" rx="13" fill="#a1a1a8"/>
+<path transform="translate(402 878) scale(1.167)" d="M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="454" y="900" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Beide</text>
+<text x="656" y="900" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Stufe 7</text>
+<text x="392" y="952" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Coach</text>
+<text x="392" y="984" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Fragen an Claude</text>
+<rect x="40" y="1024" width="312" height="160" rx="28" fill="#1c1c1e"/>
+<rect x="64" y="1044" width="48" height="48" rx="13" fill="#1b7d92"/>
+<path transform="translate(74 1054) scale(1.167)" d="M9 3h6M10 3v6L5 19a1.500 1.500 0 0 0 1.300 2h11.400A1.500 1.500 0 0 0 19 19L14 9V3M7.500 15h9" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="126" y="1076" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Justin</text>
+<text x="328" y="1076" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Stufe 8</text>
+<text x="64" y="1128" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Labor</text>
+<text x="64" y="1160" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Eigene Experimente</text>
+<rect x="368" y="1024" width="312" height="160" rx="28" fill="#1c1c1e"/>
+<rect x="392" y="1044" width="48" height="48" rx="13" fill="#5856d6"/>
+<path transform="translate(402 1054) scale(1.167)" d="M6 3h8l4 4v14H6zM12 10v6M9 13h6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="454" y="1076" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Leandro</text>
+<text x="656" y="1076" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="end" letter-spacing="0">Stufe 8</text>
+<text x="392" y="1128" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">Gesundheitsakte</text>
+<text x="392" y="1160" font-size="22" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">PDF für den Arzt</text></svg>

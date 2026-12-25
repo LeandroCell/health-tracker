@@ -107,7 +107,7 @@ Immer die Tagesansicht „T“ für gestern in der App „Health“. Grenzen wie
 
 ## Grundlage
 
-Erfahrungsberichte widersprechen sich, ob „Gruppieren nach Tag“ doppelte Schritte von iPhone und Watch entfernt. Der Test auf dem iPhone zeigt: Es entfernt sie nicht.
+Erfahrungsberichte widersprechen sich, ob „Gruppieren nach Tag“ doppelte Schritte von iPhone und Watch entfernt. Der Test auf dem iPhone zeigt: Es entfernt sie nicht. Der gebaute Kurzbefehl zählt deshalb alle Schritte der Uhr und die vom iPhone nur dann, wenn die Uhr 60 Sekunden davor und danach nichts gemessen hat.
 
 - [Health-Daten per Kurzbefehl (DEV Community)](https://dev.to/rudratosh/apple-wont-give-you-an-api-for-your-health-data-a-free-shortcut-will-heres-the-whole-pipeline-1j9k): Werte der Schlafphasen, Filter nach Quelle, gesperrtes iPhone
 - [Quellen für Health-Daten (health-mcp)](https://github.com/Airbloomer/health-mcp/blob/main/docs/sources.md): Tagessummen über die Gruppierung nach Tag

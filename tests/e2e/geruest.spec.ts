@@ -79,6 +79,19 @@ for (const { area, module, path } of modulePages) {
   });
 }
 
+test("fertige Module öffnen sich über ihre Kachel, der Bereich bleibt markiert", async ({ page }) => {
+  await signIn(page);
+  for (const [name, path] of [["Tagebuch", "/tagebuch"], ["Atemübung", "/eintragen/atemuebung"]] as const) {
+    await page.goto("/eintragen");
+    const tile = page.getByRole("main").getByRole("link", { name, exact: true });
+    await expect(tile).not.toContainText("Stufe");
+    await tile.click();
+    await expect(title(page, name)).toBeVisible();
+    await expect(page).toHaveURL(path);
+    await expect(tab(page, "Eintragen")).toHaveAttribute("aria-current", "page");
+  }
+});
+
 test("unbekannte Adressen führen zurück in die App", async ({ page }) => {
   await signIn(page);
   for (const path of ["/gibt-es-nicht", "/trends/gibt-es-nicht"]) {
@@ -91,26 +104,29 @@ test("unbekannte Adressen führen zurück in die App", async ({ page }) => {
 
 test("die Leiste bleibt sichtbar und verdeckt nichts", async ({ page }) => {
   await signIn(page);
-  for (const path of ["/", "/trends", "/konto", "/trends/schlaf"]) {
+  for (const path of ["/", "/trends", "/konto", "/trends/herz"]) {
     await page.goto(path);
     const top = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
     const bar = (await nav(page).boundingBox())!;
     expect(bar.y + bar.height <= top.y || bar.y >= top.y + top.height, path).toBe(true);
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await expect(nav(page)).toBeInViewport({ ratio: 1 });
-    const end = await page.getByRole("main").evaluate((main) => {
-      const style = getComputedStyle(main);
-      return main.getBoundingClientRect().bottom - parseFloat(style.paddingBottom);
-    });
-    const after = (await nav(page).boundingBox())!;
-    expect(end <= after.y || after.y < 100, path).toBe(true);
+    // Werte ersetzen ihre Platzhalter erst nach dem Laden. Wird die Seite dabei länger, noch einmal ans Ende scrollen.
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect(nav(page)).toBeInViewport({ ratio: 1 });
+      const end = await page.getByRole("main").evaluate((main) => {
+        const style = getComputedStyle(main);
+        return main.getBoundingClientRect().bottom - parseFloat(style.paddingBottom);
+      });
+      const after = (await nav(page).boundingBox())!;
+      expect(end <= after.y || after.y < 100, path).toBe(true);
+    }).toPass({ timeout: 5_000 });
   }
 });
 
 test("Ziele sind auf dem iPhone groß genug zum Tippen", async ({ page, isMobile }) => {
   test.skip(!isMobile, "gilt für Finger");
   await signIn(page);
-  for (const path of ["/", "/trends", "/trends/schlaf"]) {
+  for (const path of ["/", "/trends", "/trends/herz"]) {
     await page.goto(path);
     await expect(nav(page)).toBeVisible();
     for (const link of await page.getByRole("link").filter({ visible: true }).all()) {
@@ -143,7 +159,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 320, height: 568 });
     await signIn(page);
-    for (const path of ["/trends", "/eintragen", "/labor", "/wir", "/trends/schlaf", "/gibt-es-nicht"]) {
+    for (const path of ["/trends", "/eintragen", "/labor", "/wir", "/trends/herz", "/gibt-es-nicht"]) {
       await page.goto(path);
       await expectReadable(page, 2);
     }
