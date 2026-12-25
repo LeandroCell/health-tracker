@@ -100,16 +100,25 @@ export function tableFetch(db: PGlite, secretKey: string, users: object[]): type
   };
 }
 
-/** Nimmt Aufrufe des Servers wie Supabase entgegen: POST /rest/v1/rpc/<Funktion>, dazu Tageswerte mit Überschreiben. */
+/** Nimmt Aufrufe des Servers wie Supabase entgegen: POST /rest/v1/rpc/<Funktion>, Tageswerte mit Überschreiben und die letzten Übertragungen. */
 export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
   return async (input, init) => {
     const { pathname, searchParams } = new URL(String(input));
     const name = pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/)?.[1];
-    if ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST") return new Response(null, { status: 404 });
-    const headers = new Headers(init.headers);
+    const counts = pathname === "/rest/v1/sync_runs" && (init?.method ?? "GET") === "GET";
+    if (!counts && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
+    const headers = new Headers(init?.headers);
     // Die neuen Schlüssel (sb_secret_…) gehören laut Supabase nur in „apikey“.
     if (headers.get("apikey") !== secretKey || headers.has("authorization")) return new Response(null, { status: 401 });
-    if (!init.signal) throw new Error("Aufruf ohne Zeitlimit");
+    if (!init?.signal) throw new Error("Aufruf ohne Zeitlimit");
+    if (counts) {
+      const value = (key: string, operator: string) => searchParams.get(key)!.replace(`${operator}.`, "");
+      return db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        const { rows } = await tx.query("select id from public.sync_runs where person_id = $1 and received_at >= $2 limit $3", [value("person_id", "eq"), value("received_at", "gte"), searchParams.get("limit")]);
+        return Response.json(rows);
+      });
+    }
     const refused = (error: Error) => Response.json({ message: error.message }, { status: 400 });
     if (!name) {
       if (!headers.get("prefer")?.includes("resolution=merge-duplicates")) return new Response(null, { status: 409 });

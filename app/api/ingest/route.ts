@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { parseIngest, splitMetrics } from "../../../empfang/pruefen";
-import { StorageError, findPerson, saveIngest } from "../../../empfang/speichern";
+import { StorageError, findPerson, isTooFast, saveIngest } from "../../../empfang/speichern";
 
 const MAX_BYTES = 1_000_000;
 
@@ -17,7 +17,9 @@ export async function POST(request: Request) {
 async function ingest(request: Request) {
   const key = request.headers.get("authorization")?.match(/^Bearer (ht_[\w-]{43})$/i)?.[1];
   const keyHash = key && createHash("sha256").update(key).digest("hex");
-  if (!keyHash || !(await findPerson(keyHash))) return unauthorized();
+  const person = keyHash && (await findPerson(keyHash));
+  if (!person) return unauthorized();
+  if (await isTooFast(person)) return fail(429, "RATE_LIMITED", "Zu viele Übertragungen. Bitte in zehn Minuten noch einmal senden.");
 
   const text = await readText(request);
   if (text === null) return fail(413, "PAYLOAD_TOO_LARGE", "Das Paket ist zu groß.");
