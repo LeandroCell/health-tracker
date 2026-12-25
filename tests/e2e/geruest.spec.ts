@@ -79,6 +79,19 @@ for (const { area, module, path } of modulePages) {
   });
 }
 
+test("fertige Module öffnen sich über ihre Kachel, der Bereich bleibt markiert", async ({ page }) => {
+  await signIn(page);
+  for (const [name, path] of [["Tagebuch", "/tagebuch"], ["Atemübung", "/eintragen/atemuebung"]] as const) {
+    await page.goto("/eintragen");
+    const tile = page.getByRole("main").getByRole("link", { name, exact: true });
+    await expect(tile).not.toContainText("Stufe");
+    await tile.click();
+    await expect(title(page, name)).toBeVisible();
+    await expect(page).toHaveURL(path);
+    await expect(tab(page, "Eintragen")).toHaveAttribute("aria-current", "page");
+  }
+});
+
 test("unbekannte Adressen führen zurück in die App", async ({ page }) => {
   await signIn(page);
   for (const path of ["/gibt-es-nicht", "/trends/gibt-es-nicht"]) {

@@ -60,7 +60,7 @@ export const areas: Area[] = [
   {
     name: "Eintragen", href: "/eintragen", icon: "plus", modules: [
       {
-        slug: "tagebuch", name: "Tagebuch", short: "Stimmung, Energie, Notizen", icon: "book", color: "#b84f14", stage: 3, source: "Von Hand eingetragen",
+        slug: "tagebuch", name: "Tagebuch", short: "Stimmung, Energie, Notizen", icon: "book", color: "#b84f14", stage: 3, source: "Von Hand eingetragen", href: "/tagebuch",
         points: ["Stimmung, Energie und Stress", "Koffein und Alkohol", "Notiz und eigene Felder"],
       },
       {
