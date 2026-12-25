@@ -99,9 +99,9 @@ Stimmt Leandro nicht zu, wird Aufgabe 2 neu geplant. Aufgabe 1 bleibt gleich.
 - [ ] Sicherung machen, dann in `health-test` und `health-echt` ausführen, bevor Aufgabe 3 online geht
 - [ ] Wöchentliche Sicherung mit dem neuen Skript laufen lassen
 
-### Aufgabe 1: Serien rechnen (Justin, geht sofort)
+### Aufgabe 1: Serien rechnen (Justin, erledigt am 25.12.2026)
 
-**Dateien:** `gewohnheiten/rechnen.ts`, `gewohnheiten/rechnen.test.ts`
+**Dateien:** `gewohnheiten/rechnen.ts`, `gewohnheiten/ringe.ts`, je mit Test
 
 **Benutzt:** `shiftDay(day, days)` aus `heute/rechnen.ts`
 
@@ -123,9 +123,11 @@ export function weekStart(day: string): string;
 export function progress(habit: Pick<Habit, "goal" | "days">, today: string): Progress;
 ```
 
-`missing` rechnet mit der laufenden Serie, `reached` mit der längsten.
+`next` richtet sich nach der laufenden Serie, `reached` nach der längsten. Nach einer Pause ist also wieder der erste Meilenstein das nächste Ziel, obwohl er als erreicht stehen bleibt.
 
-- [ ] Tests schreiben und scheitern sehen:
+`ringe.ts` liefert `ringsOf(habit, today)` mit zwölf Ringen zu sieben Stücken und `placeOf(ring, piece)` mit ihrer Lage.
+
+- [x] Tests schreiben und scheitern sehen:
 
 | Test | Erwartet |
 |---|---|
@@ -143,7 +145,7 @@ export function progress(habit: Pick<Habit, "goal" | "days">, today: string): Pr
 | Jahreswechsel, 29. Februar, 29. März und 25. Oktober 2026 | Serie reißt nicht |
 | Sonntag und Montag | gehören zu verschiedenen Wochen |
 
-- [ ] Umsetzen, `npx vitest run gewohnheiten` ist grün, Commit
+- [x] Umsetzen, `npx vitest run gewohnheiten` ist grün, Commit
 
 ### Aufgabe 2: Laden und Speichern (Justin, nach Aufgabe 0)
 
@@ -176,7 +178,7 @@ export async function deleteHabit(id: string): Promise<Result>;
 
 ### Aufgabe 3: Seite „Gewohnheiten“ (Justin)
 
-**Dateien:** `app/eintragen/gewohnheiten/page.tsx`, `app/eintragen/gewohnheiten/loading.tsx`, `gewohnheiten/ansicht.tsx`, `gewohnheiten/ringe.tsx` (Canvas), `gewohnheiten/ringe.ts` (Lage und Helligkeit der Stücke, mit Test), `gewohnheiten/formular.tsx`, `gewohnheiten/meilensteine.tsx`, `gewohnheiten/gewohnheiten.module.css`, `ui/bereiche.ts` (`href` ergänzen), `ui/symbole.tsx` (fehlende Symbole), `tests/e2e/gewohnheiten.spec.ts`
+**Dateien:** `app/eintragen/gewohnheiten/page.tsx`, `app/eintragen/gewohnheiten/loading.tsx`, `gewohnheiten/ansicht.tsx`, `gewohnheiten/ringe.tsx` (Canvas), `gewohnheiten/formular.tsx`, `gewohnheiten/meilensteine.tsx`, `gewohnheiten/gewohnheiten.module.css`, `ui/bereiche.ts` (`href` ergänzen), `ui/symbole.tsx` (fehlende Symbole), `tests/e2e/gewohnheiten.spec.ts`
 
 **Benutzt:** `Page`, `Section`, `Empty`, `Button`, `Notice` aus `ui/bausteine.tsx`, das Blatt aus `ui/blatt.tsx`
 
