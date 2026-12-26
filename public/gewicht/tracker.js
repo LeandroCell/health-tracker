@@ -49,15 +49,23 @@ const path=p=>p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join
 function months(a,b,x){let s='',d=new Date(a.getFullYear(),a.getMonth()+1,1),n=Math.ceil((b-a)/DAY/30/Math.max(2,(x(b)-x(a))/70));for(;d<=b;d=new Date(d.getFullYear(),d.getMonth()+n,1))s+=`<text x="${x(d)}" y="@" text-anchor="middle">${dt(d,{month:'short'})}${d.getMonth()<n?' '+String(d.getFullYear()).slice(2):''}</text>`;return s}
 
 /* ---------- Diagramme ---------- */
+// Ein Weg vom Start zum Ziel: oben die drei Zahlen, die zählen, unten jede zehnte Marke.
 function tape(){
-  const s=$('tape'),W=s.clientWidth,a=D[0].weight,z=D.at(-1).weight,hi=Math.ceil(Math.max(...D.map(e=>e.weight))),lo=Math.floor(Math.min(P.goal,z)),pad=Math.max(30,W*.05),x=w=>pad+(hi-w)/Math.max(1,hi-lo)*(W-2*pad);
-  const px=(W-2*pad)/(hi-lo),step=px>26?1:px>9?5:10;let t='';
-  for(let w=hi+Math.ceil(pad/px);w>=lo-Math.ceil(pad/px);w--){const X=x(w),m=w%5===0,on=w<=a&&w>=z;t+=`<path d="M${X} 46V${m?68:59}" stroke="${on?'var(--blue)':'var(--mut)'}" stroke-width="${m?2:1.2}" stroke-linecap="round" opacity="${w>hi||w<lo?.25:on?1:.55}"/>`;if(w%step===0&&w<=hi&&w>=lo)t+=`<text x="${X}" y="90" text-anchor="middle" style="${w%10===0?'font-weight:600;fill:var(--ink)':''}">${w}</text>`}
-  t+=`<path d="M${x(a)} 34H${x(lo)}" stroke="var(--fill)" stroke-width="8" stroke-linecap="round"/><path d="M${x(a)} 34H${x(z)}" stroke="var(--blue)" stroke-width="8" stroke-linecap="round"/>`;
-  Q.forEach(e=>{const l=e===D.at(-1);t+=`<circle cx="${x(e.weight)}" cy="34" r="${l?9:3}" fill="${l?'var(--blue)':'#fff'}" ${l?'stroke="#fff" stroke-width="3"':''}/>`});
-  const l=(X,q)=>`<text class="v" x="${X}" y="14" text-anchor="middle">${q}</text>`;
-  t+=l(x(a),'Start')+(x(z)-x(a)>80?l(x(z),'Jetzt '+kg(z)):'')+(P.goal<z&&x(P.goal)-x(z)>70?l(x(P.goal),'Ziel'):'');
-  s.innerHTML=t;
+  const s=$('tape'),W=s.clientWidth,a=D[0].weight,z=D.at(-1).weight,hi=Math.max(a,z),lo=Math.min(P.goal,z),pad=8,Y=72,x=w=>pad+(hi-w)/Math.max(1,hi-lo)*(W-2*pad);
+  const X=x(z),bar=(p,q,c)=>`<path d="M${p} ${Y}H${q}" stroke="${c}" stroke-width="16" stroke-linecap="round"/>`;
+  let t='<defs><linearGradient id="tG" gradientUnits="userSpaceOnUse" x1="0" x2="'+Math.max(1,X)+'" y1="0" y2="0"><stop stop-color="#5ac8fa"/><stop offset="1" stop-color="var(--blue)"/></linearGradient></defs>'+bar(pad,W-pad,'var(--fill)');
+  if(z<a)t+=bar(x(a),X+.01,'url(#tG)');
+  const step=10*(x(0)-x(10)<42?2:1);
+  for(let w=Math.floor(hi/10)*10;w>=lo;w-=10){const m=x(w);if(m<pad+8||m>W-pad-8)continue;
+    if(Math.abs(m-X)>22)t+=`<circle cx="${m}" cy="${Y}" r="2.5" fill="${w>z&&w<=a?'#fff':'var(--mut)'}" opacity="${w>z&&w<=a?.95:.55}"/>`;
+    if(w%step===0&&m>24&&m<W-24)t+=`<text x="${m}" y="${Y+36}" text-anchor="middle">${w}</text>`}
+  t+=`<circle class="now" cx="${X}" cy="${Y}" r="14" fill="#fff"/><circle cx="${X}" cy="${Y}" r="8" fill="var(--blue)"/>`;
+  // Die Zahl von heute steht über ihrem Punkt. Start und Ziel weichen, wenn sie sich sonst berühren.
+  const l=(q,n,v,k,on)=>`<text x="${q}" y="13" text-anchor="${k}">${n}</text><text class="${on?'big':'v'}" x="${q}" y="${on?42:36}" text-anchor="${k}">${kg(v)}</text>`;
+  if(X>108)t+=l(0,'Start',a,'start');
+  if(z>P.goal&&X<W-108)t+=l(W,'Ziel',P.goal,'end');
+  s.innerHTML=t+(X<50?l(0,'Jetzt',z,'start',1):X>W-50?l(W,'Jetzt',z,'end',1):l(X,'Jetzt',z,'middle',1));
+  s.setAttribute('aria-label',`Vom Start mit ${kg(a)} kg bis zum Ziel mit ${kg(P.goal)} kg. Jetzt ${kg(z)} kg.`);
 }
 // Von Tag zu Tag schwankt das Gewicht stark. Mit täglichen Werten zählt deshalb das Tempo über mindestens vier Wochen.
 const since=()=>D.some(e=>e.auto)?D.findLast(e=>days(e.date,D.at(-1).date)>=28)||D[0]:D.at(-2);
@@ -184,15 +192,32 @@ function render(){
 }
 
 /* ---------- Formular ---------- */
-$('ups').innerHTML=Object.entries(V).map(([k,n])=>`<label class="up"><svg class="ic" aria-hidden="true"><use href="#i-pic"/></svg>${n}<small id="fQ-${k}">Foto wählen</small><input id="fP-${k}" type="file" accept="image/*" aria-label="Foto ${n}"></label>`).join('');
-const names=()=>Object.keys(V).forEach(k=>$('fQ-'+k).textContent=$('fP-'+k).files[0]?.name||(edit?.photos?.[k]?'Ersetzen':'Foto wählen'));$('ups').onchange=names;
-$('fM').innerHTML=MK.map(k=>`<label>${M[k][0]}<input id="fM-${k}" type="number" min="10" max="250" step="0.5"></label>`).join('');
+$('ups').innerHTML=Object.entries(V).map(([k,n])=>`<label class="up"><svg class="ic" aria-hidden="true"><use href="#i-pic"/></svg><img class="ph" id="fI-${k}" alt="" hidden><span>${n}<small id="fQ-${k}"></small></span><input id="fP-${k}" type="file" accept="image/*" aria-label="Foto ${n}"></label>`).join('');
+let previews=[];
+function names(){
+  previews.forEach(u=>URL.revokeObjectURL(u));previews=[];
+  for(const k of Object.keys(V)){
+    const x=$('fP-'+k).files[0],old=edit?.photos?.[k],i=$('fI-'+k);let u=old&&src(old);if(x)previews.push(u=URL.createObjectURL(x));
+    // Manche Formate kann der Browser nicht zeigen. Dann bleibt das Symbol, und der Text sagt, dass ein Foto da ist.
+    i.hidden=true;i.onload=()=>i.hidden=false;if(u)i.src=u;else i.removeAttribute('src');
+    $('fQ-'+k).textContent=x?'Ausgewählt':old?'Ersetzen':'Hinzufügen'}
+}
+$('ups').onchange=names;
+$('fM').innerHTML=MK.map(k=>`<label>${M[k][0]}<span><input id="fM-${k}" type="number" min="10" max="250" step="0.5" inputmode="decimal" placeholder="–">cm</span></label>`).join('');
+// Der letzte Wert vor dem gewählten Tag: Vergleich beim Tippen und Ausgangspunkt für Plus und Minus.
+const last=()=>D.filter(e=>e.date<($('fD').value||today())&&e.date!==edit?.date).at(-1);
+function hint(){
+  const p=last(),w=+$('fW').value;$('fW').placeholder=p?f(p.weight,1):'0,0';
+  $('fH').textContent=!p?'Deine erste Messung':w>0?`${sg(w-p.weight,1)} kg seit dem ${dt(p.date)}`:`Zuletzt ${kg(p.weight)} kg am ${dt(p.date)}`;
+}
+$('fW').oninput=$('fD').onchange=hint;
+for(const[id,d]of[['fLess',-.1],['fMore',.1]])$(id).onclick=()=>{const w=+$('fW').value||last()?.weight||80;$('fW').value=Math.min(350,Math.max(30,w+d)).toFixed(1);hint()};
 const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
 let up={};
 function openForm(id){
   edit=raw.find(e=>e.date===id)||null;up={};armed=false;$('form').reset();names();$('fMsg').textContent='';$('dT').textContent=edit?'Messung bearbeiten':'Neue Messung';$('del').hidden=!edit;$('del').textContent='Messung löschen';
   $('fD').value=edit?.date||today();$('fW').value=edit?.weight??'';$('extra').open=[edit?.photos,edit?.m].some(o=>o&&Object.keys(o).length);$('fN').value=edit?.note||'';MK.forEach(k=>$('fM-'+k).value=edit?.m?.[k]??'');
-  $('dlg').showModal();if(!edit)$('fW').focus();
+  hint();$('dlg').showModal();$('fBody').scrollTop=0;$(edit?'dT':'fW').focus();
 }
 async function shrink(file){const b=await createImageBitmap(file),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return new Promise((y,n)=>c.toBlob(o=>o?y(o):n(Error('Bild')),'image/jpeg',.87))}
 const files=()=>Object.keys(V).map(v=>[v,$('fP-'+v).files[0]]).filter(x=>x[1]);
