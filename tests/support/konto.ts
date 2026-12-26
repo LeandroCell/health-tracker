@@ -31,17 +31,16 @@ export async function createKey(page: Page) {
 export async function expectReadable(page: Page, atLeast: number) {
   const texts = page.getByRole("main").locator("h1, h2, p, label, input:not([type=hidden], [type=range], [type=radio]), button, a, li, li span");
   expect(await texts.count()).toBeGreaterThan(atLeast);
-  // Mitten im Übergang ist ein Hintergrund noch halb durchsichtig. Endlose Bewegungen wartet niemand ab.
-  await page.evaluate(() => Promise.all(document.getAnimations()
-    .filter((animation) => animation.playState === "running" && Number.isFinite(animation.effect?.getComputedTiming().endTime))
-    .map((animation) => animation.finished.catch(() => {}))));
   for (const text of await texts.all()) {
-    const [color, background] = await text.evaluate((element) => {
-      let holder: Element = element;
-      while (getComputedStyle(holder).backgroundColor === "rgba(0, 0, 0, 0)" && holder.parentElement) holder = holder.parentElement;
-      return [getComputedStyle(element).color, getComputedStyle(holder).backgroundColor] as const;
-    });
-    expect(contrast(color, background), `${await text.textContent()}: ${color} auf ${background}`).toBeGreaterThanOrEqual(4.5);
+    // Mitten in einem Übergang stimmen die Farben noch nicht. Dann wird kurz darauf noch einmal gemessen.
+    await expect(async () => {
+      const [color, background] = await text.evaluate((element) => {
+        let holder: Element = element;
+        while (getComputedStyle(holder).backgroundColor === "rgba(0, 0, 0, 0)" && holder.parentElement) holder = holder.parentElement;
+        return [getComputedStyle(element).color, getComputedStyle(holder).backgroundColor] as const;
+      });
+      expect(contrast(color, background), `${await text.textContent()}: ${color} auf ${background}`).toBeGreaterThanOrEqual(4.5);
+    }).toPass({ timeout: 3000, intervals: [100, 250, 500] });
   }
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

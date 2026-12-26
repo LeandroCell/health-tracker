@@ -258,6 +258,7 @@
   display: block;
   color: var(--label-2);
   font-size: 0.9375rem;
+  white-space: pre-line;
 }
 
 .rowValue {

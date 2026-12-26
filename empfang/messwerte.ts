@@ -8,7 +8,7 @@ const same = times(1);
 /** Schreibweisen je Einheit. Verglichen wird in Kleinbuchstaben und ohne Leerzeichen, Punkte und Klammern. */
 const units = {
   "count/min": { "count/min": same, "counts/min": same, bpm: same, "/min": same, "1/min": same, "schläge/min": same, "schläge/minute": same, "beats/min": same, "atemzüge/min": same, "breaths/min": same, "count/s": times(60) },
-  kcal: { kcal: same, kj: times(1 / 4.184) },
+  kcal: { kcal: same, kj: times(1 / 4.184), j: times(1 / 4184) },
   min: { min: same, mins: same, minuten: same, minutes: same, s: times(1 / 60), sec: times(1 / 60), sek: times(1 / 60), h: times(60), hr: times(60), std: times(60) },
   km: { km: same, m: times(0.001), mi: times(1.609344), yd: times(0.0009144), ft: times(0.0003048) },
   count: { count: same, counts: same, stockwerke: same, etagen: same, floors: same },

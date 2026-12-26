@@ -31,6 +31,14 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, id: person_id, occurred_at: "2026-01-15T07:00:00Z", time_zone: "Europe/Berlin", name: "Hafermüsli", amount: 60, kcal: 372.5 }),
     change: "name = 'x'", // Das Ändern von Menge und Zeit prüft ein eigener Test.
   },
+  workouts: {
+    readable: true,
+    row: (person_id) => ({
+      person_id, id: person_id, started_at: "2026-01-15T17:00:00Z", time_zone: "Europe/Berlin", seconds: 3600, name: "Oberkörper A", program: "gym", goal: "build", kcal: 310,
+      sets: JSON.stringify([{ exercise: "bankdruecken", set: 1, reps: 8, weight: 60 }]),
+    }),
+    change: "name = 'x'",
+  },
   nutrition_goals: {
     readable: true,
     row: (person_id) => ({ person_id, kcal: 2100, water: 2000 }),
@@ -171,6 +179,7 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     weight_entries: "INSERT SELECT",
     weight_photos: "INSERT SELECT",
     weight_profile: "INSERT SELECT",
+    workouts: "INSERT SELECT",
   });
 });
 
@@ -237,6 +246,7 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated weight_photos INSERT", columns: "content id" },
     { right: "authenticated weight_profile INSERT", columns: "age goal goal_is_normal height" },
     { right: "authenticated weight_profile UPDATE", columns: "age goal goal_is_normal height" },
+    { right: "authenticated workouts INSERT", columns: "goal id kcal name program seconds sets started_at time_zone" },
   ]);
 });
 
@@ -439,6 +449,45 @@ describe("Gewicht und Fotos", () => {
     const before = await everything("weight_photos");
     await expect(as(PERSON_A, "insert into public.weight_photos (id, content) values ($1, 'x')", [PERSON_B])).rejects.toThrow("duplicate key");
     expect(await everything("weight_photos")).toEqual(before);
+  });
+});
+
+describe("Trainings", () => {
+  const NEW_ID = "00000000-0000-4000-8000-0000000000fc";
+  const as = (person: string, sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(person), sql, params);
+  const row = (change: Row = {}): Row => ({ ...TABLES.workouts!.row(PERSON_A), id: NEW_ID, ...change });
+  const add = (change: Row = {}) => {
+    const own = row(change);
+    delete own.person_id;
+    return as(PERSON_A, ...insertSql("workouts", own));
+  };
+
+  test("anlegen und löschen geht nur bei eigenen Zeilen, ändern gar nicht", async () => {
+    await add();
+    expect((await db.query("select person_id from public.workouts where id = $1", [NEW_ID])).rows).toEqual([{ person_id: PERSON_A }]);
+    await expect(as(PERSON_A, "update public.workouts set seconds = 1")).rejects.toThrow("permission denied");
+    await as(PERSON_A, "delete from public.workouts");
+    expect((await db.query("select person_id from public.workouts")).rows).toEqual([{ person_id: PERSON_B }]);
+  });
+
+  test("die Person lässt sich nicht mitschicken, dieselbe Kennung legt nichts doppelt an", async () => {
+    const before = await everything("workouts");
+    await expect(as(PERSON_A, ...insertSql("workouts", row({ person_id: PERSON_B })))).rejects.toThrow("permission denied");
+    await expect(add({ id: PERSON_A })).rejects.toThrow("duplicate key");
+    await expect(add({ id: PERSON_B })).rejects.toThrow("duplicate key");
+    expect(await everything("workouts")).toEqual(before);
+  });
+
+  test("Grenzen: Erlaubtes geht, alles daneben nicht", async () => {
+    const sets = (count: number) => JSON.stringify(Array.from({ length: count }, (_, index) => ({ exercise: "x", set: index + 1, reps: 1 })));
+    for (const change of [{ seconds: 1 }, { seconds: 43200 }, { kcal: null }, { kcal: 0 }, { kcal: 5000 }, { goal: "lose" }, { name: "x".repeat(60) }, { sets: sets(100) }]) {
+      await add(change);
+      await as(PERSON_A, "delete from public.workouts where id = $1", [NEW_ID]);
+    }
+    for (const change of [
+      { seconds: 0 }, { seconds: 43201 }, { kcal: -1 }, { kcal: 5001 }, { goal: "x" }, { name: "" }, { name: "x".repeat(61) }, { program: "Gym 1" }, { time_zone: "Mond/Krater" },
+      { started_at: "1999-12-31T00:00:00Z" }, { sets: "[]" }, { sets: "{}" }, { sets: "null" }, { sets: sets(101) }, { sets: JSON.stringify([{ exercise: "x".repeat(20001) }]) },
+    ]) await expect(add(change), JSON.stringify(change).slice(0, 60)).rejects.toThrow();
   });
 });
 
