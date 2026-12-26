@@ -88,21 +88,27 @@ export async function fetchFood(code: string): Promise<Lookup> {
   return { kind: "found", food: toFood(code, product) };
 }
 
-/** Markenprodukte aus Deutschland. Gibt es dort keines, sucht es weltweit weiter, danach mit einzelnen Wörtern. */
-export async function fetchBrands(input: string): Promise<{ kind: "found"; hits: BrandHit[] } | Exclude<Failure, { kind: "unknown" }>> {
+/** So viele genaue Treffer reichen. Darunter kommt Ähnliches dazu. */
+const ENOUGH = 5;
+
+/** Markenprodukte aus Deutschland. Gibt es dort kaum welche, kommt dazu, was ähnlich heißt oder klingt, danach die ganze Welt und einzelne Wörter. */
+export async function fetchBrands(input: string): Promise<{ kind: "found"; hits: BrandHit[]; similar: boolean } | Exclude<Failure, { kind: "unknown" }>> {
+  let hits: BrandHit[] = [];
+  let similar = false;
   for (const scope of SCOPES) {
     const query = brandQuery(input, scope);
-    if (!query) break;
+    if (!query) continue;
     const parameters = new URLSearchParams({ q: query, langs: "de", page_size: "50", fields: SEARCH_FIELDS });
     const result = await ask(`${address(SEARCH_ADDRESS)}/search?${parameters}`, MAX_SEARCH_BYTES);
-    if (result.kind === "unknown") return { kind: "broken" };
-    if (result.kind !== "answer") return result;
-    const hits = toBrandHits(result.answer);
-    if (!hits) {
-      broken("unerwartete Antwort der Suche");
-      return { kind: "broken" };
+    const found = result.kind === "answer" ? toBrandHits(result.answer) : null;
+    if (!found) {
+      if (hits.length) break;
+      if (result.kind === "answer") broken("unerwartete Antwort der Suche");
+      return { kind: result.kind === "busy" ? "busy" : "broken" };
     }
-    if (hits.length) return { kind: "found", hits };
+    if (!hits.length) similar = scope === "similar" || scope === "some";
+    hits = [...hits, ...found.filter(({ code }) => !hits.some((hit) => hit.code === code))];
+    if (hits.length >= ENOUGH || (hits.length && scope !== "germany")) break;
   }
-  return { kind: "found", hits: [] };
+  return { kind: "found", hits, similar: similar && hits.length > 0 };
 }

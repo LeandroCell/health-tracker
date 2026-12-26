@@ -47,6 +47,7 @@ function searchFoods(query) {
   const hit = (code, product_name, brands, nutriments = {}) => ({ code, product_name, brands, nutriments });
   if (query.includes("Störung")) return [500, {}];
   if (query.includes("Weltkekse")) return [200, { hits: query.includes("germany") ? [] : [hit("2001234567893", "Weltkekse", ["xx:fernweh"], { "energy-kcal_100g": 452 })] }];
+  if (query.includes("Haverkeks~2")) return [200, { hits: [hit("2001234567893", "Haferkekse", ["xx:musterbäckerei"], { "energy-kcal_100g": 450 })] }];
   if (!/kekse/i.test(query)) return [200, { hits: [] }];
   return [200, { hits: [
     hit("2005550004445", "<img src=x onerror=alert(1)>Kekse", ["<b>Marke</b>"]),

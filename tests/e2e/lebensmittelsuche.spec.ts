@@ -63,6 +63,15 @@ test("gibt es in Deutschland nichts, sucht es weltweit", async ({ page }) => {
   await expect(hits(page, "Marken").getByRole("listitem")).toContainText(["Fernweh, 452 kcal"]);
 });
 
+test("falsch geschrieben: Ähnliches kommt trotzdem und steht als ähnlich da", async ({ page }) => {
+  await open(page);
+  await field(page).fill("Haverkeks");
+  await expect(hits(page, "Marken").getByRole("listitem")).toContainText(["Haferkekse"]);
+  await expect(finder(page)).toContainText("„Haverkeks“ gibt es so nicht. Das hier ist ähnlich:");
+  await field(page).fill("spageti");
+  await expect(hits(page, "Grundlebensmittel").getByRole("listitem").first()).toContainText("Teigwaren eifrei, gekocht");
+});
+
 test("nichts gefunden, Störung und leeren", async ({ page }) => {
   await open(page);
   await field(page).fill("xqzwvk");

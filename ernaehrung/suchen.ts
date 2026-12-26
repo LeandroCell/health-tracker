@@ -1,5 +1,6 @@
 import { localTime, toInstant } from "../tagebuch/zeit";
 import { parseBarcode } from "./barcode";
+import { heard, sound } from "./klang";
 import { type Nutrients, cleanText } from "./naehrwerte";
 
 /** Zeile aus grundlebensmittel.json: Code, Name, kcal, Fett, gesättigte Fettsäuren, Kohlenhydrate, Zucker, Ballaststoffe, Eiweiß, Salz, je 100 g. */
@@ -20,8 +21,8 @@ export const prepare = (rows: BaseRow[]): Index => rows.map((row) => {
   return { row, words: parts, joined: parts.join("") };
 });
 
-/** Ein Muster, das genau einen falschen, fehlenden oder überzähligen Buchstaben erlaubt. `word` enthält nur Buchstaben und Ziffern. */
-const nearly = (word: string) => new RegExp(Array.from({ length: word.length - 1 }, (_, i) => `${word.slice(0, i + 1)}.?${word.slice(i + 1)}|${word.slice(0, i + 1)}.?${word.slice(i + 2)}`).join("|"));
+/** Ein Muster für den Anfang, das genau einen falschen, fehlenden oder überzähligen Buchstaben erlaubt. `word` enthält nur Buchstaben und Ziffern. */
+const nearly = (word: string) => new RegExp(`^(?:${Array.from({ length: word.length - 1 }, (_, i) => `${word.slice(0, i + 1)}.?${word.slice(i + 1)}|${word.slice(0, i + 1)}.?${word.slice(i + 2)}`).join("|")})`);
 
 const MOST = 12;
 
@@ -42,6 +43,11 @@ export const MEANT: Record<string, string[]> = {
   quark: ["M713100", "M713300", "M713500"],
   wurst: ["W140000", "W234000", "W211200", "Y021312"],
   reis: ["C352032", "C352000"],
+  mozzarella: ["M032100", "M0A1000"],
+  zwiebel: ["G480100", "G482100"],
+  zwiebeln: ["G480100", "X548163", "G482100"],
+  schinken: ["W424000", "W443000"],
+  wasser: ["N110000"],
   cola: ["N330000", "N340000"],
   bier: ["P163000", "P161000", "P150000"],
   brotchen: ["B511000", "B411000", "B521000"],
@@ -49,21 +55,54 @@ export const MEANT: Record<string, string[]> = {
   pommes: ["X654042", "K130200"],
 };
 
-/** Passende Grundlebensmittel, die einfachsten zuerst. Erst wenn nichts genau passt, zählen Tippfehler mit. */
-export function searchBase(index: Index, query: string): BaseFood[] {
-  const wanted = words(query);
-  const joined = wanted.join("");
-  if (joined.length < 2) return [];
-  let found = index.filter((item) => wanted.every((word) => item.joined.includes(word)));
-  if (!found.length) {
-    const tests = wanted.map((word) => (word.length < 5 ? { test: (text: string) => text.includes(word) } : nearly(word)));
-    found = index.filter((item) => tests.every((one) => one.test(item.joined)));
+/** Stehen alle Wörter so in einem Namen? */
+const exactly = (index: Index, wanted: string[]) => index.filter((item) => wanted.every((word) => item.joined.includes(word)));
+
+/** Der Name ohne Lücken, ab jedem seiner Wörter. */
+const starts = (item: Index[number]) => item.words.map((_, i) => item.words.slice(i).join(""));
+
+const sounds = new Map<string, string>();
+const soundOf = (word: string) => sounds.get(word) ?? (sounds.set(word, sound(word)), sounds.get(word)!);
+
+/** Passende Grundlebensmittel, die einfachsten zuerst. Passt nichts genau, kommt Ähnliches: erst mit einem Tippfehler, dann nach dem Klang. */
+export function searchBase(index: Index, query: string): { foods: BaseFood[]; similar: boolean } {
+  const typed = words(query);
+  if (typed.join("").length < 2) return { foods: [], similar: false };
+  // „Tomaten“ meint die Tomate, nicht nur Tomatenmark. Gibt es die Einzahl als eigenes Wort, gilt sie.
+  const single = typed.map((word) => (word.length > 4 ? word.replace(/n$/, "") : word));
+  const wanted = index.some((item) => single.every((word) => item.words.includes(word))) ? single : typed;
+  const meant = Object.hasOwn(MEANT, typed.join("")) ? MEANT[typed.join("")] : undefined;
+  const known = typed.map(heard);
+  const same = known.every((word, i) => word === typed[i]);
+  const exact = exactly(index, wanted);
+  // „Kola“ steckt auch in „Schokolade“. Beginnt damit kein Wort und klingt es wie ein bekanntes, geht das vor.
+  if (exact.length && (same || exact.some((item) => typed.every((word) => starts(item).some((text) => text.startsWith(word)))))) return { foods: order(index, exact, wanted, meant), similar: false };
+  // Ein bekanntes Wort, etwa eine Marke: Fehlt es in der Liste, raten wir nicht weiter.
+  if (!same) {
+    const found = exactly(index, known);
+    return { foods: order(index, found, known, MEANT[known.join("")]), similar: found.length > 0 };
   }
+  const tests = single.map((word) => (word.length < 5 ? new RegExp(`^${word}`) : nearly(word)));
+  const alike = (part: string, word: string) => part[0] === word[0] && Math.abs(part.length - word.length) <= 2 && sound(word).length > 2 && soundOf(part) === soundOf(word);
+  const attempts = [
+    () => index.filter((item) => tests.every((one) => starts(item).some((text) => one.test(text)))),
+    () => index.filter((item) => typed.every((word) => item.words.some((part) => alike(part, word)))),
+  ];
+  for (const attempt of attempts) {
+    const found = attempt();
+    // Die einfachen zuerst: Ihr erstes Wort ist ungefähr so lang wie das getippte.
+    const plain = found.filter(({ words: [first = ""] }) => Math.abs(first.length - typed[0]!.length) <= 2);
+    if (found.length) return { foods: [...order(index, plain, typed), ...order(index, found.filter((item) => !plain.includes(item)), typed)].slice(0, MOST), similar: true };
+  }
+  return { foods: [], similar: false };
+}
+
+function order(index: Index, found: Index, wanted: string[], meant: string[] = []): BaseFood[] {
+  const joined = wanted.join("");
   const rank = (item: Index[number]) =>
     // Beginnt der Name mit genau diesen Wörtern, egal ob zusammen oder getrennt geschrieben, steht er vorn.
     item.joined === joined ? 0 : item.words.some((_, i) => item.words.slice(0, i + 1).join("") === joined) ? 1
       : item.joined.startsWith(joined) ? 2 : wanted.every((word) => item.words.includes(word)) ? 3 : wanted.every((word) => item.words.some((part) => part.startsWith(word))) ? 4 : 5;
-  const meant = Object.hasOwn(MEANT, joined) ? MEANT[joined]! : [];
   const rare = (item: Index[number]) => Number(item.words.some((word) => RARE.some((one) => word === one || (one.length > 3 && word.endsWith(one))) && !wanted.some((one) => word.includes(one))));
   return [
     ...meant.flatMap((code) => index.find(({ row }) => row[0] === code) ?? []),
@@ -73,8 +112,8 @@ export function searchBase(index: Index, query: string): BaseFood[] {
   ].slice(0, MOST).map(({ row }) => toBaseFood(row));
 }
 
-/** Wo und wie genau: alle Wörter in Deutschland, alle Wörter weltweit, oder nur einzelne Wörter in Deutschland. */
-export const SCOPES = ["germany", "world", "some"] as const;
+/** Wo und wie genau: alle Wörter in Deutschland, ähnlich Geschriebenes und Klingendes dort, alle Wörter weltweit, nur einzelne Wörter in Deutschland. */
+export const SCOPES = ["germany", "similar", "world", "some"] as const;
 
 /** Suchtext für Open Food Facts, oder null, wenn er zu kurz ist oder dasselbe wie „germany“ wäre. Zeichen und Wörter mit eigener Bedeutung in der Abfrage fallen weg. */
 export function brandQuery(input: string, scope: (typeof SCOPES)[number] = "germany") {
@@ -82,7 +121,13 @@ export function brandQuery(input: string, scope: (typeof SCOPES)[number] = "germ
   const text = parts.join(" ");
   if (text.length < 3 || (scope === "some" && parts.length < 2)) return null;
   if (scope === "world") return text;
-  return `${scope === "some" ? `(${parts.join(" OR ")})` : text} AND countries:"en:germany"`;
+  // „~2“ erlaubt Open Food Facts zwei falsche Buchstaben. Kurze Wörter träfen damit fast alles.
+  const close = (word: string) => {
+    const known = heard(fold(word));
+    const loose = word.length < 4 ? word : `${word}~${word.length < 6 ? 1 : 2}`;
+    return known === fold(word) ? loose : `(${loose} OR ${known})`;
+  };
+  return `${scope === "some" ? `(${parts.join(" OR ")})` : scope === "similar" ? parts.map(close).join(" ") : text} AND countries:"en:germany"`;
 }
 
 export type BrandHit = { code: string; name: string; brand: string | null } & Pick<Nutrients, "kcal" | "protein" | "fat" | "carbohydrates">;

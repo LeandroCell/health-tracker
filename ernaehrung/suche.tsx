@@ -14,10 +14,11 @@ import type { LogEntry } from "./protokoll-daten";
 import { SmallSlice } from "./scheibe";
 import { type BaseFood, type BaseRow, type BrandHit, type Index, brandQuery, prepare, searchBase } from "./suchen";
 
-type Brands = { kind: "idle" } | { kind: "loading" } | { kind: "found"; hits: BrandHit[] } | { kind: "busy" | "broken" | "offline" };
+type Brands = { kind: "idle" } | { kind: "loading" } | { kind: "found"; hits: BrandHit[]; similar: boolean } | { kind: "busy" | "broken" | "offline" };
 
 /** So lange nach dem letzten Buchstaben geht die Anfrage an die große Datenbank. */
 const PAUSE = 400;
+const NOTHING = { foods: [], similar: false };
 const FIRST = { base: 5, brands: 12 };
 
 const notices = {
@@ -71,7 +72,7 @@ function Hits({ label, picks, onDone, ...day }: { label: string; picks: Choice[]
 export function FoodSearch({ recent, tag, first }: { recent: LogEntry[]; tag?: string; first: string }) {
   const id = useId();
   const [query, setQuery] = useState("");
-  const [base, setBase] = useState<BaseFood[]>([]);
+  const [{ foods: base, similar }, setBase] = useState<{ foods: BaseFood[]; similar: boolean }>(NOTHING);
   const [brands, setBrands] = useState<Brands>({ kind: "idle" });
   const [all, setAll] = useState(false);
   const [done, setDone] = useState<string>();
@@ -84,7 +85,7 @@ export function FoodSearch({ recent, tag, first }: { recent: LogEntry[]; tag?: s
     setAll(false);
     setDone(undefined);
     clearTimeout(timer.current);
-    if (!text.trim()) setBase([]);
+    if (!text.trim()) setBase(NOTHING);
     else loadIndex().then((loaded) => turn === latest.current && setBase(searchBase(loaded, text)), () => {});
     if (!brandQuery(text)) return setBrands({ kind: "idle" });
     setBrands({ kind: "loading" });
@@ -98,6 +99,8 @@ export function FoodSearch({ recent, tag, first }: { recent: LogEntry[]; tag?: s
   const day = { tag, first, onDone: setDone };
   const hits = brands.kind === "found" ? brands.hits : [];
   const empty = brands.kind === "found" && !hits.length && !base.length;
+  // Erst wenn beide Quellen nichts Genaues haben, sagt es die Seite dazu.
+  const guessed = brands.kind === "found" && (similar || brands.similar) && (similar || !base.length) && (brands.similar || !hits.length);
   const more = base.length > FIRST.base || hits.length > FIRST.brands;
   const cut = <T,>(items: T[], most: number) => (all ? items : items.slice(0, most));
   return (
@@ -118,6 +121,7 @@ export function FoodSearch({ recent, tag, first }: { recent: LogEntry[]; tag?: s
       {done && <Notice tone="good">{done}</Notice>}
       {query.trim() ? (
         <>
+          {guessed && <p className={styles.searching}>„{query.trim()}“ gibt es so nicht. Das hier ist ähnlich:</p>}
           {base.length > 0 && <Hits label="Grundlebensmittel" picks={cut(base, FIRST.base).map(fromBase)} {...day} />}
           {hits.length > 0 && <Hits label="Marken" picks={cut(hits, FIRST.brands).map(fromBrand)} {...day} />}
           {brands.kind === "loading" && <p className={styles.searching} aria-hidden="true">Marken werden gesucht …</p>}
