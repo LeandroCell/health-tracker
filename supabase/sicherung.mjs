@@ -24,6 +24,10 @@ export const TABLES = [
   { name: "foods", order: "id" },
   { name: "food_log", order: "id" },
   { name: "nutrition_goals", order: "person_id" },
+  // Zutaten verweisen auf Rezepte.
+  { name: "recipes", order: "id" },
+  { name: "recipe_items", order: "recipe_id,position" },
+  { name: "shopping_items", order: "id" },
   // Ein Foto ist groß. Die Fotos bleiben verschlüsselt, den Schlüssel hat Justin.
   { name: "weight_photos", order: "id", page: 10 },
 ];
