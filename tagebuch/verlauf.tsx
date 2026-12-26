@@ -26,7 +26,7 @@ export function CaffeineCourse({ course, timeZone, bedtimeKnown }: { course: Cou
     <Section title="Koffein im Körper" footnote={<>
       Geschätzt aus deinen Einträgen der letzten 48 Stunden, mit {HALF_LIFE.usual} Stunden Halbwertszeit: So lange dauert es im Mittel, bis die Hälfte abgebaut ist.
       Bei gesunden Erwachsenen sind es {HALF_LIFE.short} bis {HALF_LIFE.long} Stunden, das zeigt die helle Fläche. Schwangerschaft, Medikamente und die Leber ändern den Abbau.
-      Quelle: <a href="https://www.efsa.europa.eu/sites/default/files/corporate_publications/files/efsaexplainscaffeine150527.pdf">EFSA, 2015</a>.
+      Quelle: <a className={styles.source} href="https://www.efsa.europa.eu/sites/default/files/corporate_publications/files/efsaexplainscaffeine150527.pdf">EFSA, 2015</a>.
       {!bedtimeKnown && " Sobald 14 Nächte mit Schlafphasen da sind, reicht die Kurve bis zu deiner üblichen Schlafenszeit."}
     </>}>
       <Card>
@@ -42,12 +42,12 @@ export function CaffeineCourse({ course, timeZone, bedtimeKnown }: { course: Cou
           </div>
         </dl>
         <div className={styles.plot} role="img" aria-label={`Kurve von ${clock(start)} bis ${clock(end)} Uhr. Die Werte stehen darüber.`}>
-          {lines.map((mg) => <span key={mg} className={styles.level} style={{ bottom: `${up(mg) * 100}%` }}>{mg.toLocaleString("de-DE")} mg</span>)}
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none">
             <path className={styles.range} d={`M${path("high")} L${path("low", points.toReversed())}Z`} />
             <path className={styles.ahead} d={`M${path("usual")}`} />
             <path className={styles.line} d={`M${path("usual", points.filter(({ at }) => at <= now.at))}`} />
           </svg>
+          {lines.map((mg) => <span key={mg} className={styles.level} style={{ bottom: `${up(mg) * 100}%` }}>{mg.toLocaleString("de-DE")} mg</span>)}
           <span className={styles.now} style={{ left: `${across(now.at) * 100}%`, bottom: `${up(now.usual) * 100}%` }} />
         </div>
         <div className={styles.hours} aria-hidden="true">
