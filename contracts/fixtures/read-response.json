@@ -17,5 +17,51 @@
     { "day": "2026-01-14", "weight": 80.6, "measurements": {} },
     { "day": "2026-01-15", "weight": 80.4, "measurements": { "waist": 90.5, "arm": 34 } }
   ],
-  "weightGoal": 79
+  "weightGoal": 79,
+  "otherDailyMetrics": [
+    { "day": "2026-01-15", "metric": "sleep_minutes", "source": "garmin", "value": 432 }
+  ],
+  "healthValues": [
+    {
+      "day": "2026-01-15", "metric": "heart_rate", "source": "apple", "unit": "count/min", "timeZone": "Europe/Berlin",
+      "values": [
+        { "hour": 7, "samples": 2, "total": 130, "minimum": 60, "average": 65, "maximum": 70 },
+        { "hour": 8, "samples": 1, "total": 80, "minimum": 80, "average": 80, "maximum": 80 },
+        { "hour": 24, "samples": 3, "total": 210, "minimum": 60, "average": 70, "maximum": 80 }
+      ]
+    }
+  ],
+  "weightDetails": [
+    { "day": "2026-01-14", "note": null, "otherMeasurements": {}, "photoLines": {}, "assessments": [] },
+    {
+      "day": "2026-01-15", "note": "Nach dem Sport",
+      "otherMeasurements": { "chest": { "value": 102, "origin": "unknown" }, "hip": { "value": 101, "origin": "photo" } },
+      "photoLines": { "hip": [0.2, 0.8, 0.5] },
+      "assessments": [{ "region": "Bauch", "rating": 2, "text": "Etwas schmaler." }]
+    }
+  ],
+  "weightProfile": { "height": 180, "age": 30, "goalIsAutomatic": false },
+  "diaryEntries": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000e1", "day": "2026-01-15", "occurredAt": "2026-01-15T07:30:00.000Z", "timeZone": "Europe/Berlin",
+      "mood": 4, "energy": 3, "stress": null, "caffeineMg": 80, "alcoholDrinks": null, "breathingMinutes": null, "meditationMinutes": 10,
+      "note": "Gut geschlafen", "custom": { "00000000-0000-4000-8000-0000000000f1": true }
+    }
+  ],
+  "diaryFields": [
+    { "id": "00000000-0000-4000-8000-0000000000f1", "name": "Sauna", "type": "boolean", "createdAt": "2026-01-01T08:00:00.000Z", "archivedAt": null }
+  ],
+  "habits": [
+    { "id": "00000000-0000-4000-8000-0000000000a1", "name": "Dehnen", "symbol": "check", "weeklyGoal": 3, "createdAt": "2026-01-01T08:00:00.000Z", "archivedAt": null }
+  ],
+  "habitChecks": [
+    { "habitId": "00000000-0000-4000-8000-0000000000a1", "day": "2026-01-14" }
+  ],
+  "foods": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000b1", "code": null, "name": "Hafermüsli", "brand": null, "unit": "g",
+      "kcal": 372.5, "fat": 7, "saturatedFat": null, "carbohydrates": 58.7, "sugars": 1, "fiber": 10, "protein": 13.5, "salt": 0.01
+    }
+  ],
+  "settings": { "watch": "garmin", "reminder": { "time": "20:00", "timeZone": "Europe/Berlin" } }
 }

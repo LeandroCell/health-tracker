@@ -68,7 +68,7 @@ Weitere Tabellen, etwa für Trainingssätze oder Blutwerte, kommen mit ihrer Stu
 
 ## Lesezugang
 
-Ab 1.12. Ein eigenes Programm, etwa ein Dashboard, holt damit die Werte der Person ab. Ändern kann es nichts.
+Ab 1.12. Ein eigenes Programm, etwa ein Dashboard, holt damit alle Daten der Person ab, auch Tagebuch, Notizen und Gewohnheiten. Ändern kann es nichts.
 
 `GET /api/read?from=2026-01-14&to=2026-01-15` mit `Authorization: Bearer <Leseschlüssel>`
 
@@ -77,9 +77,16 @@ Ab 1.12. Ein eigenes Programm, etwa ein Dashboard, holt damit die Werte der Pers
 - **Zeitraum:** Beide Tage sind Pflicht und zählen mit, höchstens 400 Tage. Die Antwort enthält immer den ganzen Zeitraum. Das Programm ersetzt damit seine Kopie, so kommen auch Änderungen und gelöschte Werte an.
 - **`dailyMetrics`:** Höchstens ein Wert pro Tag und Messwert, nach der Regel „von Hand vor der Uhr“. `source` nennt die Quelle.
 - **`sleepSegments`:** Alle Phasen der Nächte, deren Tag des Aufwachens im Zeitraum liegt. Maßgeblich ist die gespeicherte Zeitzone der Phase. Gibt es eine Nacht aus zwei Quellen, stehen beide da.
-- **`weightEntries`:** Gewicht in Kilogramm. `measurements` enthält nur Umfänge in Zentimetern, die sicher selbst gemessen sind. Aus Fotos geschätzte und solche ohne vermerkte Herkunft fehlen.
+- **`weightEntries`:** Gewicht in Kilogramm. `measurements` enthält nur Umfänge in Zentimetern, die sicher selbst gemessen sind. Aus Fotos geschätzte und solche ohne vermerkte Herkunft stehen in `weightDetails`.
 - **`weightGoal`:** Das Zielgewicht, `null` ohne Angabe. Steht es im Tracker auf „automatisch“, folgt es aus der Größe.
-- **Nie enthalten:** Fotos, Notizen, Einschätzungen, Messlinien, Größe, Alter, E-Mail, Schlüssel, Tagebuch und alles vom anderen Konto.
+- **`otherDailyMetrics`:** Tageswerte, die nicht in `dailyMetrics` stehen: von der Uhr, wenn ein Handwert gilt, dazu `weight`, falls es eine Uhr geschickt hat.
+- **`healthValues`:** Weitere Messwerte aus Health, je Tag und Messwert zusammengefasst. In `values` steht jede Stunde mit Messungen, `hour` 24 ist der ganze Tag. `total` ist nur bei Mengen wie Kalorien sinnvoll, sonst `average`.
+- **`weightDetails`:** Zu jedem Eintrag aus `weightEntries` die Notiz, die übrigen Umfänge mit `origin` (`photo` ist eine Schätzung, `unknown` ohne vermerkte Herkunft), Messlinien und Einschätzung. `weightProfile` enthält Größe, Alter und ob das Ziel automatisch folgt.
+- **`diaryEntries`:** Tagebuch samt Notizen. `day` ist der Tag am Ort des Eintrags. `custom` enthält die eigenen Felder unter ihrer Kennung aus `diaryFields`.
+- **`habits` und `habitChecks`:** Gewohnheiten und ihre Haken im Zeitraum.
+- **Unabhängig vom Zeitraum** kommen `habits`, `diaryFields` und `foods` (eigene Lebensmittel) immer vollständig, auch Beendetes und Entferntes. Ebenso `weightProfile`, `weightGoal` und `settings` (Uhr und Erinnerung).
+- **Nie enthalten:** Fotos, Schlüssel, E-Mail, Geräte für Mitteilungen, Technisches wie Übertragungen und alles vom anderen Konto.
+- **Größe:** Bei 400 Tagen mit allen Stundenwerten sind es rund 15 MB, bei sieben Tagen unter 0,3 MB. Supabase erlaubt im Gratis-Tarif 5 GB im Monat. Ein Programm holt deshalb nur selten alles und sonst die letzten Tage.
 - **Fehlende Werte** fehlen in der Liste und sind nie 0. Ohne Werte sind die Listen leer.
 - **Neue Bereiche** kommen als neue Felder dazu. Das Programm übergeht Felder, die es nicht kennt. `schemaVersion` steigt nur, wenn sich ein vorhandenes Feld ändert.
 - **Bremse:** Höchstens 60 Abrufe je Schlüssel in zehn Minuten, danach 429. Die zehn Minuten beginnen mit dem ersten Abruf.

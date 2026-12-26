@@ -251,6 +251,21 @@ select (select count(*) from pg_class where oid in ('public.health_values'::regc
 
 Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die neuen Werte.
 
+## 19. Lesezugang auf alles (Ergänzung zu 1.12)
+
+**Noch nirgends ausgeführt.** Vor dem Veröffentlichen der App, sonst antwortet der Lesezugang mit einer Störung. Die jetzige App läuft vorher und nachher weiter und gibt bis dahin nichts Zusätzliches heraus. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270106000000_lesezugang_alles.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `true`, `false`, `false`:
+
+```sql
+select pg_get_functiondef(oid) like '%public.entries%public.habit_checks%public.foods%public.reminders%' as alles,
+  has_function_privilege('service_role', oid, 'execute') as server,
+  has_function_privilege('authenticated', oid, 'execute') as konto, has_function_privilege('anon', oid, 'execute') as offen
+from pg_proc where proname = 'read_values';
+```
+
+Neue Tabellen gibt es nicht, die Sicherung bleibt, wie sie ist.
+
 ## Nach Stufe 0
 
 **Erledigt am 25.12.2026 in `health-echt`.** Justins Schlüssel, die Werte und die Übertragungen aus Stufe 0 gehören jetzt zu Justins Konto. Sie wurden übernommen und nicht gelöscht.

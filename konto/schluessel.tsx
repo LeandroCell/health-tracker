@@ -19,11 +19,11 @@ const kinds = {
   },
   read: {
     title: "Lesezugang für andere Programme",
-    footnote: "Enthalten sind Tageswerte, Schlafphasen, Gewicht, Zielgewicht und selbst gemessene Umfänge. Fotos, Notizen und das Tagebuch bekommt kein Programm.",
+    footnote: "Jeder Lesezugang gibt alles heraus, was du in der App gespeichert hast, auch dein Tagebuch, deine Notizen und deine Gewohnheiten. Das gilt auch für schon erstellte. Nur Fotos und Schlüssel bekommt kein Programm.",
     create: createReadKey, revoke: revokeReadKey, word: "Lesezugang", list: "Lesezugänge",
-    icon: "lock", empty: "Noch kein Lesezugang", about: "Mit einem API-Schlüssel liest ein eigenes Programm deine Werte, etwa ein Dashboard. Ändern kann es nichts.", first: "Lesezugang erstellen", more: "Weiteren Lesezugang erstellen", field: "Dein neuer API-Schlüssel zum Lesen",
-    warning: "Lesezugang sperren? Das Programm, in dem er steckt, bekommt danach keine Werte mehr. Was es schon gespeichert hat, bleibt dort. Das lässt sich nicht rückgängig machen.",
-    hint: "Er erscheint nur dieses eine Mal. Trage ihn jetzt in dein Programm und in den Passwortmanager ein. Wer ihn hat, kann deine Werte lesen.",
+    icon: "lock", empty: "Noch kein Lesezugang", about: "Mit einem API-Schlüssel liest ein eigenes Programm alle deine Daten, etwa ein Dashboard. Ändern kann es nichts.", first: "Lesezugang erstellen", more: "Weiteren Lesezugang erstellen", field: "Dein neuer API-Schlüssel zum Lesen",
+    warning: "Lesezugang sperren? Das Programm, in dem er steckt, bekommt danach nichts mehr. Was es schon gespeichert hat, bleibt dort. Das lässt sich nicht rückgängig machen.",
+    hint: "Er erscheint nur dieses eine Mal. Trage ihn jetzt in dein Programm und in den Passwortmanager ein. Wer ihn hat, kann alle deine Daten lesen, auch das Tagebuch.",
   },
 } as const;
 type Kind = keyof typeof kinds;
