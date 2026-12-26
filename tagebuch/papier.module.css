@@ -1,0 +1,38 @@
+.paper {
+  position: relative;
+  height: clamp(260px, 82vw, 400px);
+  overflow: hidden;
+  border-radius: 30px;
+  background: #f7f7fb;
+  box-shadow: 0 1px 0 var(--glass-edge), 0 14px 34px rgba(20, 12, 60, 0.14);
+}
+
+.paper canvas,
+.paper svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.paper canvas {
+  opacity: 0;
+  cursor: grab;
+  /* Seitlich rührt der Finger in der Tinte, nach oben und unten scrollt er die Seite. */
+  touch-action: pan-y;
+  transition: opacity 0.4s;
+}
+
+.paper canvas[data-drawn] {
+  opacity: 1;
+}
+
+.paper canvas[hidden] {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .paper {
+    background: #101016;
+    box-shadow: 0 0 0 1px var(--glass-edge);
+  }
+}

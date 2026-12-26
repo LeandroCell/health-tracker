@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import styles from "../../konto/konto.module.css";
 import { requirePerson } from "../../konto/sitzung";
 import { PAGE, getEntries, getFields } from "../../tagebuch/daten";
 import { EntryForm } from "../../tagebuch/formular";
 import { EntryList, EntryPages } from "../../tagebuch/liste";
+import { Actions, ButtonLink, Page, Section } from "../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Tagebuch – Health Tracker" };
 
@@ -13,19 +12,20 @@ export default async function DiaryPage({ searchParams }: PageProps<"/tagebuch">
   const wanted = Number((await searchParams).seite);
   const page = Number.isInteger(wanted) && wanted > 1 && wanted < 10_000 ? wanted : 1;
   const [fields, entries] = await Promise.all([getFields(), getEntries(page)]);
+  const shown = entries.slice(0, PAGE);
   return (
-    <main className={styles.page}>
-      <h1>Tagebuch</h1>
-      <p>Trag ein, was du magst. Nichts ist Pflicht.</p>
-      <EntryForm fields={fields} owner={id} />
-
-      <h2 id="eintraege">Letzte Einträge</h2>
-      <EntryList entries={entries.slice(0, PAGE)} fields={fields} />
-      <EntryPages page={page} more={entries.length > PAGE} />
-      <div className={styles.links}>
-        <Link className={styles.secondary} href="/tagebuch/felder">Eigene Felder</Link>
-        <Link className={styles.secondary} href="/konto">Zum Konto</Link>
+    <Page title="Tagebuch" back={{ href: "/eintragen", name: "Eintragen" }} intro="Jeder Eintrag ist ein Tropfen Tinte: Die Farbe zeigt deine Stimmung, die Größe deine Energie, die Wellen am Rand deinen Stress. Nichts ist Pflicht.">
+      <EntryForm fields={fields} owner={id} others={shown.map(({ id, mood, energy, stress }) => ({ id, mood, energy, stress }))} />
+      <div id="eintraege">
+        <Section title="Letzte Einträge">
+          <EntryList entries={shown} fields={fields} now={new Date()} />
+          <EntryPages page={page} more={entries.length > PAGE} />
+        </Section>
       </div>
-    </main>
+      <Actions>
+        <ButtonLink href="/tagebuch/felder">Eigene Felder</ButtonLink>
+        <ButtonLink href="/konto">Zum Konto</ButtonLink>
+      </Actions>
+    </Page>
   );
 }

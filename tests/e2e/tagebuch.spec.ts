@@ -25,6 +25,41 @@ async function addField(page: Page, name: string, type: string) {
   await expect(page.getByText(`„${name}“ ist angelegt.`)).toBeVisible();
 }
 
+test("Gläser zählen mit Plus und Minus, nie unter null", async ({ page }) => {
+  await openDiary(page);
+  const glasses = page.getByLabel("Alkohol in Gläsern");
+  await page.getByRole("button", { name: "Ein Glas mehr" }).click();
+  await page.getByRole("button", { name: "Ein Glas mehr" }).click();
+  await expect(glasses).toHaveValue("2");
+  for (let count = 0; count < 3; count++) await page.getByRole("button", { name: "Ein Glas weniger" }).click();
+  await expect(glasses).toHaveValue("0");
+});
+
+test("das Blatt zeichnet die Tropfen und kommt danach zur Ruhe, bei weniger Bewegung steht es gleich still", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "WebKit in Playwright unter Windows hat keine Grafikkarte");
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openDiary(page);
+  const canvas = page.getByRole("main").locator("canvas");
+  const picture = async () => (await canvas.screenshot()).toString("base64");
+  await expect(canvas).toHaveAttribute("data-drawn", "");
+  const blank = await picture();
+  await choice(page, "Stimmung", "5, sehr gut").click();
+  await expect.poll(async () => (await picture()) !== blank).toBe(true);
+  const calm = await picture();
+  await page.waitForTimeout(500);
+  expect(await picture()).toBe(calm);
+  expect(errors).toEqual([]);
+});
+
+test("ohne Grafikkarte liegen die Tropfen als Bild auf dem Blatt", async ({ page }) => {
+  await page.addInitScript(() => (HTMLCanvasElement.prototype.getContext = () => null));
+  await openDiary(page);
+  await choice(page, "Stimmung", "5, sehr gut").click();
+  await expect(page.getByRole("main").locator("canvas + svg path")).toHaveCount(1);
+});
+
 test("Marken rechnen ihr Koffein dazu", async ({ page }) => {
   await openDiary(page);
   const drinks = page.getByRole("group", { name: "Koffein dazurechnen, ungefähre Werte" });
@@ -141,7 +176,7 @@ test("der andere sieht keine Einträge und Felder und kann keine öffnen", async
   await openDiary(page);
   await page.getByRole("link", { name: "Eigene Felder" }).click();
   await addField(page, "Sauna", "Ja oder Nein");
-  await page.getByRole("link", { name: "Zurück zum Tagebuch" }).click();
+  await page.getByRole("link", { name: "Zurück zu Tagebuch" }).click();
   await writeNote(page, "nur für mich");
   const address = (await entries(page).getByRole("link").getAttribute("href"))!;
 
@@ -180,7 +215,7 @@ test("eigene Felder anlegen, benutzen und entfernen: alte Einträge behalten den
   await page.getByRole("button", { name: "Feld anlegen" }).click();
   await expect(problem(page)).toContainText("gibt es schon");
 
-  await page.getByRole("link", { name: "Zurück zum Tagebuch" }).click();
+  await page.getByRole("link", { name: "Zurück zu Tagebuch" }).click();
   await choice(page, "Sauna", "Nein").click();
   await page.getByLabel("Bildschirmzeit").fill("2,5");
   await save(page).click();
@@ -191,7 +226,7 @@ test("eigene Felder anlegen, benutzen und entfernen: alte Einträge behalten den
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Sauna entfernen" }).click();
   await expect(page.getByText("„Sauna“ ist entfernt.")).toBeFocused();
-  await page.getByRole("link", { name: "Zurück zum Tagebuch" }).click();
+  await page.getByRole("link", { name: "Zurück zu Tagebuch" }).click();
   await expect(page.getByRole("group", { name: "Sauna" })).toBeHidden();
   await expect(entries(page)).toContainText("Sauna nein");
   await entries(page).getByRole("link", { name: /ändern/ }).click();
@@ -214,7 +249,8 @@ test.describe("auf Reisen", () => {
     await page.getByRole("button", { name: "Andere Zeit wählen" }).click();
     await page.getByLabel("Zeitpunkt").fill("2026-01-14T23:30");
     await writeNote(page, "New York");
-    await expect(entries(page)).toContainText("14.01.2026, 23:30");
+    await expect(entries(page)).toContainText("Mittwoch, 14. Januar");
+    await expect(entries(page)).toContainText("23:30");
 
     const home = await (await browser.newContext({ baseURL, timezoneId: "Europe/Berlin" })).newPage();
     await signIn(home, email);
@@ -223,7 +259,8 @@ test.describe("auf Reisen", () => {
     await expect(home.getByLabel("Zeitpunkt")).toHaveValue("2026-01-14T23:30");
     await home.getByLabel("Notiz").fill("New York, ergänzt");
     await home.getByRole("button", { name: "Änderungen speichern" }).click();
-    await expect(entries(home)).toContainText("14.01.2026, 23:30");
+    await expect(entries(home)).toContainText("23:30");
+    await expect(entries(home).getByRole("link", { name: "Eintrag vom 14.01.2026, 23:30 ändern" })).toBeVisible();
     await home.context().close();
   });
 });
@@ -265,7 +302,7 @@ test("wer während des Speicherns die Seite verlässt, findet danach keinen alte
   await page.getByRole("link", { name: "Eigene Felder" }).click();
   answer();
   await expect(page.getByRole("heading", { level: 1, name: "Eigene Felder" })).toBeVisible();
-  await page.getByRole("link", { name: "Zurück zum Tagebuch" }).click();
+  await page.getByRole("link", { name: "Zurück zu Tagebuch" }).click();
   await expect(entries(page)).toHaveCount(1);
   await expect(page.getByLabel("Notiz")).toHaveValue("");
 });
@@ -283,7 +320,7 @@ test("ein Entwurf übersteht den Weg zu den eigenen Feldern, aber nicht den Wech
   await page.getByLabel("Notiz").fill("Entwurf");
   await page.getByRole("link", { name: "Eigene Felder" }).click();
   await addField(page, "Sauna", "Ja oder Nein");
-  await page.getByRole("link", { name: "Zurück zum Tagebuch" }).click();
+  await page.getByRole("link", { name: "Zurück zu Tagebuch" }).click();
   await expect(page.getByLabel("Notiz")).toHaveValue("Entwurf");
   await expect(page.getByRole("group", { name: "Sauna" })).toBeVisible();
 

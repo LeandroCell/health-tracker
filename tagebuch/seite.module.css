@@ -1,0 +1,481 @@
+.form,
+.form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form {
+  margin-top: 20px;
+}
+
+.sheet {
+  scroll-margin: 80px 0;
+}
+
+.saved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 1.5rem;
+  padding: 10px 4px 0;
+  color: var(--good);
+  font-weight: 600;
+}
+
+.saved svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.card {
+  min-width: 0;
+  padding: 18px var(--space);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* Stimmung, Energie, Stress */
+
+.scale + .scale {
+  margin-top: 22px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.head span {
+  color: var(--label-2);
+  font-weight: 500;
+}
+
+.rail {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  margin: 8px -6px 0;
+}
+
+.rail button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 62px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rail svg {
+  width: min(48px, 100%);
+  overflow: visible;
+  transform: scale(0.84);
+  transition: transform 0.4s cubic-bezier(0.3, 1.7, 0.5, 1), opacity 0.2s;
+}
+
+.rail button:active svg {
+  transform: scale(0.74);
+}
+
+.rail button[aria-pressed="true"] {
+  background: var(--fill);
+  box-shadow: inset 0 0 0 2px var(--label);
+}
+
+.rail button[aria-pressed="true"] svg {
+  transform: scale(1.04);
+}
+
+.rail:has([aria-pressed="true"]) button[aria-pressed="false"] svg {
+  opacity: 0.5;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+/* Name links, Wert rechts */
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  min-height: 48px;
+}
+
+.line + .line {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.line label,
+.line > p {
+  flex: 1 1 8rem;
+  min-width: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.line > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.line > .wide {
+  flex: 2 1 12rem;
+}
+
+.card input {
+  width: 6.2rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--fill);
+  color: var(--label);
+  font: inherit;
+  font-size: 1.375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.card .wide input,
+.card input[type="datetime-local"] {
+  width: 100%;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.card input::placeholder,
+.card textarea::placeholder {
+  color: var(--label-2);
+  font-weight: 500;
+  opacity: 1;
+}
+
+.step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  cursor: pointer;
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.step svg {
+  width: 22px;
+  height: 22px;
+}
+
+.step:active,
+.drinks button:active {
+  transform: scale(0.93);
+}
+
+.drinks {
+  display: flex;
+  gap: 8px;
+  margin: 12px calc(-1 * var(--space)) -4px;
+  padding: 4px var(--space);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.drinks button {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.drinks span {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.either {
+  padding: 3px;
+  border-radius: calc(var(--radius-control) + 3px);
+  background: var(--fill);
+}
+
+.line > .either {
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.either button {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--fill);
+  color: var(--label);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.either button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* Notiz auf liniertem Papier */
+
+.lined label {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.lined textarea {
+  --row: 2rem;
+  display: block;
+  width: 100%;
+  min-height: calc(4 * var(--row));
+  margin-top: 6px;
+  padding: 0;
+  field-sizing: content;
+  border: 0;
+  border-radius: 0;
+  outline-offset: 6px;
+  background: repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), var(--line) calc(var(--row) - 1px) var(--row)) local;
+  color: var(--label);
+  font: inherit;
+  font-size: 1.0625rem;
+  line-height: var(--row);
+  resize: none;
+}
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding-block: 10px;
+}
+
+.when p,
+.when label {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.when p span {
+  color: var(--label-2);
+  font-weight: 500;
+}
+
+.when input[type="datetime-local"] {
+  flex: 1 1 14rem;
+}
+
+.remove {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.problem {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+/* Zeitleiste */
+
+.none {
+  color: var(--label-2);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list h3 {
+  margin: 0;
+  padding: 22px 0 8px;
+  color: var(--label-2);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.list > li:first-child h3 {
+  padding-top: 4px;
+}
+
+.list > li:not(:has(h3)) {
+  margin-top: 8px;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) 44px;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 8px 14px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.entry > svg {
+  width: 60px;
+  height: 60px;
+  overflow: visible;
+}
+
+.time {
+  padding-top: 4px;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  padding-top: 2px;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.note {
+  padding-top: 8px;
+  white-space: pre-line;
+}
+
+.entry a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--accent-text);
+}
+
+.entry a svg {
+  width: 21px;
+  height: 21px;
+}
+
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+
+.pages a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pages a[aria-disabled="true"] {
+  color: var(--label-2);
+}
+
+/* Eigene Felder */
+
+.fieldList {
+  margin: 0;
+  padding: 0 var(--space);
+  border-radius: var(--radius);
+  background: var(--surface);
+  list-style: none;
+}
+
+.fieldList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 0;
+}
+
+.fieldList li + li {
+  border-top: 1px solid var(--line);
+}
+
+.fieldList p {
+  flex: 1 1 8rem;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.fieldList p span {
+  display: block;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+@media (hover: hover) {
+  .rail button:hover {
+    background: var(--fill);
+  }
+
+  .entry a:hover {
+    background: var(--fill);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail svg,
+  .step,
+  .drinks button {
+    transition: none;
+  }
+}
