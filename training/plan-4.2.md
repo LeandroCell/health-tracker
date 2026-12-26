@@ -62,7 +62,7 @@ Rechte und Regeln wie bei `food_log`: Jede Person liest, legt an und löscht nur
 - [ ] Lesezugang und `contracts/` bleiben unverändert, bis beide zustimmen. `tests/unit/lesezugang.test.ts` führt die Tabelle so lange als bewusst ausgenommen
 - [x] Tests: fremdes Training unsichtbar und unlöschbar, Person lässt sich nicht mitschicken, dieselbe Kennung zweimal ergibt eine Zeile, jede Grenze aus „Regeln“, Herunterladen, Löschen und Sicherung enthalten Trainings
 - [x] In `health-test` ausgeführt am 26.12.2026. Dort liegen nur Testdaten, deshalb ohne Sicherung
-- [ ] Sicherung machen, dann in `health-echt` ausführen, bevor die Seite online geht
+- [x] Sicherung machen, dann in `health-echt` ausführen, bevor die Seite online geht
 
 ## Aufgabe 2: Speichern und Warteschlange (Justin)
 

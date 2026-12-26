@@ -48,8 +48,7 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 
 ### Daran arbeiten wir
 
-- **Im Alltagstest:** Schlaf mit Phasen, Erholung, Ruhepuls und HRV, üblicher Bereich, Gewicht, Gewohnheiten, Morgenbericht und Rückblick, Trainingspläne, Import alter Health-Daten und die automatische Übertragung. Alles davon ist gebaut.
-- **Kommt mit dem nächsten Update der Datenbank:** Tagesprotokoll, gespeicherte Trainings und der Lesezugang auf alle Werte. Der Code ist fertig, in der echten Datenbank fehlen noch die Tabellen.
+- **Im Alltagstest:** Schlaf mit Phasen, Erholung, Ruhepuls und HRV, üblicher Bereich, Gewicht, Gewohnheiten, Morgenbericht und Rückblick, Training mit gespeicherten Sätzen, Tagesprotokoll, Import alter Health-Daten und die automatische Übertragung. Alles davon ist gebaut.
 - **Fast fertig bei Leandro:** Rezepte mit Einkaufsliste, der Verlauf von Koffein bis zur Schlafenszeit, Freigaben und der Vergleich zu zweit. Gebaut und getestet, noch nicht zusammengeführt.
 - **Mitteilungen:** Die tägliche Erinnerung ist gebaut. Es fehlen noch die Schlüssel auf dem Server.
 - **Sieben Tage Probebetrieb:** Danach ist das Fundament abgenommen.
