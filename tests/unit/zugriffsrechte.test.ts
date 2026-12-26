@@ -62,6 +62,16 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, remind_at: "20:00", time_zone: "Europe/Berlin" }),
     change: "last_day = '2026-01-15'", // Uhrzeit und Zeitzone ändern prüft ein eigener Test.
   },
+  health_requests: {
+    readable: true,
+    row: (person_id) => ({ person_id, metric: "vo2max", day: "2026-01-15" }),
+    change: "answered_at = now()",
+  },
+  health_values: {
+    readable: true,
+    row: (person_id) => ({ person_id, metric: "heart_rate", source: "apple", day: "2026-01-15", hour: 24, samples: 1, total: 60, minimum: 60, average: 60, maximum: 60, unit: "count/min", time_zone: "Europe/Berlin" }),
+    change: "average = 1",
+  },
   settings: {
     readable: true,
     row: (person_id) => ({ person_id, watch: "garmin" }),
@@ -137,6 +147,8 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     foods: "INSERT SELECT",
     habit_checks: "INSERT SELECT",
     habits: "INSERT SELECT",
+    health_requests: "INSERT SELECT UPDATE",
+    health_values: "DELETE INSERT SELECT",
     ingest_keys: "SELECT",
     push_devices: "DELETE SELECT",
     read_keys: "SELECT",
@@ -165,6 +177,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
   const person = { anon: false, person: true, server: false };
   const server = { anon: false, person: false, server: true };
   expect(rows).toEqual([
+    { name: "ask_health_values", ...server },
     { name: "current_person", ...person },
     { name: "delete_my_data", ...person },
     { name: "export_my_data", ...person },
@@ -172,6 +185,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "ingest_person", ...server },
     { name: "my_habits", ...person },
     { name: "read_values", ...server },
+    { name: "save_health_values", ...server },
     { name: "save_ingest", ...server },
     { name: "take_due_reminders", ...server },
   ]);
