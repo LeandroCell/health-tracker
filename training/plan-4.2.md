@@ -29,7 +29,7 @@
 | Sätze je Training | 1 bis 100 |
 | Dauer | 1 Sekunde bis 12 Stunden |
 | Kalorien | 0 bis 5000, leer ohne Körperdaten |
-| Beginn | höchstens 7 Tage zurück und 5 Minuten voraus |
+| Beginn | höchstens 90 Tage zurück und 5 Minuten voraus. So gehen wartende Trainings nicht verloren, wenn die Tabelle später kommt |
 
 Ein übersprungener Satz wird nicht gespeichert. Ein Training ohne einen einzigen Satz auch nicht.
 
@@ -65,7 +65,9 @@ Rechte und Regeln wie bei `food_log`: Jede Person liest, legt an und löscht nur
 
 ## Aufgabe 2: Speichern und Warteschlange (Justin)
 
-**Dateien:** `training/eingabe.ts` und `training/eingabe.test.ts`, `training/aktionen.ts`, `training/daten.ts`, `training/warteschlange.ts` mit Test
+**Stand 26.12.2026: gebaut und getestet.** Die Vorschläge je Satz stehen in `training/saetze.ts`. Eingebaut in die Seiten ist noch nichts.
+
+**Dateien:** `training/eingabe.ts` und `training/saetze.test.ts`, `training/aktionen.ts`, `training/daten.ts`, `training/warteschlange.ts` mit Test
 
 ```ts
 export type DoneSet = { exercise: string; set: number; reps?: number; weight?: number; seconds?: number; side?: "links" | "rechts" };
@@ -77,11 +79,13 @@ export function getWorkouts(): Promise<Workout[]>; // neueste zuerst, höchstens
 export function lastSets(workouts: Workout[], exercise: string): DoneSet[]; // das letzte Training mit dieser Übung
 ```
 
-- [ ] Tests für `parseWorkout`: jede Grenze mit erlaubtem und verbotenem Wert, unbekannte Übung, Gewicht mit Komma, leere Liste, fremde Felder
-- [ ] Tests für die Warteschlange: zwei Trainings ohne Netz, beide kommen genau einmal an. Lehnt der Server eines ab, blockiert es das andere nicht und verschwindet nicht still
-- [ ] Umsetzen, grün, Commit
+- [x] Tests für `parseWorkout`: jede Grenze mit erlaubtem und verbotenem Wert, unbekannte Übung, Gewicht mit Komma, leere Liste, fremde Felder
+- [x] Tests für die Warteschlange: zwei Trainings ohne Netz, beide kommen genau einmal an. Lehnt der Server eines ab, blockiert es das andere nicht und verschwindet nicht still
+- [x] Umsetzen, grün, Commit
 
 ## Aufgabe 3: Eingabe in der Pause (Justin)
+
+**Hier geht es weiter.** In `live.tsx` bekommt `Saved` eine Kennung. Bei jedem Schritt läuft `fill()`, beim Übergang zu „fertig“ kommt das Training mit `add()` in die Warteschlange, und `deliver()` sendet. Die Tabelle gibt es noch in keinem Projekt.
 
 **Dateien:** `training/ablauf.ts`, `training/satz.tsx`, `training/live.tsx`, `tests/e2e/training.spec.ts`
 
