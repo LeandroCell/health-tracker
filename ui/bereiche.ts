@@ -131,7 +131,7 @@ const isInside = (path: string, href: string) => path === href || path.startsWit
 
 /** Der Bereich, zu dem eine Adresse gehört. Das Konto gehört zu keinem. */
 export const activeArea = (path: string) =>
-  areas.find((area) => (area.href === "/" ? path === "/" : isInside(path, area.href)) || area.modules.some(({ href }) => href && isInside(path, href)));
+  areas.find((area) => (area.href === "/" ? ["/", "/morgen", "/abend"].includes(path) : isInside(path, area.href)) || area.modules.some(({ href }) => href && isInside(path, href)));
 
 export function findModule(areaHref: string, slug: string) {
   const area = areas.find(({ href }) => href === areaHref);

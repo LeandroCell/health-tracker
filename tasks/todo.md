@@ -133,12 +133,14 @@ Alles erfassen, was die Watch nicht messen kann.
 - [x] **3.1 · Leandro · Schnelle Eingabe.** Stimmung, Energie, Stress, Koffein, Alkohol, Notiz und eigene Felder. *Braucht: 2.2*
   - Erledigt am 23.12.2026, vorgezogen: Justin hat den Tabellen zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet. Die wöchentliche Sicherung enthält das Tagebuch. Die Kachel unter „Eintragen“ führt dorthin.
 - [ ] **3.2 · Justin · Gewohnheiten und Ziele.** Serien, Wochenziele und Meilensteine. *Braucht: 2.5*
-  - Stand 25.12.2026: Vorgezogen, bevor 2.5 abgenommen ist. Die Seite mit Jahresringen, Serien und Meilensteinen und der Abschnitt „Heute abhaken“ sind gebaut und getestet. Leandro hat die Tabellen geprüft, die SQL-Datei ist in `health-test` ausgeführt, dort nicht noch einmal ausführen. Auf Justins iPhone in der Vorschau getestet: Haken bleiben nach dem Neuladen da. Die Tabellen stehen auch in `health-echt`, die Kontrollabfrage stimmt. Offen: veröffentlichen und in der echten App ansehen.
+  - Stand 25.12.2026: Vorgezogen, bevor 2.5 abgenommen ist. Die Seite mit Jahresringen, Serien und Meilensteinen und der Abschnitt „Heute abhaken“ sind gebaut und getestet. Leandro hat die Tabellen geprüft, die SQL-Datei ist in `health-test` ausgeführt, dort nicht noch einmal ausführen. Auf Justins iPhone in der Vorschau getestet: Haken bleiben nach dem Neuladen da. Die Tabellen stehen auch in `health-echt`, die Kontrollabfrage stimmt. Seit dem 25.12.2026 online. Offen: in der echten App ansehen.
   - Beachten: Die Nummern bis `20270101000000` sind vergeben, die Tabellen brauchen eine spätere. Der Vorschlag baut seit dem 25.12.2026 auf der Fassung von 1.13 auf, „Alles löschen“ entfernt also auch Leseschlüssel und Uhr.
 - [ ] **3.3 · Leandro · Mitteilungen.** Erinnerungen, die jeder einzeln an- und abschaltet. *Braucht: 3.1*
   - Stand 25.12.2026: Vorgezogen, die tägliche Erinnerung ist gebaut und automatisch getestet, die Tabellen stehen in beiden Projekten. Sichtbar wird sie erst mit den Schlüsseln in Vercel (`mitteilungen/anleitung.md`). Offen: Schlüssel eintragen, echte Mitteilung auf dem iPhone.
 - [ ] **3.4 · Justin · Morgen und Abend.** Morgenbericht und kurzer Rückblick am Abend. *Braucht: 3.1, 3.2*
-  - Beachten: Tagebucheinträge nach Mitternacht zählen zum neuen Tag.
+  - Stand 26.12.2026: Vorgezogen und gebaut, automatisch getestet. „Heute“ zeigt von 4 bis 12 Uhr eine Karte zum Morgenbericht (`/morgen`), ab 18 Uhr zum Rückblick (`/abend`). Neue Tabellen braucht es nicht. Regeln in `heute/plan-3.4.md`. Offen: Test auf dem iPhone, einmal morgens und einmal abends.
+  - Beachten: Tagebucheinträge nach Mitternacht zählen zum neuen Tag. Der Rückblick gehört bis 4 Uhr noch zum vergangenen Tag und lässt sie weg.
+  - Später: Die Erinnerung aus 3.3 öffnet das Tagebuch. Sie könnte abends zum Rückblick führen, das ist Leandros Ordner.
 - [x] **3.5 · Leandro · Atemübung und Meditation.** Timer, dessen Ergebnis im Tagebuch landet. *Braucht: 3.1*
   - Erledigt am 23.12.2026, vorgezogen: Justin hat den zwei neuen Spalten in `entries` zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet.
 
