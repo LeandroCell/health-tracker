@@ -55,7 +55,7 @@ function Hits({ label, picks, onDone, ...day }: { label: string; picks: Choice[]
               <>
                 <SmallSlice shares={macroShares(pick.nutrients)} />
                 <span className={styles.entryText}><span className={styles.entryName}>{pick.name}</span><span className={styles.entryDetail}>{pick.detail}</span></span>
-                <span className={styles.add}><Icon name="plus" /></span>
+                <span className={styles.add}><Icon name="add" /></span>
               </>
             )}>
               <Portion pick={pick} onDone={onDone} {...day} />
@@ -109,10 +109,10 @@ export function FoodSearch({ recent, tag, first }: { recent: LogEntry[]; tag?: s
           <input type="search" aria-label="Lebensmittel suchen" placeholder="Hähnchen, Skyr, Pizza …" value={query} maxLength={80} autoComplete="off" autoCorrect="off" spellCheck={false}
             enterKeyHint="search" onFocus={() => void loadIndex().catch(() => {})} onChange={(event) => search(event.target.value)}
             onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} />
-          {query && <button type="button" aria-label="Suche leeren" onClick={(event) => {
+          {query ? <button type="button" aria-label="Suche leeren" onClick={(event) => {
             search("");
             event.currentTarget.parentElement?.querySelector("input")?.focus();
-          }}><Icon name="close" /></button>}
+          }}><Icon name="close" /></button> : <a href="#barcode" aria-label="Zum Barcode"><Icon name="barcode" /></a>}
         </div>
       </WhenReady>
       {done && <Notice tone="good">{done}</Notice>}

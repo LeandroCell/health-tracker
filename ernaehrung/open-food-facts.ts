@@ -1,6 +1,6 @@
 import "server-only";
 import { type Lookup, toFood } from "./naehrwerte";
-import { type BrandHit, brandQuery, toBrandHits } from "./suchen";
+import { type BrandHit, SCOPES, brandQuery, toBrandHits } from "./suchen";
 
 const ADDRESS = "https://world.openfoodfacts.org";
 const SEARCH_ADDRESS = "https://search.openfoodfacts.org";
@@ -88,11 +88,11 @@ export async function fetchFood(code: string): Promise<Lookup> {
   return { kind: "found", food: toFood(code, product) };
 }
 
-/** Markenprodukte aus Deutschland. Gibt es dort keines, sucht es weltweit weiter. */
+/** Markenprodukte aus Deutschland. Gibt es dort keines, sucht es weltweit weiter, danach mit einzelnen Wörtern. */
 export async function fetchBrands(input: string): Promise<{ kind: "found"; hits: BrandHit[] } | Exclude<Failure, { kind: "unknown" }>> {
-  for (const everywhere of [false, true]) {
-    const query = brandQuery(input, everywhere);
-    if (!query) return { kind: "found", hits: [] };
+  for (const scope of SCOPES) {
+    const query = brandQuery(input, scope);
+    if (!query) break;
     const parameters = new URLSearchParams({ q: query, langs: "de", page_size: "50", fields: SEARCH_FIELDS });
     const result = await ask(`${address(SEARCH_ADDRESS)}/search?${parameters}`, MAX_SEARCH_BYTES);
     if (result.kind === "unknown") return { kind: "broken" };
@@ -102,7 +102,7 @@ export async function fetchBrands(input: string): Promise<{ kind: "found"; hits:
       broken("unerwartete Antwort der Suche");
       return { kind: "broken" };
     }
-    if (hits.length || everywhere) return { kind: "found", hits };
+    if (hits.length) return { kind: "found", hits };
   }
   return { kind: "found", hits: [] };
 }

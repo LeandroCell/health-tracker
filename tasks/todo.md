@@ -171,8 +171,9 @@ Essen und Trinken schnell erfassen. Läuft gleichzeitig mit Stufe 4.
 
 - [ ] **5.1 · Leandro · Lebensmittel und Barcode.** Scan über Open Food Facts, fehlende Produkte selbst anlegen. *Braucht: 3.5*
   - Stand 25.12.2026: Vorgezogen, Scannen, Eintippen, Nährwerte und eigene Produkte sind gebaut und automatisch getestet. Geschätzte Werte von Open Food Facts zeigt die App nicht. Leandro hat es in der Vorschau getestet, die Tabelle steht in beiden Projekten. Gefundene Produkte merkt sich die App noch nicht, dafür fehlt die Entscheidung zur Lizenz (ODbL).
+  - Stand 26.12.2026: Justin hat die Suche nach Namen ergänzt: 7.140 amtliche Grundlebensmittel, auch offline, und Marken aus Open Food Facts. Treffer und Barcode-Funde lassen sich mit Menge und Tageszeit eintragen, zuletzt Gegessenes steht oben. Keine neue Tabelle. Offen: Prüfung durch Leandro (Lizenz, siehe `docs/decisions.md`) und Test auf dem iPhone.
 - [ ] **5.2 · Leandro · Tagesprotokoll.** Kalorien, Makros und Wasser mit eigenen Zielen. *Braucht: 5.1*
-  - Stand 25.12.2026: Vorgezogen, die Seite mit Essen, Wasser, Tagessumme und eigenen Zielen ist gebaut, automatisch getestet und geprüft. Funde von Open Food Facts lassen sich noch nicht eintragen, dafür fehlt die Entscheidung zur Lizenz (ODbL).
+  - Stand 25.12.2026: Vorgezogen, die Seite mit Essen, Wasser, Tagessumme und eigenen Zielen ist gebaut, automatisch getestet und geprüft. Funde von Open Food Facts lassen sich seit dem 26.12.2026 eintragen, Leandro prüft noch die Lizenz (ODbL).
   - Stand 26.12.2026: Gestaltung an Startseite, Schlaf und Tagebuch angepasst, der Tag erscheint als Zitrusscheibe im Wasserglas. Herunterladen, Löschen und Lesezugang kennen das Tagesprotokoll. `20270107000000_tagesprotokoll.sql` ist in `health-test` ausgeführt. Offen: dieselbe Datei in `health-echt` (`docs/supabase-einrichten.md`, Abschnitt 20), Test auf dem iPhone, Prüfung durch Justin.
 - [ ] **5.3 · Leandro · Rezepte.** Eigene Rezepte, Vorlagen und Einkaufsliste. *Braucht: 5.2*
 - [ ] **5.4 · Leandro · Koffein-Verlauf.** Geschätzte Restmenge bis zur Schlafenszeit. *Braucht: 5.2, 3.1*

@@ -25,6 +25,30 @@ const nearly = (word: string) => new RegExp(Array.from({ length: word.length - 1
 
 const MOST = 12;
 
+/** Wer nur „Hähnchen“ oder „Reis“ tippt, meint selten Magen oder Mehl. Solche Treffer stehen hinten, außer das Wort ist gesucht. */
+const RARE = ["herz", "leber", "magen", "innereien", "niere", "nieren", "hirn", "zunge", "lunge", "milz", "bries", "blut", "haut", "hals", "schwanz", "fett", "schmalz", "talg", "mehl", "starke", "kleie", "keime", "pulver", "trockenpulver", "getrocknet", "konserve", "konzentrat", "ersatz", "sauglinge", "sauglingsnahrung"];
+
+/** Alltagswörter, die in der amtlichen Liste anders heißen: was damit meistens gemeint ist, in dieser Reihenfolge. */
+export const MEANT: Record<string, string[]> = {
+  milch: ["M111300", "M111200", "M113300"],
+  ei: ["E111100", "E111132", "Y720143", "Y710142"],
+  eier: ["E111100", "E111132", "Y720143", "Y710142"],
+  brot: ["B271000", "B101000", "B221000", "B311000"],
+  nudeln: ["E432032", "E432000", "E401032", "E401000"],
+  pasta: ["E401032", "E401000", "E432032", "E432000"],
+  spaghetti: ["E401032", "E401000"],
+  kase: ["M402600", "M401600", "M304600", "M032100", "M012200"],
+  joghurt: ["M141300", "M141200", "M141100", "M710100"],
+  quark: ["M713100", "M713300", "M713500"],
+  wurst: ["W140000", "W234000", "W211200", "Y021312"],
+  reis: ["C352032", "C352000"],
+  cola: ["N330000", "N340000"],
+  bier: ["P163000", "P161000", "P150000"],
+  brotchen: ["B511000", "B411000", "B521000"],
+  toast: ["B314000", "B314072", "B111200"],
+  pommes: ["X654042", "K130200"],
+};
+
 /** Passende Grundlebensmittel, die einfachsten zuerst. Erst wenn nichts genau passt, zählen Tippfehler mit. */
 export function searchBase(index: Index, query: string): BaseFood[] {
   const wanted = words(query);
@@ -39,15 +63,26 @@ export function searchBase(index: Index, query: string): BaseFood[] {
     // Beginnt der Name mit genau diesen Wörtern, egal ob zusammen oder getrennt geschrieben, steht er vorn.
     item.joined === joined ? 0 : item.words.some((_, i) => item.words.slice(0, i + 1).join("") === joined) ? 1
       : item.joined.startsWith(joined) ? 2 : wanted.every((word) => item.words.includes(word)) ? 3 : wanted.every((word) => item.words.some((part) => part.startsWith(word))) ? 4 : 5;
-  return found.map((item) => ({ item, rank: rank(item) }))
-    .sort((a, b) => a.rank - b.rank || a.item.joined.length - b.item.joined.length)
-    .slice(0, MOST).map(({ item }) => toBaseFood(item.row));
+  const meant = Object.hasOwn(MEANT, joined) ? MEANT[joined]! : [];
+  const rare = (item: Index[number]) => Number(item.words.some((word) => RARE.some((one) => word === one || (one.length > 3 && word.endsWith(one))) && !wanted.some((one) => word.includes(one))));
+  return [
+    ...meant.flatMap((code) => index.find(({ row }) => row[0] === code) ?? []),
+    ...found.filter(({ row }) => !meant.includes(row[0])).map((item) => ({ item, rank: rank(item), rare: rare(item) }))
+      .sort((a, b) => a.rare - b.rare || a.rank - b.rank || a.item.joined.length - b.item.joined.length)
+      .map(({ item }) => item),
+  ].slice(0, MOST).map(({ row }) => toBaseFood(row));
 }
 
-/** Suchtext für Open Food Facts, oder null, wenn er zu kurz ist. Zeichen und Wörter mit eigener Bedeutung in der Abfrage fallen weg. */
-export function brandQuery(input: string, everywhere = false) {
-  const text = (input.slice(0, 80).match(/[\p{L}\p{N}]+/gu) ?? []).filter((word) => !/^(and|or|not)$/i.test(word)).join(" ");
-  return text.length < 3 ? null : everywhere ? text : `${text} AND countries:"en:germany"`;
+/** Wo und wie genau: alle Wörter in Deutschland, alle Wörter weltweit, oder nur einzelne Wörter in Deutschland. */
+export const SCOPES = ["germany", "world", "some"] as const;
+
+/** Suchtext für Open Food Facts, oder null, wenn er zu kurz ist oder dasselbe wie „germany“ wäre. Zeichen und Wörter mit eigener Bedeutung in der Abfrage fallen weg. */
+export function brandQuery(input: string, scope: (typeof SCOPES)[number] = "germany") {
+  const parts = (input.slice(0, 80).match(/[\p{L}\p{N}]+/gu) ?? []).filter((word) => !/^(and|or|not)$/i.test(word));
+  const text = parts.join(" ");
+  if (text.length < 3 || (scope === "some" && parts.length < 2)) return null;
+  if (scope === "world") return text;
+  return `${scope === "some" ? `(${parts.join(" OR ")})` : text} AND countries:"en:germany"`;
 }
 
 export type BrandHit = { code: string; name: string; brand: string | null } & Pick<Nutrients, "kcal" | "protein" | "fat" | "carbohydrates">;

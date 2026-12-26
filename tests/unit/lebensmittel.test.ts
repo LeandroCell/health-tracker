@@ -339,6 +339,10 @@ test("Marken: erst Deutschland, ohne Treffer weltweit, und das Suchwort steht in
   expect(await fetchBrands("Geheimkekse")).toMatchObject({ kind: "found", hits: [{ name: "Haferkekse", kcal: 452 }] });
   expect(requests.map(({ url }) => new URL(url!, address).searchParams.get("q"))).toEqual(['Geheimkekse AND countries:"en:germany"', "Geheimkekse"]);
   requests.length = 0;
+  handle = json(200, { hits: [] });
+  expect(await fetchBrands("Geheimkekse Nuss")).toEqual({ kind: "found", hits: [] });
+  expect(requests).toHaveLength(3);
+  requests.length = 0;
   expect(await fetchBrands("ab")).toEqual({ kind: "found", hits: [] });
   expect(requests).toHaveLength(0);
   for (const [status, body, kind] of [[429, {}, "busy"], [500, {}, "broken"], [404, {}, "broken"], [200, { hits: "nein" }, "broken"]] as const) {

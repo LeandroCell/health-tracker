@@ -23,7 +23,7 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 - **Gewohnheiten:** Bis zu zwölf eigene, mit einem Ziel von 1 bis 7 Tagen pro Woche. Abhaken geht direkt auf „Heute“. Jeder Haken wird ein Stück im Ring der Woche, dazu kommen Serien und Meilensteine.
 - **Tagebuch:** Jeder Eintrag ist ein leuchtender Tropfen. Die Farbe zeigt die Stimmung, die Größe die Energie, die Wellen den Stress. Dazu Koffein per Tipp, auch für Energydrinks, Alkohol, Notizen und eigene Felder.
 - **Atemübung:** Ruhige Minuten mit Timer, die danach im Tagebuch stehen.
-- **Lebensmittel:** Barcode scannen oder eintippen und Nährwerte sehen. Fehlende Produkte legst du selbst an.
+- **Lebensmittel:** Nach Namen suchen, von Haferflocken bis Skyr: 7.140 amtliche Grundlebensmittel und rund 446.500 Produkte aus Deutschland von Open Food Facts. Menge schieben, eintragen, fertig. Barcode scannen geht auch, Fehlendes legst du selbst an.
 
 ### Im Hintergrund
 

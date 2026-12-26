@@ -120,7 +120,7 @@ export function FoodLookup({ tag, first }: { tag?: string; first: string }) {
 
   return (
     <>
-      <Section title="Barcode" footnote={licenses}>
+      <div id="barcode" className={styles.anchor}><Section title="Barcode" footnote={licenses}>
         <WhenReady>
           <div className={styles.stack}>
             <Scanner onCode={(code) => {
@@ -137,7 +137,7 @@ export function FoodLookup({ tag, first }: { tag?: string; first: string }) {
             </form>
           </div>
         </WhenReady>
-      </Section>
+      </Section></div>
       <Section title="Nährwerte" footnote={state.kind === "found" && state.source === "own" ? "Von dir angelegt." : footnote}>
         {pending
           ? <Loading><Skeleton height={460} /></Loading>

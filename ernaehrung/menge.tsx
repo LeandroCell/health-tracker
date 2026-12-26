@@ -76,9 +76,11 @@ export function Portion({ pick, tag, first, onDone }: { pick: Choice; tag?: stri
       if (!pending) submit();
     }}>
       <div className={styles.glass}>
-        <div className={styles.grow} style={{ "--size": size } as CSSProperties}><SmallSlice shares={macroShares(nutrients)} /></div>
-        <div className={styles.total} data-look="energy" role="group" aria-label="Energie">
-          <span className={styles.totalValue}>{kcal === null ? "kcal: keine Angabe" : <><strong>{format(kcal)}</strong><small> kcal</small></>}</span>
+        <div className={styles.lead}>
+          <div className={styles.grow} style={{ "--size": size } as CSSProperties}><SmallSlice shares={macroShares(nutrients)} /></div>
+          <div className={styles.total} data-look="energy" role="group" aria-label="Energie">
+            <span className={styles.totalValue}>{kcal === null ? "kcal: keine Angabe" : <><strong>{format(kcal)}</strong><small> kcal</small></>}</span>
+          </div>
         </div>
         <div className={styles.totals}>
           {([["protein", "Eiweiß", nutrients.protein], ["fat", "Fett", nutrients.fat], ["carbs", "Kohlenhydrate", nutrients.carbohydrates]] as const).map(([look, name, value]) => (
@@ -96,7 +98,7 @@ export function Portion({ pick, tag, first, onDone }: { pick: Choice; tag?: stri
       </div>
       <Choices legend="Wann?" name={`${id}w`} options={parts} chosen={part} onChoose={setPart} />
       {failed && <Notice tone="bad">{failed}</Notice>}
-      <Button look="primary" type="submit" pending={pending}>Eintragen</Button>
+      <div className={styles.confirm}><Button look="primary" type="submit" pending={pending}>Eintragen</Button></div>
     </form>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import list from "../../ernaehrung/grundlebensmittel.json";
-import { type BaseRow, brandQuery, dayPart, prepare, searchBase, toBrandHits, toInstantOf } from "../../ernaehrung/suchen";
+import { type BaseRow, MEANT, brandQuery, dayPart, prepare, searchBase, toBrandHits, toInstantOf } from "../../ernaehrung/suchen";
 
 const index = prepare(list as BaseRow[]);
 const names = (query: string) => searchBase(index, query).map(({ name }) => name);
@@ -28,6 +28,21 @@ describe("Grundlebensmittel", () => {
     expect(names("banane")[0]).toMatch(/^Banane\b/);
   });
 
+  test("Alltagswörter finden, was gemeint ist", () => {
+    const codes = new Set((list as BaseRow[]).map(([code]) => code));
+    for (const [word, meant] of Object.entries(MEANT)) for (const code of meant) expect(codes.has(code), `${word} ${code}`).toBe(true);
+    expect(names("Milch")[0]).toMatch(/^Vollmilch frisch/);
+    expect(names("Ei")[0]).toBe("Hühnerei roh");
+    expect(names("Käse")[0]).toMatch(/^Gouda/);
+    expect(new Set(names("reis")).size).toBe(names("reis").length);
+  });
+
+  test("Innereien und Mehl drängeln sich nicht vor, lassen sich aber suchen", () => {
+    for (const query of ["hähnchen", "reis", "rind", "schwein"]) expect(names(query).slice(0, 4).join(), query).not.toMatch(/Herz|Leber,|Magen|Innereien|Mehl|Hirn|Niere/);
+    expect(names("hähnchen herz")[0]).toMatch(/^Hähnchen Herz/);
+    expect(names("reismehl")[0]).toMatch(/^Reis Mehl/);
+  });
+
   test("Tippfehler, Umlaute und Reihenfolge", () => {
     for (const query of ["hänchenbrustfilet", "hahnchenbrustfilet", "brustfilet hähnchen", "HÄHNCHEN  brustfilet"]) expect(names(query), query).toContain("Hähnchen Brustfilet, roh");
   });
@@ -44,7 +59,9 @@ describe("Marken", () => {
     expect(brandQuery("  Ja! Magerquark ")).toBe('Ja Magerquark AND countries:"en:germany"');
     expect(brandQuery('x" OR code:1')).toBe('x code 1 AND countries:"en:germany"');
     expect(brandQuery("AND not Milch")).toBe('Milch AND countries:"en:germany"');
-    expect(brandQuery("Ja! Magerquark", true)).toBe("Ja Magerquark");
+    expect(brandQuery("Ja! Magerquark", "world")).toBe("Ja Magerquark");
+    expect(brandQuery("Ja! Magerquark", "some")).toBe('(Ja OR Magerquark) AND countries:"en:germany"');
+    expect(brandQuery("Magerquark", "some")).toBeNull();
     expect(brandQuery("ab")).toBeNull();
     expect(brandQuery("!!!")).toBeNull();
   });

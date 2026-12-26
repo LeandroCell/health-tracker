@@ -85,6 +85,7 @@
 
 .day,
 .card,
+.portion,
 .slice {
   --protein: #ff5c78;
   --fat: #ffd433;
@@ -626,6 +627,11 @@ li + li > .own {
   appearance: none;
 }
 
+/* Der Rahmen liegt um das ganze Feld. */
+.search input:focus-visible {
+  outline: none;
+}
+
 .search input::placeholder {
   color: var(--label-2);
   opacity: 1;
@@ -635,7 +641,8 @@ li + li > .own {
   display: none;
 }
 
-.search button {
+.search button,
+.search a {
   display: grid;
   flex: none;
   place-items: center;
@@ -648,7 +655,8 @@ li + li > .own {
   cursor: pointer;
 }
 
-.search button svg {
+.search button svg,
+.search a svg {
   width: 20px;
   height: 20px;
 }
@@ -685,6 +693,10 @@ p.sources.sources {
   color: var(--accent-text);
 }
 
+.anchor {
+  scroll-margin-top: 24px;
+}
+
 /* Blatt für die Menge */
 
 .portion {
@@ -694,14 +706,40 @@ p.sources.sources {
 }
 
 .portion .glass {
+  margin-top: 0;
+  padding-bottom: 20px;
   margin-bottom: 0;
+}
+
+.lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+  padding-top: 20px;
 }
 
 .grow {
   display: grid;
+  flex: none;
   place-items: center;
-  height: min(46vw, 190px);
-  margin: 18px 0 6px;
+  height: min(32vw, 132px);
+  aspect-ratio: 1;
+}
+
+.lead .total[data-look="energy"] strong {
+  font-size: min(3.75rem, 17vw, 88px);
+}
+
+/* Bleibt am unteren Rand stehen, auch wenn das Blatt länger als der Bildschirm ist. */
+.confirm {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 10px var(--gutter) 12px;
+  background: linear-gradient(transparent, var(--bg) 12px);
 }
 
 .grow .slice {
@@ -722,9 +760,21 @@ p.sources.sources {
 .slider {
   width: 100%;
   height: 44px;
-  margin: 0;
-  accent-color: #e07a10;
+  margin: -4px 0 -14px;
+  accent-color: #b85c00;
   cursor: pointer;
+}
+
+/* Vier Tageszeiten: auf dem Handy zwei mal zwei, sonst nebeneinander. */
+.portion fieldset > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+@media (min-width: 600px) {
+  .portion fieldset > div {
+    grid-template-columns: repeat(4, auto);
+  }
 }
 
 /* Einträge nach Tageszeit */
