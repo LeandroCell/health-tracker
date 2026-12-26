@@ -12,11 +12,13 @@ import styles from "./ernaehrung.module.css";
 import { type DayTotal, type Goals, compare, macroShares, onDay, parseAmount, portion, sumDay } from "./protokoll";
 import { changeAmount, deleteLog, logFood, logWater } from "./protokoll-aktionen";
 import type { LogEntry } from "./protokoll-daten";
+import { deleteRecipeLog } from "./rezept-aktionen";
+import { type RecipeGroup, byRecipe, countText, kcalText, recipeShares, totalsOf } from "./rezept";
 import { Slice, SmallSlice } from "./scheibe";
 import { NumberLine } from "./zeile";
 
 export const PAGE = "/eintragen/ernaehrung";
-const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+export const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const format = (value: number, digits = 0) => value.toLocaleString("de-DE", { maximumFractionDigits: digits });
 const typed = (value: number) => String(value).replace(".", ",");
 
@@ -26,7 +28,7 @@ export function useDay(tag: string | undefined, first: string) {
   return { today, day: tag && tag < today ? tag : today };
 }
 
-function dayName(day: string, today: string) {
+export function dayName(day: string, today: string) {
   if (day === today) return "Heute";
   if (day === shiftDay(today, -1)) return "Gestern";
   const year = day.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric";
@@ -107,7 +109,7 @@ export function DayView({ entries, goals, tag, first }: { entries: LogEntry[]; g
  * Kennung für einen Eintrag. Nach einem Fehler behält dieselbe Eingabe ihre Kennung: Kam der erste Versuch doch an, bleibt es ein Eintrag.
  * Eine andere Eingabe ist immer ein neuer Eintrag. Mit der alten Kennung ginge sie still verloren.
  */
-function useAttempt() {
+export function useAttempt() {
   const last = useRef<{ input: string; id: string }>(undefined);
   return {
     idFor(input: string) {
@@ -170,6 +172,11 @@ function Entries({ entries }: { entries: LogEntry[] }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState<string>();
   const [gone, setGone] = useState<string>();
+  const deleted = (name: string) => {
+    setGone(`„${name}“ gelöscht.`);
+    // Der Eintrag verschwindet, der Fokus bleibt in der Nähe.
+    heading.current?.focus();
+  };
   return (
     <div className={styles.block}>
       <h3 ref={heading} tabIndex={-1} className={styles.subhead}>Einträge</h3>
@@ -178,13 +185,9 @@ function Entries({ entries }: { entries: LogEntry[] }) {
         ? <p className={styles.hint}>Noch nichts eingetragen.</p>
         : (
           <List label="Einträge">
-            {entries.map((entry) => (
-              <EntryRow key={entry.id} entry={entry} open={open === entry.id} onToggle={(now) => setOpen(now ? entry.id : undefined)} onDeleted={() => {
-                setGone(`„${entry.name}“ gelöscht.`);
-                // Der Eintrag verschwindet, der Fokus bleibt in der Nähe.
-                heading.current?.focus();
-              }} />
-            ))}
+            {byRecipe(entries).map((item) => "entries" in item
+              ? <RecipeEntry key={item.recipeLog} group={item} open={open === item.recipeLog} onToggle={(now) => setOpen(now ? item.recipeLog : undefined)} onDeleted={deleted} />
+              : <EntryRow key={item.id} entry={item} open={open === item.id} onToggle={(now) => setOpen(now ? item.id : undefined)} onDeleted={() => deleted(item.name)} />)}
           </List>
         )}
     </div>
@@ -242,6 +245,51 @@ function EntryRow({ entry, open, onToggle, onDeleted }: { entry: LogEntry; open:
             <Button look="danger" onClick={() => !pending && remove()}>Löschen</Button>
           </div>
         </form>
+      )}
+    </li>
+  );
+}
+
+/** Ein eingetragenes Rezept als eine Zeile. Aufgeklappt stehen die Zutaten darin wie einzelne Einträge. */
+function RecipeEntry({ group, open, onToggle, onDeleted }: { group: RecipeGroup<LogEntry>; open: boolean; onToggle: (open: boolean) => void; onDeleted: (name: string) => void }) {
+  const { recipeLog, name, entries } = group;
+  const [inner, setInner] = useState<string>();
+  const [problem, setProblem] = useState<string>();
+  const [pending, start] = useTransition();
+  const remove = () => {
+    if (!window.confirm(`„${name}“ löschen? Das lässt sich nicht rückgängig machen.`)) return;
+    setProblem(undefined);
+    start(async () => {
+      const failed = await send(() => deleteRecipeLog(recipeLog));
+      if (failed) setProblem(failed);
+      else onDeleted(name);
+    });
+  };
+  return (
+    <li>
+      <button type="button" className={styles.entry} aria-expanded={open} onClick={() => {
+        setProblem(undefined);
+        onToggle(!open);
+      }}>
+        <SmallSlice shares={recipeShares(entries)} />
+        <span className={styles.entryText}>
+          <span className={styles.entryName}>{name}</span>
+          <span className={styles.entryDetail}>{countText(entries.length)}, {kcalText(totalsOf(entries).kcal)}</span>
+        </span>
+        <Icon name="next" className={styles.chevron} />
+      </button>
+      {open && (
+        <div className={styles.entryForm}>
+          <ul role="list" className={styles.ingredients} aria-label={`Zutaten von ${name}`}>
+            {entries.map((entry) => (
+              <EntryRow key={entry.id} entry={entry} open={inner === entry.id} onToggle={(now) => setInner(now ? entry.id : undefined)} onDeleted={() => onDeleted(entry.name)} />
+            ))}
+          </ul>
+          {problem && <Notice tone="bad">{problem}</Notice>}
+          <div className={styles.buttons}>
+            <Button look="danger" pending={pending} onClick={remove}>Alles löschen</Button>
+          </div>
+        </div>
       )}
     </li>
   );

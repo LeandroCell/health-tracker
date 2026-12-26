@@ -103,3 +103,25 @@ export function recipeDetail({ portions, ingredients }: Recipe) {
   const { kcal } = totalsOf(ingredients);
   return `${countText(ingredients.length)}, ${kcalText({ ...kcal, value: kcal.value === null ? null : kcal.value / portions }, " je Portion")}`;
 }
+
+export type RecipeGroup<T> = { recipeLog: string; name: string; entries: T[] };
+
+/** Zeilen, die zusammen als ein Rezept eingetragen wurden, stehen an der Stelle der ersten beisammen. Alle übrigen bleiben einzeln. */
+export function byRecipe<T extends { recipe: string | null; recipeLog: string | null }>(entries: T[]): (T | RecipeGroup<T>)[] {
+  const result: (T | RecipeGroup<T>)[] = [];
+  const groups = new Map<string, RecipeGroup<T>>();
+  for (const entry of entries) {
+    if (!entry.recipeLog) {
+      result.push(entry);
+      continue;
+    }
+    let group = groups.get(entry.recipeLog);
+    if (!group) {
+      group = { recipeLog: entry.recipeLog, name: entry.recipe ?? "", entries: [] };
+      groups.set(entry.recipeLog, group);
+      result.push(group);
+    }
+    group.entries.push(entry);
+  }
+  return result;
+}

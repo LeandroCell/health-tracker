@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Nutrients } from "../../ernaehrung/naehrwerte";
-import { type Recipe, kcalText, parsePortions, parseRecipe, parseShoppingName, recipeDetail, recipeShares, scale, scaleRecipe } from "../../ernaehrung/rezept";
+import { type Recipe, byRecipe, kcalText, parsePortions, parseRecipe, parseShoppingName, recipeDetail, recipeShares, scale, scaleRecipe } from "../../ernaehrung/rezept";
 
 // Erfundene Rezepte, Produkte und Mengen.
 const ID = "00000000-0000-4000-8000-0000000000d0";
@@ -135,5 +135,24 @@ describe("parseShoppingName", () => {
 
   test("zu lang", () => {
     expect(parseShoppingName("x".repeat(101))).toEqual({ error: "Das ist zu lang. Möglich sind 100 Zeichen." });
+  });
+});
+
+describe("byRecipe", () => {
+  const entry = (id: string, recipe: string | null = null, recipeLog: string | null = null) => ({ id, recipe, recipeLog });
+
+  test("Zeilen eines eingetragenen Rezepts stehen zusammen an der Stelle der ersten, die übrigen bleiben einzeln", () => {
+    const list = [entry("a"), entry("b", "Porridge", "1"), entry("c"), entry("d", "Porridge", "2"), entry("e", "Porridge", "1")];
+    expect(byRecipe(list)).toEqual([
+      entry("a"),
+      { recipeLog: "1", name: "Porridge", entries: [list[1], list[4]] },
+      entry("c"),
+      { recipeLog: "2", name: "Porridge", entries: [list[3]] },
+    ]);
+  });
+
+  test("ohne Rezepte bleibt alles, wie es ist", () => {
+    const list = [entry("a"), entry("b")];
+    expect(byRecipe(list)).toEqual(list);
   });
 });
