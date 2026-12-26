@@ -1,0 +1,85 @@
+import { describe, expect, test } from "vitest";
+import list from "../../ernaehrung/grundlebensmittel.json";
+import { type BaseRow, brandQuery, dayPart, prepare, searchBase, toBrandHits, toInstantOf } from "../../ernaehrung/suchen";
+
+const index = prepare(list as BaseRow[]);
+const names = (query: string) => searchBase(index, query).map(({ name }) => name);
+
+describe("Grundlebensmittel", () => {
+  test("sind vollständig und plausibel", () => {
+    expect(list).toHaveLength(7140);
+    for (const [code, name, kcal, ...grams] of list as BaseRow[]) {
+      expect(code, name).toMatch(/^[A-Z][A-Z0-9]{6}$/);
+      expect(kcal, name).toBeGreaterThanOrEqual(0);
+      expect(kcal, name).toBeLessThanOrEqual(900);
+      for (const value of grams) if (value !== null) expect(value >= 0 && value <= 100, name).toBe(true);
+    }
+  });
+
+  test("ein Wort findet auch getrennt Geschriebenes", () => {
+    expect(names("hähnchenbrustfilet")[0]).toBe("Hähnchen Brustfilet, roh");
+    expect(names("Haferflocken")[0]).toBe("Hafer Flocken");
+    expect(names("magerquark")[0]).toMatch(/Magerquark/);
+  });
+
+  test("ganze Wörter stehen vor Wortteilen", () => {
+    expect(names("reis")[0]).toMatch(/^Reis\b/);
+    expect(names("apfel")[0]).toMatch(/^Apfel\b/);
+    expect(names("banane")[0]).toMatch(/^Banane\b/);
+  });
+
+  test("Tippfehler, Umlaute und Reihenfolge", () => {
+    for (const query of ["hänchenbrustfilet", "hahnchenbrustfilet", "brustfilet hähnchen", "HÄHNCHEN  brustfilet"]) expect(names(query), query).toContain("Hähnchen Brustfilet, roh");
+  });
+
+  test("zu kurz, leer oder unbekannt ergibt nichts, Sonderzeichen stören nicht", () => {
+    for (const query of ["", " ", "a", "xqzwvk", "(((", ".*", "\\"]) expect(names(query), query).toEqual([]);
+    expect(names("reis (*")[0]).toMatch(/^Reis\b/);
+    expect(names("milch").length).toBeLessThanOrEqual(12);
+  });
+});
+
+describe("Marken", () => {
+  test("die Abfrage enthält nur Buchstaben und Ziffern und sucht in Deutschland", () => {
+    expect(brandQuery("  Ja! Magerquark ")).toBe('Ja Magerquark AND countries:"en:germany"');
+    expect(brandQuery('x" OR code:1')).toBe('x code 1 AND countries:"en:germany"');
+    expect(brandQuery("AND not Milch")).toBe('Milch AND countries:"en:germany"');
+    expect(brandQuery("Ja! Magerquark", true)).toBe("Ja Magerquark");
+    expect(brandQuery("ab")).toBeNull();
+    expect(brandQuery("!!!")).toBeNull();
+  });
+
+  const hit = (changes: object = {}) => ({ code: "2001234567893", product_name: "Haferkekse", brands: ["xx:muster-baeckerei"], nutriments: { "energy-kcal_100g": 452, proteins_100g: 7.9, fat_100g: 18.5, carbohydrates_100g: 62 }, ...changes });
+
+  test("liest Name, Marke und Nährwerte", () => {
+    expect(toBrandHits({ hits: [hit()] })).toEqual([{ code: "2001234567893", name: "Haferkekse", brand: "Muster Baeckerei", kcal: 452, protein: 7.9, fat: 18.5, carbohydrates: 62 }]);
+  });
+
+  test("ohne kcal nach hinten, doppelte und unbrauchbare fallen weg", () => {
+    const hits = toBrandHits({ hits: [
+      hit({ code: "2009876543213", product_name: "Ohne Werte", nutriments: {} }), hit(), hit({ code: "2005550001116" }),
+      hit({ code: "123" }), hit({ product_name: "  " }), hit({ code: "2005550002229", product_name: "Quatsch", nutriments: { "energy-kcal_100g": 4000, fat_100g: "viel" } }), null, 5,
+    ] });
+    expect(hits!.map(({ name, kcal }) => [name, kcal])).toEqual([["Haferkekse", 452], ["Ohne Werte", null], ["Quatsch", null]]);
+  });
+
+  test("eine andere Form ist eine Störung, kein leeres Ergebnis", () => {
+    for (const answer of [null, {}, { hits: "nein" }, []]) expect(toBrandHits(answer)).toBeNull();
+    expect(toBrandHits({ hits: [] })).toEqual([]);
+  });
+});
+
+describe("Tageszeiten", () => {
+  test("Grenzen", () => {
+    expect(["00:00", "10:59", "11:00", "14:59", "15:00", "17:59", "18:00", "23:59"].map((time) => dayPart(`2026-01-15T${time}`)))
+      .toEqual(["morning", "morning", "noon", "noon", "afternoon", "afternoon", "evening", "evening"]);
+  });
+  test("passt die Tageszeit zu jetzt, gilt jetzt, sonst ihre feste Uhrzeit", () => {
+    expect(toInstantOf("evening", "2026-01-15", "Europe/Berlin", new Date("2026-01-15T18:20:00Z"))).toBe("2026-01-15T18:20:00.000Z");
+    expect(toInstantOf("morning", "2026-01-15", "Europe/Berlin", new Date("2026-01-15T18:20:00Z"))).toBe("2026-01-15T07:00:00.000Z");
+    expect(toInstantOf("noon", "2026-07-14", "Europe/Berlin", new Date("2026-07-15T10:20:00Z"))).toBe("2026-07-14T10:30:00.000Z");
+    // Jede feste Uhrzeit liegt in ihrer eigenen Tageszeit, auch am Tag der Zeitumstellung.
+    for (const part of ["morning", "noon", "afternoon", "evening"] as const)
+      expect(toInstantOf(part, "2026-03-29", "Europe/Berlin", new Date("2026-04-01T10:00:00Z"))).toMatch(/^2026-03-29T/);
+  });
+});

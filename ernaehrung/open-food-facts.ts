@@ -1,44 +1,49 @@
 import "server-only";
 import { type Lookup, toFood } from "./naehrwerte";
+import { type BrandHit, brandQuery, toBrandHits } from "./suchen";
 
 const ADDRESS = "https://world.openfoodfacts.org";
+const SEARCH_ADDRESS = "https://search.openfoodfacts.org";
 const FIELDS = "product_name,brands,nutrition";
+const SEARCH_FIELDS = "code,product_name,brands,nutriments";
 const USER_AGENT = "HealthTracker/1.0 (https://github.com/Leosen03/health-tracker)";
 const TIMEOUT_MS = 8_000;
 const MAX_BYTES = 256 * 1024;
+/** 50 Treffer haben mit allen Nährwerten rund 250 KB. */
+const MAX_SEARCH_BYTES = 2 * 1024 * 1024;
+
+type Failure = Exclude<Lookup, { kind: "found" }>;
 
 /** Nur Browsertests stellen auf einen Nachbau auf diesem Rechner um. Jede andere Adresse gilt nicht. */
-function address() {
+function address(real: string) {
   const test = process.env.OPEN_FOOD_FACTS_URL;
-  return test && /^http:\/\/localhost:\d{1,5}$/.test(test) ? test : ADDRESS;
+  return test && /^http:\/\/localhost:\d{1,5}$/.test(test) ? test : real;
 }
 
-/** Der Barcode verrät, was jemand isst. Ins Protokoll kommt deshalb nur die Art des Fehlers. */
-function broken(kind: string): Lookup {
+/** Barcode und Suchwort verraten, was jemand isst. Ins Protokoll kommt deshalb nur die Art des Fehlers. */
+function broken(kind: string): Failure {
   console.error("Open Food Facts:", kind);
   return { kind: "broken" };
 }
 
-/** Liest höchstens MAX_BYTES. Die Größenangabe im Kopf der Antwort kann fehlen oder falsch sein. */
-async function readText(response: Response) {
+/** Liest höchstens `most` Bytes. Die Größenangabe im Kopf der Antwort kann fehlen oder falsch sein. */
+async function readText(response: Response, most: number) {
   const decoder = new TextDecoder();
   let text = "";
   let size = 0;
   for await (const chunk of response.body ?? []) {
     size += chunk.byteLength;
-    if (size > MAX_BYTES) return null;
+    if (size > most) return null;
     text += decoder.decode(chunk, { stream: true });
   }
   return text + decoder.decode();
 }
 
-/** Fragt ein Produkt ab. `code` muss schon mit parseBarcode geprüft sein. */
-export async function fetchFood(code: string): Promise<Lookup> {
-  if (!/^(\d{8}|\d{13,14})$/.test(code)) return broken("ungeprüfter Code");
+async function ask(url: string, most: number): Promise<{ kind: "answer"; answer: unknown } | Failure> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new DOMException("Zeitlimit", "TimeoutError")), TIMEOUT_MS);
   try {
-    const response = await fetch(`${address()}/api/v3.6/product/${code}?fields=${FIELDS}`, {
+    const response = await fetch(url, {
       headers: { "user-agent": USER_AGENT, accept: "application/json" },
       credentials: "omit",
       redirect: "error",
@@ -58,20 +63,46 @@ export async function fetchFood(code: string): Promise<Lookup> {
       await response.body?.cancel();
       return broken(`Status ${response.status}`);
     }
-    const text = await readText(response);
+    const text = await readText(response, most);
     if (text === null) return broken("Antwort zu groß");
-    let answer: unknown;
     try {
-      answer = JSON.parse(text);
+      return { kind: "answer", answer: JSON.parse(text) };
     } catch {
       return broken("kein JSON");
     }
-    const product = typeof answer === "object" && answer !== null && !Array.isArray(answer) && Object.hasOwn(answer, "product") ? (answer as { product: unknown }).product : undefined;
-    if (typeof product !== "object" || product === null || Array.isArray(product)) return broken("kein Produkt in der Antwort");
-    return { kind: "found", food: toFood(code, product) };
   } catch (error) {
     return broken(error instanceof Error ? error.name : "unbekannter Fehler");
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Fragt ein Produkt ab. `code` muss schon mit parseBarcode geprüft sein. */
+export async function fetchFood(code: string): Promise<Lookup> {
+  if (!/^(\d{8}|\d{13,14})$/.test(code)) return broken("ungeprüfter Code");
+  const result = await ask(`${address(ADDRESS)}/api/v3.6/product/${code}?fields=${FIELDS}`, MAX_BYTES);
+  if (result.kind !== "answer") return result;
+  const { answer } = result;
+  const product = typeof answer === "object" && answer !== null && !Array.isArray(answer) && Object.hasOwn(answer, "product") ? (answer as { product: unknown }).product : undefined;
+  if (typeof product !== "object" || product === null || Array.isArray(product)) return broken("kein Produkt in der Antwort");
+  return { kind: "found", food: toFood(code, product) };
+}
+
+/** Markenprodukte aus Deutschland. Gibt es dort keines, sucht es weltweit weiter. */
+export async function fetchBrands(input: string): Promise<{ kind: "found"; hits: BrandHit[] } | Exclude<Failure, { kind: "unknown" }>> {
+  for (const everywhere of [false, true]) {
+    const query = brandQuery(input, everywhere);
+    if (!query) return { kind: "found", hits: [] };
+    const parameters = new URLSearchParams({ q: query, langs: "de", page_size: "50", fields: SEARCH_FIELDS });
+    const result = await ask(`${address(SEARCH_ADDRESS)}/search?${parameters}`, MAX_SEARCH_BYTES);
+    if (result.kind === "unknown") return { kind: "broken" };
+    if (result.kind !== "answer") return result;
+    const hits = toBrandHits(result.answer);
+    if (!hits) {
+      broken("unerwartete Antwort der Suche");
+      return { kind: "broken" };
+    }
+    if (hits.length || everywhere) return { kind: "found", hits };
+  }
+  return { kind: "found", hits: [] };
 }

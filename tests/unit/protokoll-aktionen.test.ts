@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createFood } from "../../ernaehrung/aktionen";
 import { emptyDraft } from "../../ernaehrung/eigene";
-import { changeAmount, deleteLog, logFood, logWater, saveGoals } from "../../ernaehrung/protokoll-aktionen";
+import { changeAmount, deleteLog, logFood, logFound, logWater, saveGoals } from "../../ernaehrung/protokoll-aktionen";
 import { createDatabase, restAs } from "../support/supabase";
 
 // Erfundene Personen, Produkte und Mengen. Die Datenbank ist echtes Postgres mit den Zugriffsregeln aus den Migrationen.
@@ -86,6 +86,37 @@ test("Essen: Name, Einheit und Nährwerte kommen aus dem eigenen Produkt, Werte 
   expect(await log()).toEqual([{
     id: ENTRY, person_id: PERSON_A, occurred_at: NOW, time_zone: BERLIN, name: "Hafermüsli", amount: 45.3, unit: "g", water: false, kcal: 372.5, fat: null, sugars: 12, carbohydrates: 58,
   }]);
+});
+
+test("Treffer aus der Suche: Grundlebensmittel, Marke und früherer Eintrag", async () => {
+  expect(await logFound(ENTRY, "base", "C133000", "80", BERLIN, "2026-01-15", "morning")).toEqual({ done: true });
+  expect(await log()).toEqual([expect.objectContaining({ person_id: PERSON_A, name: "Hafer Flocken", unit: "g", kcal: 348, fat: 6.65, water: false, occurred_at: NOW })]);
+
+  vi.stubGlobal("fetch", async (url: string) => {
+    expect(String(url)).toContain("/product/2001234567893?");
+    return Response.json({ product: { product_name: "Limonade", nutrition: { aggregated_set: { per: "100ml", nutrients: { "energy-kcal": { value: 42, unit: "kcal" } } } } } });
+  });
+  expect(await logFound(OTHER, "brand", "2001234567893", "330", BERLIN, "2026-01-15", "evening")).toEqual({ done: true });
+  vi.unstubAllGlobals();
+  // Abend liegt noch vor uns, also gilt die feste Uhrzeit.
+  expect((await log())[1]).toMatchObject({ name: "Limonade", unit: "ml", amount: 330, kcal: 42, fat: null, occurred_at: new Date("2026-01-15T18:30:00Z") });
+
+  const again = "00000000-0000-4000-8000-0000000000e2";
+  expect(await logFound(again, "log", ENTRY, "50", BERLIN, "2026-01-14", "noon")).toEqual({ done: true });
+  expect((await log())[0]).toMatchObject({ id: again, name: "Hafer Flocken", amount: 50, kcal: 348, occurred_at: new Date("2026-01-14T11:30:00Z") });
+});
+
+test("Treffer aus der Suche: fremde Einträge, Unbekanntes und Störungen legen nichts an", async () => {
+  await logFound(ENTRY, "base", "C133000", "80", BERLIN, "2026-01-15", "morning");
+  state.person = PERSON_B;
+  expect(await logFound(OTHER, "log", ENTRY, "50", BERLIN, "2026-01-15", "noon")).toEqual({ error: "Den Eintrag gibt es nicht mehr." });
+  for (const [source, key, day, part] of [["base", "X", "2026-01-15", "noon"], ["fremd", "C133000", "2026-01-15", "noon"], ["brand", "123", "2026-01-15", "noon"], ["base", 5, "2026-01-15", "noon"], ["base", "C133000", "2026-01-15", "toString"], ["base", "C133000", "2026-01-15", undefined]] as const)
+    expect(await logFound(OTHER, source, key, "50", BERLIN, day, part)).toEqual(RELOAD);
+  expect(await logFound(OTHER, "base", "C133000", "0", BERLIN, "2026-01-15", "noon")).toEqual({ error: "Gib eine Menge von 0,1 bis 5000 ein." });
+  vi.stubGlobal("fetch", async () => new Response("", { status: 503 }));
+  expect(await logFound(OTHER, "brand", "2001234567893", "50", BERLIN, "2026-01-15", "noon")).toEqual({ error: "Open Food Facts antwortet gerade nicht. Versuch es später noch einmal." });
+  vi.unstubAllGlobals();
+  expect(await log()).toHaveLength(1);
 });
 
 test("ein früherer Tag gilt um 12 Uhr am Ort der Person, auch am Tag der Zeitumstellung", async () => {

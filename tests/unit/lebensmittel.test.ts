@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vi
 import { lookUp } from "../../ernaehrung/aktionen";
 import { parseBarcode } from "../../ernaehrung/barcode";
 import { toFood } from "../../ernaehrung/naehrwerte";
-import { fetchFood } from "../../ernaehrung/open-food-facts";
+import { fetchBrands, fetchFood } from "../../ernaehrung/open-food-facts";
 
 // Erfundene Produkte mit Nummern aus dem Bereich 200, den der Handel nur intern vergibt.
 const CODE = "2001234567893";
@@ -331,4 +331,19 @@ test("Aktion nur mit Anmeldung", async () => {
   handle = json(200, { product: product() });
   await expect(lookUp(CODE)).rejects.toThrow("NEXT_REDIRECT");
   expect(requests).toHaveLength(0);
+});
+
+test("Marken: erst Deutschland, ohne Treffer weltweit, und das Suchwort steht in keinem Protokoll", async () => {
+  const hit = { code: CODE, product_name: "Haferkekse", nutriments: { "energy-kcal_100g": 452 } };
+  handle = (request, response) => json(200, { hits: request.url!.includes("germany") ? [] : [hit] })(request, response);
+  expect(await fetchBrands("Geheimkekse")).toMatchObject({ kind: "found", hits: [{ name: "Haferkekse", kcal: 452 }] });
+  expect(requests.map(({ url }) => new URL(url!, address).searchParams.get("q"))).toEqual(['Geheimkekse AND countries:"en:germany"', "Geheimkekse"]);
+  requests.length = 0;
+  expect(await fetchBrands("ab")).toEqual({ kind: "found", hits: [] });
+  expect(requests).toHaveLength(0);
+  for (const [status, body, kind] of [[429, {}, "busy"], [500, {}, "broken"], [404, {}, "broken"], [200, { hits: "nein" }, "broken"]] as const) {
+    handle = json(status, body);
+    expect(await fetchBrands("Geheimkekse")).toEqual({ kind });
+  }
+  expect(JSON.stringify(logged)).not.toContain("Geheimkekse");
 });
