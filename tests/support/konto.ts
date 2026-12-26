@@ -31,6 +31,10 @@ export async function createKey(page: Page) {
 export async function expectReadable(page: Page, atLeast: number) {
   const texts = page.getByRole("main").locator("h1, h2, p, label, input:not([type=hidden], [type=range], [type=radio]), button, a, li, li span");
   expect(await texts.count()).toBeGreaterThan(atLeast);
+  // Mitten im Übergang ist ein Hintergrund noch halb durchsichtig. Endlose Bewegungen wartet niemand ab.
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((animation) => animation.playState === "running" && Number.isFinite(animation.effect?.getComputedTiming().endTime))
+    .map((animation) => animation.finished.catch(() => {}))));
   for (const text of await texts.all()) {
     const [color, background] = await text.evaluate((element) => {
       let holder: Element = element;

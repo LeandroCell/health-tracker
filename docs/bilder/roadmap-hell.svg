@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1568" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>Roadmap: 30 von 61 Aufgaben gebaut, davon 14 abgenommen</title><rect width="720" height="1568" rx="40" fill="#f2f2f7"/><text x="46" y="128" font-size="96" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-4">30</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1568" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>Roadmap: 32 von 61 Aufgaben gebaut, davon 14 abgenommen</title><rect width="720" height="1568" rx="40" fill="#f2f2f7"/><text x="46" y="128" font-size="96" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-4">32</text>
 <text x="172" y="92" font-size="28" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-0.3">von 61 Aufgaben gebaut</text>
 <text x="172" y="126" font-size="23" font-weight="400" fill="#5c5c61" text-anchor="start" letter-spacing="0">Abgenommen ist, was auch im Alltag geprüft ist</text>
 <clipPath id="r"><rect x="48" y="172" width="624" height="22" rx="11"/></clipPath>
 <g clip-path="url(#r)"><rect x="48" y="172" width="624" height="22" fill="#dcdce2"/>
-<rect x="48" y="172" width="306.9" height="22" fill="#30b0c7"/>
+<rect x="48" y="172" width="327.3" height="22" fill="#30b0c7"/>
 <rect x="48" y="172" width="143.2" height="22" fill="#5856d6"/></g>
 <circle cx="58" cy="253" r="10" fill="#5856d6"/><text x="78" y="261" font-size="23" font-weight="400" fill="#5c5c61" text-anchor="start" letter-spacing="0"><tspan fill="#000000" font-weight="700">14</tspan> abgenommen</text>
-<circle cx="292" cy="253" r="10" fill="#30b0c7"/><text x="312" y="261" font-size="23" font-weight="400" fill="#5c5c61" text-anchor="start" letter-spacing="0"><tspan fill="#000000" font-weight="700">16</tspan> im Test</text>
-<circle cx="474" cy="253" r="10" fill="#dcdce2"/><text x="494" y="261" font-size="23" font-weight="400" fill="#5c5c61" text-anchor="start" letter-spacing="0"><tspan fill="#000000" font-weight="700">31</tspan> kommen noch</text>
+<circle cx="292" cy="253" r="10" fill="#30b0c7"/><text x="312" y="261" font-size="23" font-weight="400" fill="#5c5c61" text-anchor="start" letter-spacing="0"><tspan fill="#000000" font-weight="700">18</tspan> im Test</text>
+<circle cx="474" cy="253" r="10" fill="#dcdce2"/><text x="494" y="261" font-size="23" font-weight="400" fill="#5c5c61" text-anchor="start" letter-spacing="0"><tspan fill="#000000" font-weight="700">29</tspan> kommen noch</text>
 <rect x="28" y="316" width="664" height="180" rx="34" fill="#ffffff"/>
 <text x="56" y="364" font-size="25" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-0.2">Fertig</text>
 <line x1="80" x2="80" y1="430" y2="430" stroke="#dcdce2" stroke-width="4"/>
@@ -17,9 +17,9 @@
 <text x="124" y="457" font-size="21" font-weight="400" fill="#5c5c61" text-anchor="start" letter-spacing="0">Weg von der Uhr in die App</text>
 <text x="652" y="427" font-size="22" font-weight="600" fill="#5c5c61" text-anchor="end" letter-spacing="0">7/7</text>
 <rect x="456.0" y="442" width="23.7" height="10" rx="5" fill="#5856d6"/><rect x="484.7" y="442" width="23.7" height="10" rx="5" fill="#5856d6"/><rect x="513.4" y="442" width="23.7" height="10" rx="5" fill="#5856d6"/><rect x="542.1" y="442" width="23.7" height="10" rx="5" fill="#5856d6"/><rect x="570.9" y="442" width="23.7" height="10" rx="5" fill="#5856d6"/><rect x="599.6" y="442" width="23.7" height="10" rx="5" fill="#5856d6"/><rect x="628.3" y="442" width="23.7" height="10" rx="5" fill="#5856d6"/>
-<rect x="28" y="516" width="664" height="456" rx="34" fill="#5856d6"/>
+<rect x="28" y="516" width="664" height="548" rx="34" fill="#5856d6"/>
 <text x="56" y="564" font-size="25" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.2">Wird gerade gemacht</text>
-<line x1="80" x2="80" y1="630" y2="906" stroke="#ffffff55" stroke-width="4"/>
+<line x1="80" x2="80" y1="630" y2="998" stroke="#ffffff55" stroke-width="4"/>
 <circle cx="80" cy="630" r="23" fill="#ffffff"/>
 <text x="80" y="638" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">1</text>
 <text x="124" y="627" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Fundament</text>
@@ -39,20 +39,20 @@
 <text x="652" y="811" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">5/5</text>
 <rect x="456.0" y="826" width="35.2" height="10" rx="5" fill="#ffffff"/><rect x="496.2" y="826" width="35.2" height="10" rx="5" fill="#ffffff"/><rect x="536.4" y="826" width="35.2" height="10" rx="5" fill="#7fdcec"/><rect x="576.6" y="826" width="35.2" height="10" rx="5" fill="#7fdcec"/><rect x="616.8" y="826" width="35.2" height="10" rx="5" fill="#7fdcec"/>
 <circle cx="80" cy="906" r="23" fill="#ffffff"/>
-<text x="80" y="914" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">5</text>
-<text x="124" y="903" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Ernährung</text>
-<text x="124" y="933" font-size="21" font-weight="400" fill="#e4e3ff" text-anchor="start" letter-spacing="0">Barcode, Makros, Rezepte</text>
-<text x="652" y="903" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">1/4</text>
-<rect x="456.0" y="918" width="45.3" height="10" rx="5" fill="#7fdcec"/><rect x="506.3" y="918" width="45.3" height="10" rx="5" fill="#ffffff3d"/><rect x="556.5" y="918" width="45.3" height="10" rx="5" fill="#ffffff3d"/><rect x="606.8" y="918" width="45.3" height="10" rx="5" fill="#ffffff3d"/>
-<rect x="28" y="992" width="664" height="548" rx="34" fill="#ffffff"/>
-<text x="56" y="1040" font-size="25" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-0.2">Kommt noch</text>
-<line x1="80" x2="80" y1="1106" y2="1474" stroke="#dcdce2" stroke-width="4"/>
-<circle cx="80" cy="1106" r="23" fill="#dcdce2"/>
-<text x="80" y="1114" font-size="23" font-weight="700" fill="#000000" text-anchor="middle" letter-spacing="0">4</text>
-<text x="124" y="1103" font-size="27" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-0.3">Training</text>
-<text x="124" y="1133" font-size="21" font-weight="400" fill="#5c5c61" text-anchor="start" letter-spacing="0">Pläne, Sätze, Bestwerte</text>
-<text x="652" y="1103" font-size="22" font-weight="600" fill="#5c5c61" text-anchor="end" letter-spacing="0">0/4</text>
-<rect x="456.0" y="1118" width="45.3" height="10" rx="5" fill="#dcdce2"/><rect x="506.3" y="1118" width="45.3" height="10" rx="5" fill="#dcdce2"/><rect x="556.5" y="1118" width="45.3" height="10" rx="5" fill="#dcdce2"/><rect x="606.8" y="1118" width="45.3" height="10" rx="5" fill="#dcdce2"/>
+<text x="80" y="914" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">4</text>
+<text x="124" y="903" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Training</text>
+<text x="124" y="933" font-size="21" font-weight="400" fill="#e4e3ff" text-anchor="start" letter-spacing="0">Pläne, Sätze, Bestwerte</text>
+<text x="652" y="903" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">2/4</text>
+<rect x="456.0" y="918" width="45.3" height="10" rx="5" fill="#7fdcec"/><rect x="506.3" y="918" width="45.3" height="10" rx="5" fill="#7fdcec"/><rect x="556.5" y="918" width="45.3" height="10" rx="5" fill="#ffffff3d"/><rect x="606.8" y="918" width="45.3" height="10" rx="5" fill="#ffffff3d"/>
+<circle cx="80" cy="998" r="23" fill="#ffffff"/>
+<text x="80" y="1006" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">5</text>
+<text x="124" y="995" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Ernährung</text>
+<text x="124" y="1025" font-size="21" font-weight="400" fill="#e4e3ff" text-anchor="start" letter-spacing="0">Barcode, Makros, Rezepte</text>
+<text x="652" y="995" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">1/4</text>
+<rect x="456.0" y="1010" width="45.3" height="10" rx="5" fill="#7fdcec"/><rect x="506.3" y="1010" width="45.3" height="10" rx="5" fill="#ffffff3d"/><rect x="556.5" y="1010" width="45.3" height="10" rx="5" fill="#ffffff3d"/><rect x="606.8" y="1010" width="45.3" height="10" rx="5" fill="#ffffff3d"/>
+<rect x="28" y="1084" width="664" height="456" rx="34" fill="#ffffff"/>
+<text x="56" y="1132" font-size="25" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-0.2">Kommt noch</text>
+<line x1="80" x2="80" y1="1198" y2="1474" stroke="#dcdce2" stroke-width="4"/>
 <circle cx="80" cy="1198" r="23" fill="#dcdce2"/>
 <text x="80" y="1206" font-size="23" font-weight="700" fill="#000000" text-anchor="middle" letter-spacing="0">6</text>
 <text x="124" y="1195" font-size="27" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-0.3">Zu zweit</text>
