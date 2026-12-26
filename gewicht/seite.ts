@@ -61,7 +61,7 @@ export const page = `<!DOCTYPE html>
       </div>
     </div>
   </div>
-  <div class="card tapec"><svg id="tape" role="img" aria-label="Skala vom Startgewicht bis zum Ziel"></svg></div>
+  <div class="card tapec"><svg id="tape" role="img" aria-label="Vom Start bis zum Ziel"></svg></div>
   <dl class="facts" id="facts"></dl>
 </section>
 
@@ -121,16 +121,20 @@ export const page = `<!DOCTYPE html>
 </main></div>
 
 <dialog id="dlg" aria-labelledby="dT"><form id="form">
-  <h2 id="dT">Neue Messung</h2>
-  <div class="g3" style="grid-template-columns:1fr 1fr"><label>Datum<input id="fD" type="date" required></label><label>Gewicht in kg<input id="fW" type="number" min="30" max="350" step="0.1" inputmode="decimal" required></label></div>
-  <details id="extra"><summary>Fotos und Umfänge</summary>
-  <div class="g3" id="ups"></div>
-  <div class="row"><h3>Umfänge in cm</h3></div>
-  <p class="sm" style="margin-top:4px">Leere Felder werden aus deinem Gewicht hochgerechnet, sobald du einmal gemessen hast.</p>
-  <div class="g4" id="fM"></div></details>
-  <label style="display:block;margin-top:16px">Notiz<textarea id="fN" rows="2"></textarea></label>
-  <p class="msg" id="fMsg" role="status"></p>
-  <div class="row" style="margin-top:8px"><button type="button" id="del" hidden>Messung löschen</button><span style="display:flex;gap:10px;margin-left:auto"><button type="button" id="cancel">Abbrechen</button><button class="main" id="save">Speichern</button></span></div>
+  <header><button type="button" id="cancel" aria-label="Abbrechen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2 id="dT" tabindex="-1">Neue Messung</h2><button class="main" id="save">Speichern</button><p class="msg" id="fMsg" role="status"></p></header>
+  <div id="fBody">
+    <div class="cell weigh"><label for="fW">Gewicht in kg</label>
+      <div><button type="button" id="fLess" aria-label="0,1 weniger"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><input id="fW" type="number" min="30" max="350" step="0.1" inputmode="decimal" required aria-describedby="fH"><button type="button" id="fMore" aria-label="0,1 mehr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></div>
+      <p id="fH"></p></div>
+    <div class="cell"><label class="line">Datum<input id="fD" type="date" required></label></div>
+    <details class="cell" id="extra"><summary>Fotos und Umfänge</summary>
+      <div id="ups"></div>
+      <h3>Umfänge</h3>
+      <p class="sm">Leere Felder werden aus deinem Gewicht hochgerechnet, sobald du einmal gemessen hast.</p>
+      <div id="fM"></div></details>
+    <div class="cell"><label class="note">Notiz<textarea id="fN" rows="2" placeholder="Optional"></textarea></label></div>
+    <button type="button" class="cell" id="del" hidden>Messung löschen</button>
+  </div>
 </form></dialog>
 <dialog id="zoom" aria-label="Foto groß"><img class="ph" id="zImg" alt=""><div class="row" style="margin:12px 6px 2px 10px"><b id="zCap"></b><button id="zClose">Schließen</button></div></dialog>
 <div id="tip" class="glass" hidden></div>
