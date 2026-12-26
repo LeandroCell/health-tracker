@@ -2,6 +2,7 @@ import "server-only";
 import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
 import type { Entry, Field } from "./eintrag";
+import { type Drink, LOOK_BACK } from "./koffein";
 
 const COLUMNS = "id, occurred_at, time_zone, mood, energy, stress, caffeine_mg, alcohol_drinks, breathing_minutes, meditation_minutes, note, custom";
 
@@ -24,6 +25,16 @@ export async function getEntries(page: number): Promise<Entry[]> {
   const { data, error } = await answerInTime(Promise.resolve(query));
   if (error) throw new Error(`Einträge nicht lesbar: ${error.code}`);
   return data;
+}
+
+/** Koffein aus den letzten 48 Stunden und die Zeitzone des neuesten Eintrags davon. */
+export async function getCaffeine(now: Date): Promise<{ drinks: Drink[]; timeZone: string } | null> {
+  const supabase = await getAuthClient();
+  const since = new Date(now.getTime() - LOOK_BACK).toISOString();
+  const query = supabase.from("entries").select("occurred_at, time_zone, caffeine_mg").gte("caffeine_mg", 1).gte("occurred_at", since).order("occurred_at", { ascending: false });
+  const { data, error } = await answerInTime(Promise.resolve(query));
+  if (error) throw new Error(`Koffein nicht lesbar: ${error.code}`);
+  return data[0] ? { drinks: data.map(({ occurred_at, caffeine_mg }) => ({ at: Date.parse(occurred_at), mg: caffeine_mg })), timeZone: data[0].time_zone } : null;
 }
 
 export async function getEntry(id: string): Promise<Entry | undefined> {
