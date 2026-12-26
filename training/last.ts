@@ -5,9 +5,9 @@ import { type Exercise, exerciseOf } from "./uebungen";
 /** Sätze je Muskel. Ein Satz zählt für Hauptmuskeln ganz, für helfende halb. */
 export function muscleSets(items: PlanItem[]): Load {
   const sum: Load = {};
-  for (const { exercise, sets } of items) {
+  for (const { exercise, sets, finish } of items) {
     const known = exerciseOf(exercise);
-    if (!known || known.group) continue;
+    if (!known || known.group || finish) continue;
     for (const muscle of known.main) sum[muscle] = (sum[muscle] ?? 0) + sets;
     for (const muscle of known.support) sum[muscle] = (sum[muscle] ?? 0) + sets / 2;
   }

@@ -153,9 +153,10 @@ Alles erfassen, was die Watch nicht messen kann.
 Trainings planen, erfassen und mit der Erholung verbinden. Läuft gleichzeitig mit Stufe 5.
 
 - [ ] **4.1 · Justin · Übungen und Pläne.** Übungsliste mit Muskelgruppen, eigene Trainingspläne. *Braucht: 3.4*
-  - Stand 26.12.2026: Vorgezogen, der Teil ohne neue Tabellen ist gebaut und automatisch getestet. Zwei fertige Programme mit je vier Tagen, „Gym“ und „Zuhause“ ohne Geräte, gut 100 Übungen und der Körper, auf dem die trainierten Muskeln glühen. Plan in `training/plan-4.1.md`.
+  - Stand 26.12.2026: Vorgezogen, der Teil ohne neue Tabellen ist gebaut und automatisch getestet. Zwei fertige Programme mit je vier Tagen, „Gym“ und „Zuhause“ ohne Geräte, gut 100 Übungen und der Körper, auf dem die trainierten Muskeln glühen. Plan in `training/plan-4.1.md`. Dazu kam die Wahl des Ziels (Muskeln aufbauen oder abnehmen), und jede Übung wird im Video oder von einer Figur vorgemacht.
   - Offen: Test auf dem iPhone. Eigene Übungen und eigene Pläne brauchen drei Tabellen, die Leandro prüft. Sie kommen nach 5.2 und 5.3.
 - [ ] **4.2 · Justin · Training live.** Sätze, Gewichte und Pausentimer. Funktioniert auch ohne Internet. *Braucht: 4.1*
+  - Stand 26.12.2026: Vorgezogen, die Uhr für Sätze und Pausen läuft, auch ohne Internet. Am Ende stehen die geschätzten Kalorien, und die Gewohnheit „Training“ hakt sich selbst ab. Offen: Gewichte je Satz und das Speichern, beides braucht Tabellen.
 - [ ] **4.3 · Justin · Fortschritt.** Bestleistungen, geschätztes Maximum, Volumen pro Muskelgruppe. *Braucht: 4.2*
 - [ ] **4.4 · Justin · Belastung und Strecken.** Wochenbelastung neben der Erholung, Laufstrecken aus dem Import. *Braucht: 4.3, 2.1*
 

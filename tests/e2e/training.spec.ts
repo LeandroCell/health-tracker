@@ -1,10 +1,40 @@
-import { type Page, expect, test } from "@playwright/test";
-import { expectReadable, signIn } from "../support/konto";
+import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
+import { expectReadable, problem, signIn } from "../support/konto";
 
 const PATH = "/eintragen/training";
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 const canvas = (page: Page) => page.getByRole("main").locator("canvas");
 const picture = (page: Page) => page.locator("main canvas").screenshot();
+const API = "http://localhost:3211";
+
+/** Legt mit der Anmeldung der Person Gewicht, Profil und Gewohnheit an und liest die Haken. Alles erfunden. */
+async function data(request: APIRequestContext, email: string) {
+  const session = await (await request.post(`${API}/auth/v1/token?grant_type=password`, { headers: { apikey: "sb_publishable_test" }, data: { email, password: "richtiges-passwort" } })).json();
+  const headers = { apikey: "sb_publishable_test", authorization: `Bearer ${session.access_token}` };
+  const post = async (path: string, body: object) => {
+    const answer = await request.post(`${API}/rest/v1/${path}`, { headers, data: body });
+    expect(answer.ok(), await answer.text()).toBe(true);
+    return answer;
+  };
+  return {
+    body: async () => { await post("weight_profile", { height: 180, age: 30, goal: 78, goal_is_normal: false }); await post("weight_entries", { day: "2026-01-10", weight: 80 }); },
+    habit: (name: string, symbol: string) => post("habits", { id: crypto.randomUUID(), name, symbol, weekly_goal: 4 }),
+    checks: async () => Object.fromEntries((await (await post("rpc/my_habits", {})).json() as { name: string; days: string[] }[]).map(({ name, days }) => [name, days.length])),
+  };
+}
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+/** Geht das ganze Training im Zeitraffer durch, 20 Sekunden je Satz und Pause. */
+async function train(page: Page) {
+  const done = page.getByRole("link", { name: "Fertig", exact: true });
+  const next = page.getByRole("button", { name: /^(Satz geschafft|Früher fertig|Pause beenden)$/ });
+  for (;;) {
+    await next.or(done).waitFor();
+    if (await done.isVisible()) return;
+    await page.clock.fastForward(20_000);
+    // Läuft die Uhr dabei von selbst weiter, wechselt der Knopf. Dann zählt die nächste Runde.
+    await next.click({ timeout: 1000 }).catch(() => {});
+  }
+}
 
 async function open(page: Page, path = PATH) {
   await signIn(page);
@@ -93,21 +123,142 @@ test("ohne Grafikkarte erscheint die einfache Figur", async ({ page }) => {
   await expect(page.locator("main svg[viewBox] line[data-hot]").first()).toBeVisible();
 });
 
+test("das Ziel ändert den Plan und bleibt gemerkt", async ({ page }) => {
+  await open(page);
+  const press = page.getByRole("link", { name: /Bankdrücken/ });
+  await expect(press).toContainText("4 × 6–8, Pause 2:30");
+  await expect(heading(page, "Ausdauer")).toHaveCount(0);
+  await page.getByRole("radio", { name: "Abnehmen" }).check();
+  await expect(press).toContainText("4 × 10–12, Pause 1:30");
+  await expect(heading(page, "Ausdauer")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Abnehmen" })).toBeChecked();
+  await expect(press).toContainText("4 × 10–12, Pause 1:30");
+});
+
+test("Übungen werden vorgemacht: im Video mit Quelle, sonst von der Figur, und lassen sich anhalten", async ({ page }) => {
+  await open(page, `${PATH}/uebungen/bankdruecken`);
+  const video = page.locator("main video");
+  await expect(video).toHaveAttribute("src", "/uebungen/bankdruecken.mp4");
+  expect((await page.request.get("/uebungen/bankdruecken.mp4")).headers()["content-type"]).toBe("video/mp4");
+  await expect(page.getByRole("main")).toContainText("CC BY-SA 4.0");
+  await button(page, "Vormachen anhalten").click();
+  await expect(button(page, "Vormachen abspielen")).toBeVisible();
+  expect(await video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
+
+  await page.goto(`${PATH}/uebungen/liegestuetze`);
+  const figure = page.getByRole("img", { name: "Liegestütze, vorgemacht von einer Figur" });
+  const frame = () => figure.evaluate((element: HTMLCanvasElement) => element.toDataURL());
+  await expect.poll(() => figure.evaluate((element: HTMLCanvasElement) => element.getContext("2d")!.getImageData(0, 0, element.width, element.height).data.some((value) => value > 200))).toBe(true);
+  const first = await frame();
+  await expect.poll(async () => await frame() === first).toBe(false);
+  await button(page, "Vormachen anhalten").click();
+  const still = await frame();
+  await page.waitForTimeout(300);
+  expect(await frame() === still).toBe(true);
+});
+
+test("mit „Bewegung reduzieren“ läuft nichts von selbst", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, `${PATH}/uebungen/liegestuetze`);
+  await expect(button(page, "Vormachen abspielen")).toBeVisible();
+});
+
+test("ein ganzes Training: Uhr, Pause, Neuladen, Kalorien und die Gewohnheit hakt sich ab", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const email = await signIn(page);
+  const own = await data(request, email);
+  await own.body();
+  await own.habit("Lesen", "book");
+  await page.goto(`${PATH}?plan=zuhause&tag=1`);
+  await page.getByRole("button", { name: "Gewohnheit anlegen" }).click();
+  await expect(page.getByRole("main")).toContainText("„Training“ hakt sich nach jedem Training selbst ab");
+  await page.clock.install();
+  await page.getByRole("link", { name: "Training starten" }).click();
+  await button(page, "Los").click();
+  await expect(heading(page, "Hampelmänner")).toBeVisible();
+  const timer = page.getByRole("timer");
+  await expect(timer).toContainText("Noch");
+  await page.clock.fastForward(61_000);
+  await expect(timer).toContainText("Pause");
+  await page.clock.fastForward(16_000);
+  await expect(heading(page, "Armkreisen")).toBeVisible();
+  await button(page, "Anhalten").click();
+  await expect(timer).toContainText("Angehalten");
+  const held = await timer.innerText();
+  await page.clock.fastForward(30_000);
+  expect(await timer.innerText()).toBe(held);
+  await page.reload();
+  await expect(heading(page, "Armkreisen")).toBeVisible();
+  await button(page, "Weiter").click();
+
+  await train(page);
+  await expect(heading(page, "Geschafft!")).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("26 von 26");
+  const kcal = Number((await page.getByText(/^\d+ kcal verbrannt$/).innerText()).match(/\d+/)![0]);
+  expect(kcal).toBeGreaterThan(80);
+  expect(kcal).toBeLessThan(400);
+  await expect(page.getByRole("status").filter({ hasText: "„Training“ für heute abgehakt." })).toBeVisible();
+  expect(await own.checks()).toEqual({ Lesen: 0, Training: 1 });
+  await page.getByRole("link", { name: "Fertig" }).click();
+  await expect(heading(page, "Drücken und Bauch")).toBeVisible();
+  await page.getByRole("link", { name: "Training starten" }).click();
+  await expect(button(page, "Los")).toBeVisible();
+});
+
+test("zu kurz trainiert hakt nichts ab, und ohne Gewicht gibt es keine erfundenen Kalorien", async ({ page, request }) => {
+  const email = await signIn(page);
+  const own = await data(request, email);
+  await own.habit("Sport", "dumbbell");
+  await page.goto(`${PATH}/start?plan=gym&tag=1`);
+  await button(page, "Los").click();
+  await button(page, "Übung auslassen").click();
+  await expect(heading(page, "Armkreisen")).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await button(page, "Training beenden").click();
+  await expect(heading(page, "Training beendet")).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("fehlt dein Gewicht");
+  await expect(page.getByRole("main")).not.toContainText("kcal");
+  expect(await own.checks()).toEqual({ Sport: 0 });
+});
+
+test("ohne Netz geht das Training weiter, und der Haken kommt nach", async ({ page, request, context }) => {
+  test.setTimeout(90_000);
+  const email = await signIn(page);
+  const own = await data(request, email);
+  await own.habit("Sport", "dumbbell");
+  // Vor dem Laden, sonst laufen die echten Zeitgeber der Seite weiter.
+  await page.clock.install();
+  await page.goto(`${PATH}/start?plan=zuhause&tag=4`);
+  await button(page, "Los").click();
+  await expect(heading(page, "Hampelmänner")).toBeVisible();
+  await context.setOffline(true);
+  await train(page);
+  await expect(problem(page)).toContainText("noch nicht abgehakt");
+  await context.setOffline(false);
+  await expect(page.getByRole("status").filter({ hasText: "„Sport“ für heute abgehakt." })).toBeVisible();
+  expect(await own.checks()).toEqual({ Sport: 1 });
+});
+
 test("ohne Anmeldung geht es zur Anmeldung", async ({ page }) => {
-  for (const path of [PATH, `${PATH}/uebungen`, `${PATH}/uebungen/liegestuetze`]) {
+  for (const path of [PATH, `${PATH}/start`, `${PATH}/uebungen`, `${PATH}/uebungen/liegestuetze`]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/anmelden/);
   }
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
-  for (const [name, path, atLeast] of [["Plan", `${PATH}?plan=zuhause&tag=2`, 30], ["Liste", `${PATH}/uebungen`, 30], ["Übung", `${PATH}/uebungen/sprung-ausfallschritt`, 10]] as const) {
+  for (const [name, path, atLeast] of [["Plan", `${PATH}?plan=zuhause&tag=2`, 30], ["Liste", `${PATH}/uebungen`, 30], ["Übung", `${PATH}/uebungen/bankdruecken`, 10], ["Start", `${PATH}/start?plan=zuhause&tag=2`, 4], ["Läuft", `${PATH}/start?plan=zuhause&tag=2`, 8]] as const) {
     test(`gut lesbar auf kleinen Bildschirmen und mit größter Schrift: ${name}, ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await page.setViewportSize({ width: 320, height: 568 });
       await open(page, path);
       // Alle Zeilen sehen gleich aus, ein paar genügen.
       if (name === "Liste") await page.getByRole("searchbox").fill("liegestütze");
+      if (name === "Läuft") {
+        await button(page, "Los").click();
+        await button(page, "Früher fertig").click();
+      }
       await expectReadable(page, atLeast);
     });
   }

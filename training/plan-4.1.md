@@ -208,9 +208,21 @@ export async function setExerciseArchived(id: string, archived: boolean): Promis
 - [ ] `tasks/todo.md`, README und Bilder nachziehen
 - [ ] Pull Request, Leandro prüft, Test auf dem iPhone
 
+## Vorgezogen auf Wunsch von Justin (26.12.2026)
+
+Alles ohne neue Tabellen, gebaut und automatisch getestet:
+
+- **Ziel:** „Muskeln aufbauen“ oder „Abnehmen“ (`training/ziel.ts`). Zum Abnehmen bleiben die Übungen, die Pausen werden kürzer, mit Gerät steigen die Wiederholungen, und vor dem Dehnen kommt Ausdauer. Die Wahl liegt auf dem Gerät.
+- **Vormachen:** 38 Übungen als Video aus der freien Datenbank wger (CC BY-SA 4.0, siehe `public/uebungen/LIZENZ.md`), die übrigen 64 macht eine gezeichnete Figur vor (`training/bewegungen.ts`, `skelett.ts`, `zeichnung.ts`).
+- **Trainieren mit Uhr:** Sätze, Pausen und Sekunden-Übungen laufen durch, mit Ton in den letzten drei Sekunden (`training/ablauf.ts`, `live.tsx`). Der Stand liegt auf dem Gerät, übersteht Neuladen und braucht nach dem Laden kein Internet.
+- **Kalorien:** geschätzt aus Übungen, Dauer und den Angaben im Gewicht-Tab (`training/kalorien.ts`), ohne Herzfrequenz. Ohne Gewicht gibt es keine Zahl.
+- **Gewohnheit:** Gewohnheiten mit der Hantel haken sich ab, sobald mindestens die Hälfte der Kraftsätze geschafft ist.
+
+Noch nicht dabei, weil es Tabellen braucht: Training und Kalorien dauerhaft speichern, Gewichte je Satz (4.2, 4.3).
+
 ## Nicht dabei
 
-- Trainieren mit Sätzen, Gewichten und Pausentimer, auch ohne Internet: 4.2
+- Gewichte je Satz eintragen und Trainings speichern: 4.2
 - Bestleistungen und Volumen über die Zeit: 4.3
 - Pläne an den anderen als Kopie geben: 6.5
-- Feste Wochentage und Erinnerungen, Supersätze, Aufwärmsätze, Videos: Ideen für `SPEC.md` unter „Später“
+- Feste Wochentage und Erinnerungen, Supersätze, Aufwärmsätze: Ideen für `SPEC.md` unter „Später“

@@ -4,9 +4,10 @@ import { requirePerson } from "../../../../../konto/sitzung";
 import { Body } from "../../../../../training/figur";
 import { exerciseLoad } from "../../../../../training/last";
 import { type Muscle, muscles } from "../../../../../training/muskeln";
-import { PATH, amountText, dayHref, findDay, placesOf } from "../../../../../training/programme";
+import { PATH, dayHref, findDay, placesOf } from "../../../../../training/programme";
 import styles from "../../../../../training/training.module.css";
 import { equipment, exerciseOf } from "../../../../../training/uebungen";
+import { Demo } from "../../../../../training/vormachen";
 import { Card, List, Page, Row, Section } from "../../../../../ui/bausteine";
 
 type Props = { params: Promise<{ key: string }>; searchParams: Promise<{ von?: string | string[] }> };
@@ -28,13 +29,16 @@ export default async function ExercisePage({ params, searchParams }: Props) {
   const places = placesOf(exercise.key);
   return (
     <Page title={exercise.name} intro={equipment[exercise.equipment]} back={back}>
-      <div className={styles.stage}><div className={styles.figure}><Body load={exerciseLoad(exercise)} /></div></div>
+      <div className={styles.stage}><Demo exercise={exercise} /></div>
       <Section title="So geht es"><Card><p>{exercise.how}</p></Card></Section>
       <Section title="Muskeln">
+        <div className={styles.stage}><div className={styles.figure}><Body load={exerciseLoad(exercise)} /></div></div>
+        <div className={styles.under}>
         <List>
           <Row name="Hauptsächlich" value={names(exercise.main)} />
           {exercise.support.length > 0 && <Row name="Hilft mit" value={names(exercise.support)} />}
         </List>
+        </div>
       </Section>
       {(easier || harder) && (
         <Section title="Varianten">
@@ -46,7 +50,7 @@ export default async function ExercisePage({ params, searchParams }: Props) {
       )}
       {places.length > 0 && (
         <Section title="In deinen Plänen">
-          <List>{places.map(({ program, day, name, weekday, item }) => <Row key={program.key + day} name={`${program.name}, ${name}`} detail={`${weekday}: ${amountText(item, exercise)}`} href={dayHref(program.key, day)} />)}</List>
+          <List>{places.map(({ program, day, name, weekday }) => <Row key={program.key + day} name={`${program.name}, ${name}`} detail={weekday} href={dayHref(program.key, day)} />)}</List>
         </Section>
       )}
     </Page>

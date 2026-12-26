@@ -1,7 +1,9 @@
 import { type Exercise, exerciseOf } from "./uebungen";
 
 /** Eine Übung im Plan. Bei `timed` sind `from` und `to` Sekunden, `rest` immer. */
-export type PlanItem = { exercise: string; sets: number; from: number; to: number; rest: number };
+export type PlanItem = { exercise: string; sets: number; from: number; to: number; rest: number;
+  /** Ausdauer zum Schluss, wenn das Ziel Abnehmen ist. Zählt nicht zur Kraft. */
+  finish?: true };
 export type Day = { name: string; weekday: string; items: PlanItem[] };
 export type Program = { key: string; name: string; place: string; about: string; progress: string; days: Day[] };
 
@@ -82,9 +84,9 @@ export function partsOf(items: PlanItem[]) {
     const exercise = exerciseOf(item.exercise);
     return exercise ? [{ item, exercise }] : [];
   });
-  const of = (group?: Exercise["group"]) => parts.filter(({ exercise }) => exercise.group === group);
+  const of = (group?: Exercise["group"]) => parts.filter(({ item, exercise }) => !item.finish && exercise.group === group);
   const work = of();
-  return { warmup: of("warmup"), work, stretch: of("stretch"), sets: sets(work.map(({ item }) => item)) };
+  return { warmup: of("warmup"), work, finish: parts.filter(({ item }) => item.finish), stretch: of("stretch"), sets: sets(work.map(({ item }) => item)) };
 }
 
 /** Vier Sekunden je Wiederholung und eine Minute für den Wechsel. Grob geschätzt, auf fünf Minuten gerundet. */
@@ -108,6 +110,8 @@ export function amountText({ sets, from, to, rest }: PlanItem, { timed, sides }:
 
 export const PATH = "/eintragen/training";
 export const dayHref = (program: string, day: number) => `${PATH}?plan=${program}&tag=${day + 1}`;
+
+export const startHref = (program: string, day: number) => `${PATH}/start?plan=${program}&tag=${day + 1}`;
 
 /** Programm und Tag aus der Adresse. Was es nicht gibt, wird zum ersten. */
 export function findDay(plan: string | null | undefined, tag: string | null | undefined) {
