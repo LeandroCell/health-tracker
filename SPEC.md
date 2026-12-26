@@ -18,7 +18,7 @@ Unsere Uhren sammeln viele Zahlen. Die App erklärt, was sie bedeuten, und verbi
 
 Die Daten kommen zeitversetzt, meist einmal am Morgen.
 
-*(Ergänzung, 25.12.2026)* Jeder kann einem eigenen Programm, etwa einem Dashboard zu Hause, die eigenen Werte zum Lesen geben. Eingetragen wird weiter nur in der App.
+*(Ergänzung, 25.12.2026)* Jeder kann einem eigenen Programm, etwa einem Dashboard zu Hause, alle eigenen Daten zum Lesen geben. Eingetragen wird weiter nur in der App.
 
 ## Module
 
@@ -63,7 +63,7 @@ HRV (Herzfrequenzvariabilität) ist die Schwankung der Abstände zwischen Herzsc
 - Wer den Coach nutzt, schickt seine Tageswerte an Anthropic.
 - *(Ergänzung)* Wer die Erinnerung einschaltet, meldet sein Gerät beim Dienst des Browsers an (Apple, Google, Microsoft oder Mozilla). Gespeichert werden die Adresse des Geräts, Uhrzeit und Zeitzone. Der Dienst sieht, wann eine Erinnerung kommt, aber nie einen Inhalt.
 - *(Ergänzung)* Wer einen Barcode sucht, der zu keinem eigenen Produkt gehört, schickt die Nummer über unseren Server an Open Food Facts. Dort kommt nicht an, wer gesucht hat. Kamerabilder verlassen das Gerät nie.
-- *(Ergänzung)* Wer einen Lesezugang erstellt, gibt damit eigene Werte an ein Programm außerhalb der App. Es bekommt weder Fotos noch Notizen und nichts vom anderen. Was es gespeichert hat, löscht die App nicht mit.
+- *(Ergänzung)* Wer einen Lesezugang erstellt, gibt damit eigene Werte an ein Programm außerhalb der App. Es bekommt alle eigenen Daten, auch Tagebuch, Notizen und Gewohnheiten, aber keine Fotos und nichts vom anderen. Was es gespeichert hat, löscht die App nicht mit.
 - Beim Ausstieg werden auch alte Sicherungen gelöscht.
 - *(Ergänzung)* Gesundheitsdaten sind nach Art. 9 DSGVO besonders geschützt. Für rein private Nutzung nimmt Art. 2 Abs. 2 lit. c DSGVO persönliche und familiäre Tätigkeiten aus. Ob das hier vollständig greift, ist nicht rechtlich geprüft. Sobald jemand Drittes die App nutzt, muss das neu bewertet werden.
 
