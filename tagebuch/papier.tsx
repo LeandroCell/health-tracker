@@ -8,9 +8,14 @@ import { type Drop, MOST, type Spot, outline, spotsOf } from "./tropfen";
 
 /** Mehr Bildpunkte sieht man bei fließender Tinte nicht, sie kosten nur Akku. */
 const MOST_PIXELS = 700_000;
-const FEWEST_PIXELS = 120_000;
-/** So viele Bilder in Folge dürfen langsamer als 45 Millisekunden sein. Danach zeichnet das Gerät gröber. */
-const SLOW_FRAMES = 8;
+const FEWEST_PIXELS = 60_000;
+/** Ab hier gilt ein Bild als langsam. */
+const SLOW_MS = 45;
+/** So viele langsame Bilder in Folge, die zusammen so lange dauern, dürfen es sein. Danach zeichnet das Gerät gröber. */
+const SLOW_FRAMES = 3;
+const SLOW_SUM_MS = 400;
+/** So lange darf auch die gröbste Stufe ruckeln. Ein kurzer Aussetzer hält das Wasser nicht für immer an. */
+const GIVE_UP_MS = 2_000;
 /** So lange bewegt sich das Wasser nach der letzten Berührung, danach kommt es zur Ruhe und braucht keinen Strom mehr. */
 const FLOWS_MS = 9_000;
 const CALMS_MS = 4_000;
@@ -39,7 +44,7 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
     let wanted: Drop[] = [];
     let order: string[] = [];
     let paint: (() => void) | null = null;
-    let [frame, last, time, touched, visible, wide, budget, slow] = [0, 0, 6, performance.now(), true, 1, MOST_PIXELS, 0];
+    let [frame, last, time, touched, visible, wide, budget, slow, waited] = [0, 0, 6, performance.now(), true, 1, MOST_PIXELS, 0, 0];
 
     /** Rechnet einen Schritt weiter. Wahr, solange sich noch etwas bewegt. */
     const move = (now: number) => {
@@ -82,11 +87,13 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
     const draw = (now: number) => {
       frame = 0;
       if (!paint) return;
-      slow = now - last > 45 ? slow + 1 : 0;
-      if (slow > SLOW_FRAMES && budget <= FEWEST_PIXELS) tooSlow = true;
-      else if (slow > SLOW_FRAMES) {
-        // Von dem aus, was wirklich gezeichnet wird, sonst bliebe der erste Schritt auf kleinen Flächen ohne Wirkung.
-        [slow, budget] = [0, (canvas.width * canvas.height) / 2];
+      const took = now - last;
+      [slow, waited] = took > SLOW_MS ? [slow + 1, waited + took] : [0, 0];
+      if (budget <= FEWEST_PIXELS) tooSlow ||= slow >= SLOW_FRAMES && waited > GIVE_UP_MS;
+      else if (slow >= SLOW_FRAMES && waited > SLOW_SUM_MS) {
+        // Je langsamer, desto gröber, sonst hängt die Seite sekundenlang, bis es passt. Gerechnet wird von dem aus, was wirklich gezeichnet wird.
+        budget = Math.max(FEWEST_PIXELS, canvas.width * canvas.height * Math.min(0.5, (SLOW_MS * slow) / waited));
+        [slow, waited] = [0, 0];
         fit();
       }
       const moving = move(now);
@@ -96,7 +103,7 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
     };
     const wake = () => {
       if (frame) return;
-      [last, slow] = [performance.now(), 0];
+      [last, slow, waited] = [performance.now(), 0, 0];
       frame = requestAnimationFrame(draw);
     };
     const stir = () => {

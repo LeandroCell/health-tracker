@@ -448,7 +448,7 @@ test("ohne Anmeldung keine Seite für eigene Produkte", async ({ request }) => {
 
 test("Lizenzen des Barcode-Lesers sind erreichbar", async ({ page }) => {
   await open(page);
-  const link = page.getByRole("region", { name: "Produkt suchen" }).getByRole("link", { name: "Lizenzen des Barcode-Lesers" });
+  const link = page.getByRole("region", { name: "Barcode" }).getByRole("link", { name: "Lizenzen des Barcode-Lesers" });
   const answer = await page.request.get((await link.getAttribute("href"))!);
   expect(answer.ok()).toBe(true);
   const text = await answer.text();

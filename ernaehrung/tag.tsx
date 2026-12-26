@@ -5,6 +5,7 @@ import { useId, useRef, useState, useTransition } from "react";
 import { send, useToday } from "../gewohnheiten/haken";
 import { shiftDay } from "../heute/rechnen";
 import { WhenReady } from "../tagebuch/bereit";
+import { localTime } from "../tagebuch/zeit";
 import { Actions, ButtonLink, Field, List, Notice } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
@@ -15,6 +16,7 @@ import type { LogEntry } from "./protokoll-daten";
 import { deleteRecipeLog } from "./rezept-aktionen";
 import { type RecipeGroup, byRecipe, countText, kcalText, recipeShares, totalsOf } from "./rezept";
 import { Slice, SmallSlice } from "./scheibe";
+import { DAY_PARTS, type DayPart, dayPart } from "./suchen";
 import { NumberLine } from "./zeile";
 
 export const PAGE = "/eintragen/ernaehrung";
@@ -187,11 +189,23 @@ function Entries({ entries }: { entries: LogEntry[] }) {
       {entries.length === 0
         ? <p className={styles.hint}>Noch nichts eingetragen.</p>
         : (
-          <List label="Einträge">
-            {byRecipe(entries).map((item) => "entries" in item
-              ? <RecipeEntry key={item.recipeLog} group={item} open={open === item.recipeLog} onToggle={(now) => setOpen(now ? item.recipeLog : undefined)} onDeleted={deleted} />
-              : <EntryRow key={item.id} entry={item} open={open === item.id} onToggle={(now) => setOpen(now ? item.id : undefined)} onDeleted={() => deleted(item.name)} />)}
-          </List>
+          <div className={styles.parts} role="group" aria-label="Einträge">
+            {(Object.keys(DAY_PARTS) as DayPart[]).map((part) => {
+              const shown = entries.filter(({ occurredAt, timeZone }) => dayPart(localTime(new Date(occurredAt), timeZone)) === part);
+              if (!shown.length) return null;
+              const { kcal } = sumDay(shown.filter(({ water }) => !water).map(({ nutrients, amount }) => portion(nutrients, amount)));
+              return (
+                <div key={part}>
+                  <h4 className={styles.part}>{DAY_PARTS[part].name}{kcal.value !== null && <span>{kcal.missing > 0 && "mindestens "}{format(kcal.value)} kcal</span>}</h4>
+                  <List label={DAY_PARTS[part].name}>
+                    {byRecipe(shown).map((item) => "entries" in item
+                      ? <RecipeEntry key={item.recipeLog} group={item} open={open === item.recipeLog} onToggle={(now) => setOpen(now ? item.recipeLog : undefined)} onDeleted={deleted} />
+                      : <EntryRow key={item.id} entry={item} open={open === item.id} onToggle={(now) => setOpen(now ? item.id : undefined)} onDeleted={() => deleted(item.name)} />)}
+                  </List>
+                </div>
+              );
+            })}
+          </div>
         )}
     </div>
   );

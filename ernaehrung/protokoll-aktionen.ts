@@ -7,9 +7,15 @@ import { getAuthClient, requirePerson } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
 import { isId } from "../tagebuch/eintrag";
 import { isTimeZone } from "../tagebuch/zeit";
-import { getFood } from "./daten";
+import { parseBarcode } from "./barcode";
+import { getFood, getFoodByCode } from "./daten";
+import { getBaseFood } from "./grundlage";
+import { nutrientFields, ownFood } from "./eigene";
+import type { Nutrients } from "./naehrwerte";
+import { fetchFood } from "./open-food-facts";
 import { type GoalKey, parseAmount, parseGoals } from "./protokoll";
-import { when } from "./protokoll-daten";
+import { getLogged, when } from "./protokoll-daten";
+import { isDayPart } from "./suchen";
 
 const PAGE = "/eintragen/ernaehrung";
 const RELOAD = "Lade die Seite neu und versuch es noch einmal.";
@@ -46,6 +52,45 @@ export async function logFood(id: unknown, foodId: unknown, amount: unknown, tim
     if (!food) return { error: "Das Produkt gibt es nicht mehr." };
     const { name, unit, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt } = food;
     return await insert({ id, occurred_at, time_zone: timeZone, amount: parsed.amount, name, unit, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt });
+  } catch (error) {
+    return explain("Ernährung", error);
+  }
+}
+
+type Found = { name: string; unit: "g" | "ml"; nutrients: Nutrients };
+
+/** Woher der Treffer kommt: ein Grundlebensmittel, eine Marke mit ihrem Barcode oder ein früherer eigener Eintrag. */
+async function find(source: unknown, key: unknown): Promise<Found | { error: string }> {
+  if (typeof key !== "string") return { error: RELOAD };
+  if (source === "base") {
+    const food = getBaseFood(key);
+    return food ? { name: food.name, unit: "g", nutrients: food.nutrients } : { error: RELOAD };
+  }
+  if (source === "log") return (isId(key) ? await getLogged(key) : undefined) ?? { error: GONE };
+  const parsed = parseBarcode(key);
+  if (source !== "brand" || "error" in parsed) return { error: RELOAD };
+  // Ein eigenes Produkt mit derselben Nummer geht vor, so wie bei lookUp().
+  const own = await getFoodByCode(parsed.code);
+  if (own) return { name: own.name, unit: own.unit, nutrients: ownFood(own).nutrients };
+  const result = await fetchFood(parsed.code);
+  if (result.kind === "found") return { name: result.food.name ?? "Produkt ohne Namen", unit: result.food.basis.startsWith("je 100 ml") ? "ml" : "g", nutrients: result.food.nutrients };
+  return { error: result.kind === "unknown" ? "Dieses Produkt gibt es bei Open Food Facts nicht mehr." : result.kind === "busy" ? "Gerade kommen zu viele Abfragen an. Versuch es in einer Minute noch einmal." : "Open Food Facts antwortet gerade nicht. Versuch es später noch einmal." };
+}
+
+/** Trägt einen Treffer aus der Suche ein. Name und Nährwerte holt der Server selbst, der Browser nennt nur, welcher und wie viel. */
+export async function logFound(id: unknown, source: unknown, key: unknown, amount: unknown, timeZone: unknown, day: unknown, part: unknown): Promise<Result> {
+  try {
+    await requirePerson();
+    if (!isId(id) || !isTimeZone(timeZone) || !isDayPart(part)) return { error: RELOAD };
+    const parsed = parseAmount(amount);
+    if ("error" in parsed) return parsed;
+    const occurred_at = when(day, timeZone, part);
+    if (typeof occurred_at !== "string") return occurred_at;
+    const food = await find(source, key);
+    if ("error" in food) return food;
+    const row: { id: string } & Record<string, unknown> = { id, occurred_at, time_zone: timeZone, amount: parsed.amount, name: Array.from(food.name).slice(0, 100).join("").trim(), unit: food.unit };
+    for (const { key: nutrient, column } of nutrientFields) row[column] = food.nutrients[nutrient];
+    return await insert(row);
   } catch (error) {
     return explain("Ernährung", error);
   }

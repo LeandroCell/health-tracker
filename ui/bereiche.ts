@@ -74,7 +74,7 @@ export const areas: Area[] = [
         points: ["Timer für Atemübung und Meditation", "Das Ergebnis landet im Tagebuch"],
       },
       {
-        slug: "training", name: "Training", short: "Pläne, Sätze, Bestleistungen", icon: "dumbbell", color: "#bf4009", stage: 4, source: "Von Hand eingetragen, Laufstrecken aus dem Import",
+        slug: "training", name: "Training", short: "Pläne für Gym und Zuhause", icon: "dumbbell", color: "#bf4009", stage: 4, source: "Von Hand eingetragen, Laufstrecken aus dem Import", href: "/eintragen/training",
         points: ["Eigene Pläne mit Übungsliste", "Sätze, Gewichte und Pausentimer, auch ohne Internet", "Bestleistungen und Volumen pro Muskelgruppe"],
       },
       {

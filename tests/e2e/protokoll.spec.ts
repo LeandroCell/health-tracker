@@ -10,7 +10,7 @@ const LARGEST = "html { font-size: 51px !important; }";
 
 const day = (page: Page, name = "Heute") => page.getByRole("region", { name, exact: true });
 const total = (page: Page, name: string) => day(page).getByRole("group", { name, exact: true });
-const entries = (page: Page) => day(page).getByRole("list", { name: "Einträge" });
+const entries = (page: Page) => day(page).getByRole("group", { name: "Einträge" });
 const own = (page: Page) => page.getByRole("region", { name: "Eigene Produkte" });
 const results = (page: Page) => page.getByRole("region", { name: "Nährwerte" });
 
@@ -86,13 +86,20 @@ test("Essen: eigenes Produkt aus der Liste und nach dem Scan, fehlende Angaben h
   await expect(entries(page).getByRole("button", { name: /Apfel/ })).toContainText("150 g, kcal: keine Angabe");
 });
 
-test("bei Funden von Open Food Facts gibt es kein Eintragen", async ({ page }) => {
+test("ein Fund von Open Food Facts lässt sich gleich eintragen", async ({ page }) => {
   await open(page);
   await page.getByLabel("Nummer unter dem Barcode").fill(OFF);
   await page.getByLabel("Nummer unter dem Barcode").press("Enter");
   await expect(results(page).getByRole("heading", { level: 3, name: "Haferkekse" })).toBeVisible();
-  await expect(results(page)).toContainText("Eintragen geht vorerst nur mit eigenen Produkten.");
-  await expect(results(page).getByRole("button", { name: "Eintragen" })).toHaveCount(0);
+  await results(page).getByRole("button", { name: "Eintragen" }).click();
+  const sheet = page.getByRole("dialog", { name: "Haferkekse" });
+  await expect(sheet.getByRole("group", { name: "Energie" })).toHaveText("452 kcal");
+  await sheet.getByLabel("Menge in g").fill("50");
+  await expect(sheet.getByRole("group", { name: "Energie" })).toHaveText("226 kcal");
+  await sheet.getByRole("button", { name: "Eintragen" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(results(page).getByRole("status").filter({ hasText: "50 g „Haferkekse“ eingetragen." })).toBeVisible();
+  await expect(entries(page).getByRole("button", { name: /Haferkekse/ })).toContainText("50 g, 226 kcal");
 });
 
 test("Ziele: freiwillig, mit Balken, über dem Ziel voll und ohne Bewertung", async ({ page }) => {
@@ -175,7 +182,7 @@ test("voriger Tag: eigene Einträge, und künftige Tage gibt es nicht", async ({
 
   await day(page, "Gestern").getByRole("link", { name: "Voriger Tag" }).click();
   await expect(day(page, "Gestern")).toHaveCount(0);
-  await expect(page.getByRole("main").getByRole("region").first().getByText("Noch nichts eingetragen.")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("region").nth(1).getByText("Noch nichts eingetragen.")).toBeVisible();
   await page.getByRole("link", { name: "Nächster Tag" }).click();
   await expect(day(page, "Gestern")).toBeVisible();
   await day(page, "Gestern").getByRole("link", { name: "Nächster Tag" }).click();
