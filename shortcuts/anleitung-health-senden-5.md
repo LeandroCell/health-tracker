@@ -10,7 +10,7 @@ Er kennt alle 166 Messwerte, die Kurzbefehle aus Health lesen können. Welche er
 |---|---|
 | Sofort, auch mit dem Server von heute | Dasselbe wie „Health senden 4“: Schritte, Ruhepuls, HRV, Schlafdauer |
 | Seit der Empfang für Schlafphasen online ist | Dazu Kern, Tief, REM und Wach mit Uhrzeiten |
-| Sobald die Tabelle aus [plan-alle-werte.md](plan-alle-werte.md) steht | Alles andere, etwa Puls, Kalorien, Blutsauerstoff, Handgelenktemperatur |
+| Sobald die Tabelle aus [plan-alle-werte.md](plan-alle-werte.md) in `health-echt` steht | Puls, Kalorien, Trainings- und Stehminuten, Strecke, Stockwerke, Blutsauerstoff, Atemfrequenz, Handgelenktemperatur, VO₂max, Gehpuls |
 
 Trainings, EKG, Gemütszustand, Medikamente und Zeit bei Tageslicht bietet Apple in Kurzbefehlen nicht an. Dafür bleibt der Health-Export.
 

@@ -150,8 +150,7 @@ test("geht die Uhr des Geräts vor, liegt der Eintrag trotzdem nicht in der Zuku
   await begin(page, "1 Minute");
   await page.clock.fastForward("01:00");
   await page.getByRole("link", { name: "Zum Tagebuch" }).click();
-  const today = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" }).format(new Date());
-  await expect(entries(page)).toContainText(today);
+  await expect(entries(page)).toContainText("Heute");
 });
 
 test("der Bildschirm bleibt nur während der Übung an", async ({ page }) => {

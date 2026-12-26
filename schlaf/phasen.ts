@@ -12,6 +12,8 @@ export type PhaseNight = {
   day: string;
   asleep: string;
   awake: string;
+  /** Der Zeitpunkt des Aufwachens, unabhängig vom Ort. */
+  woke: number;
   /** Einschlafen und Aufwachen in Minuten nach 18 Uhr, nach der Uhr am Ort. */
   bed: number;
   rise: number;
@@ -78,7 +80,7 @@ function nightFrom(day: string, rows: StoredSegment[]): PhaseNight | null {
     return Math.round(sum) - before;
   };
   return {
-    day, asleep: clockText(clock(start)), awake: clockText(clock(end)), bed, rise: rise > bed ? rise : rise + DAY,
+    day, asleep: clockText(clock(start)), awake: clockText(clock(end)), woke: end, bed, rise: rise > bed ? rise : rise + DAY,
     length: Math.round((end - start) / MINUTE),
     steps: main.map((piece) => ({
       phase: piece.phase, from: (piece.start - start) / MINUTE, to: (piece.end - start) / MINUTE, start: clockText(clock(piece.start)), end: clockText(clock(piece.end)),

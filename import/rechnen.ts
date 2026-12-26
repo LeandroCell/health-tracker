@@ -1,5 +1,6 @@
 /** Macht aus den einzelnen Messungen Tageswerte, nach denselben Regeln wie der Kurzbefehl. */
 import { localDay } from "../diagramme/zeitraum";
+import { withoutOverlap } from "../empfang/luecken";
 import type { SleepSegment } from "../empfang/pruefen";
 
 export const TIME_ZONE = "Europe/Berlin";
@@ -90,7 +91,7 @@ export function collect() {
       const known = (metric: ImportMetric) => unique(samples[metric].filter(({ device, origin }) => device ?? origin.device));
 
       const sums = new Map<string, number>();
-      for (const { start, value } of withoutOverlap(known("steps"))) sums.set(dayOf(start), (sums.get(dayOf(start)) ?? 0) + value);
+      for (const { start, value } of withoutOverlap(known("steps"), isWatch)) sums.set(dayOf(start), (sums.get(dayOf(start)) ?? 0) + value);
       const results: Record<ImportMetric, Map<string, number>> = {
         steps: rounded(sums, 1),
         resting_hr: averages(known("resting_hr"), dayOf),
@@ -140,18 +141,7 @@ function unique(list: Sample[]) {
   });
 }
 
-/** Schritte der Uhr, dazu die des iPhones, wenn die Uhr mindestens 60 Sekunden davor und danach nichts gemessen hat. */
-function withoutOverlap(list: Sample[]) {
-  const isWatch = ({ device, origin }: Sample) => (device ?? origin.device) === "watch";
-  const watch = list.filter(isWatch);
-  const phone = list.filter((sample) => !isWatch(sample)).sort((a, b) => a.end - b.end);
-  let [next, watchedUntil] = [0, -Infinity];
-  const alone = phone.filter(({ start, end }) => {
-    while (next < watch.length && watch[next]!.start < end + MINUTE) watchedUntil = Math.max(watchedUntil, watch[next++]!.end);
-    return start - watchedUntil >= MINUTE;
-  });
-  return [...watch, ...alone];
-}
+const isWatch = ({ device, origin }: Sample) => (device ?? origin.device) === "watch";
 
 /** Minuten je Tag. Überschneiden sich Phasen, zählt die Zeit einmal. */
 function sleep(list: Sample[], dayOf: (time: number) => string) {

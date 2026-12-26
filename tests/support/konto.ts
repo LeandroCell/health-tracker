@@ -7,7 +7,7 @@ export const packet = JSON.parse(readFileSync("contracts/fixtures/ingest-request
 export const send = (request: APIRequestContext, key: string) => request.post("/api/ingest", { data: packet, headers: { authorization: `Bearer ${key}` } });
 export const keyField = (page: Page) => page.getByLabel("Dein neuer Schlüssel");
 export const problem = (page: Page) => page.getByRole("main").getByRole("alert");
-export const setBroken = (request: APIRequestContext, email: string, broken: boolean | "daten") => request.post("http://localhost:3211/auth/v1/stoerung", { data: { email, broken } });
+export const setBroken = (request: APIRequestContext, email: string, broken: boolean | "daten" | "entries" | "sleep_segments") => request.post("http://localhost:3211/auth/v1/stoerung", { data: { email, broken } });
 
 /** Meldet an und öffnet das Konto. */
 export async function signIn(page: Page, email = `konto-${randomUUID()}@example.test`) {

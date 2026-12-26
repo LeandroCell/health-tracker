@@ -26,6 +26,16 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, id: person_id, name: "Sauna", type: "boolean" }),
     change: "name = 'x'",
   },
+  food_log: {
+    readable: true,
+    row: (person_id) => ({ person_id, id: person_id, occurred_at: "2026-01-15T07:00:00Z", time_zone: "Europe/Berlin", name: "Hafermüsli", amount: 60, kcal: 372.5 }),
+    change: "name = 'x'", // Das Ändern von Menge und Zeit prüft ein eigener Test.
+  },
+  nutrition_goals: {
+    readable: true,
+    row: (person_id) => ({ person_id, kcal: 2100, water: 2000 }),
+    change: "person_id = person_id", // Das Ändern eigener Ziele prüft ein eigener Test.
+  },
   foods: {
     readable: true,
     // Beide Personen haben dieselbe Nummer. Das ist erlaubt.
@@ -61,6 +71,16 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     readable: true,
     row: (person_id) => ({ person_id, remind_at: "20:00", time_zone: "Europe/Berlin" }),
     change: "last_day = '2026-01-15'", // Uhrzeit und Zeitzone ändern prüft ein eigener Test.
+  },
+  health_requests: {
+    readable: true,
+    row: (person_id) => ({ person_id, metric: "vo2max", day: "2026-01-15" }),
+    change: "answered_at = now()",
+  },
+  health_values: {
+    readable: true,
+    row: (person_id) => ({ person_id, metric: "heart_rate", source: "apple", day: "2026-01-15", hour: 24, samples: 1, total: 60, minimum: 60, average: 60, maximum: 60, unit: "count/min", time_zone: "Europe/Berlin" }),
+    change: "average = 1",
   },
   settings: {
     readable: true,
@@ -134,10 +154,14 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     daily_metrics: "INSERT SELECT UPDATE",
     entries: "INSERT SELECT",
     entry_fields: "INSERT SELECT",
+    food_log: "INSERT SELECT",
     foods: "INSERT SELECT",
     habit_checks: "INSERT SELECT",
     habits: "INSERT SELECT",
+    health_requests: "INSERT SELECT UPDATE",
+    health_values: "DELETE INSERT SELECT",
     ingest_keys: "SELECT",
+    nutrition_goals: "INSERT SELECT",
     push_devices: "DELETE SELECT",
     read_keys: "SELECT",
     reminders: "INSERT SELECT",
@@ -165,6 +189,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
   const person = { anon: false, person: true, server: false };
   const server = { anon: false, person: false, server: true };
   expect(rows).toEqual([
+    { name: "ask_health_values", ...server },
     { name: "current_person", ...person },
     { name: "delete_my_data", ...person },
     { name: "export_my_data", ...person },
@@ -172,6 +197,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "ingest_person", ...server },
     { name: "my_habits", ...person },
     { name: "read_values", ...server },
+    { name: "save_health_values", ...server },
     { name: "save_ingest", ...server },
     { name: "take_due_reminders", ...server },
   ]);
@@ -188,6 +214,8 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated entries UPDATE", columns: `${entry} meditation_minutes mood note occurred_at stress time_zone` },
     { right: "authenticated entry_fields INSERT", columns: "id name type" },
     { right: "authenticated entry_fields UPDATE", columns: "archived_at" },
+    { right: "authenticated food_log INSERT", columns: "amount carbohydrates fat fiber id kcal name occurred_at protein salt saturated_fat sugars time_zone unit water" },
+    { right: "authenticated food_log UPDATE", columns: "amount occurred_at time_zone" },
     { right: "authenticated foods INSERT", columns: food.replace("fiber", "fiber id") },
     { right: "authenticated foods UPDATE", columns: food },
     { right: "authenticated habit_checks INSERT", columns: "day habit_id" },
@@ -195,6 +223,8 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated habits UPDATE", columns: "archived_at name symbol weekly_goal" },
     { right: "authenticated ingest_keys INSERT", columns: "key_hash" },
     { right: "authenticated ingest_keys UPDATE", columns: "revoked_at" },
+    { right: "authenticated nutrition_goals INSERT", columns: "carbohydrates fat kcal protein water" },
+    { right: "authenticated nutrition_goals UPDATE", columns: "carbohydrates fat kcal protein water" },
     { right: "authenticated push_devices INSERT", columns: "endpoint" },
     { right: "authenticated read_keys INSERT", columns: "key_hash" },
     { right: "authenticated read_keys UPDATE", columns: "revoked_at" },
@@ -409,6 +439,44 @@ describe("Gewicht und Fotos", () => {
     const before = await everything("weight_photos");
     await expect(as(PERSON_A, "insert into public.weight_photos (id, content) values ($1, 'x')", [PERSON_B])).rejects.toThrow("duplicate key");
     expect(await everything("weight_photos")).toEqual(before);
+  });
+});
+
+describe("Tagesprotokoll und Ziele", () => {
+  const NEW_ID = "00000000-0000-4000-8000-0000000000fd";
+  const as = (person: string, sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(person), sql, params);
+  const wrong = (change: Row) => db.query(...insertSql("food_log", { ...TABLES.food_log!.row(PERSON_A), id: NEW_ID, ...change }));
+
+  test("eintragen, ändern und löschen geht nur bei eigenen Zeilen", async () => {
+    await as(PERSON_A, "insert into public.food_log (id, occurred_at, time_zone, name, amount) values ($1, now(), 'Europe/Berlin', 'Apfel', 150)", [NEW_ID]);
+    expect((await db.query("select person_id, unit, water, kcal from public.food_log where id = $1", [NEW_ID])).rows).toEqual([{ person_id: PERSON_A, unit: "g", water: false, kcal: null }]);
+    await as(PERSON_A, "update public.food_log set amount = 75.5");
+    await as(PERSON_A, "update public.nutrition_goals set kcal = null, protein = 90");
+    expect((await db.query("select amount::float from public.food_log where person_id = $1", [PERSON_B])).rows).toEqual([{ amount: 60 }]);
+    expect((await db.query("select * from public.nutrition_goals where person_id = $1", [PERSON_B])).rows).toMatchObject([{ kcal: 2100, protein: null }]);
+    await as(PERSON_A, "delete from public.food_log");
+    await as(PERSON_A, "delete from public.nutrition_goals");
+    expect((await db.query("select person_id from public.food_log")).rows).toEqual([{ person_id: PERSON_B }]);
+    expect((await db.query("select person_id from public.nutrition_goals")).rows).toEqual([{ person_id: PERSON_B }]);
+  });
+
+  test("die Person lässt sich nicht mitschicken, eine fremde Kennung überschreibt nichts", async () => {
+    const before = await everything("food_log");
+    await expect(as(PERSON_A, "insert into public.food_log (id, person_id, occurred_at, time_zone, name, amount) values ($1, $2, now(), 'Europe/Berlin', 'x', 1)", [NEW_ID, PERSON_B])).rejects.toThrow("permission denied");
+    await expect(as(PERSON_A, "insert into public.nutrition_goals (person_id, kcal) values ($1, 1)", [PERSON_B])).rejects.toThrow("permission denied");
+    await expect(as(PERSON_A, "insert into public.food_log (id, occurred_at, time_zone, name, amount) values ($1, now(), 'Europe/Berlin', 'x', 1)", [PERSON_B])).rejects.toThrow("duplicate key");
+    expect(await everything("food_log")).toEqual(before);
+  });
+
+  test.each([
+    ["Menge 0", { amount: 0 }], ["Menge über 5000", { amount: 5000.1 }], ["Zeitzone unbekannt", { time_zone: "Mars/Olympus" }],
+    ["Wasser mit kcal", { water: true, unit: "ml" }], ["Wasser in g", { water: true, kcal: null }], ["Zucker über Kohlenhydraten", { carbohydrates: 1, sugars: 2 }],
+  ])("unmöglich: %s", async (_name, change) => {
+    await expect(wrong(change)).rejects.toThrow();
+  });
+
+  test("Wasser ohne Nährwerte ist erlaubt", async () => {
+    await wrong({ water: true, unit: "ml", kcal: null, name: "Wasser", amount: 250 });
   });
 });
 

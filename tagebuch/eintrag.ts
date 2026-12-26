@@ -59,6 +59,12 @@ function toNumber(value: unknown) {
   return /^-?\d{1,6}([.,]\d{1,2})?$/.test(text) ? Number(text.replace(",", ".")) : NaN;
 }
 
+/** Zählt ein Glas dazu oder weg, nie unter 0. Was keine Zahl ist, bleibt zum Berichtigen stehen. */
+export function stepped(text: string, by: 1 | -1) {
+  const number = toNumber(text);
+  return Number.isNaN(number) ? text : String(Math.max(0, Math.round(((number ?? 0) + by) * 100) / 100)).replace(".", ",");
+}
+
 class Invalid extends Error {}
 
 function numberIn(value: unknown, name: string, low: number, high: number, whole = false) {

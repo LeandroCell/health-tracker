@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
 import type { DayValue, Values } from "./rechnen";
@@ -39,12 +40,12 @@ export function valuesFrom(rows: StoredValue[]): Values {
   };
 }
 
-/** Die neuesten Werte der angemeldeten Person. Welche Zeilen das sind, entscheidet die Datenbank anhand der Anmeldung. */
-export async function getValues(): Promise<Values> {
+/** Die neuesten Werte der angemeldeten Person. Welche Zeilen das sind, entscheidet die Datenbank anhand der Anmeldung. Je Aufruf der Seite nur einmal. */
+export const getValues = cache(async (): Promise<Values> => {
   const supabase = await getAuthClient();
   const { data, error } = await answerInTime(Promise.resolve(
     supabase.from("daily_metrics").select("day, metric, source, value").in("metric", METRICS).order("day", { ascending: false }).limit(ENOUGH),
   ));
   if (error) throw new Error(`Werte nicht lesbar: ${error.code}`);
   return valuesFrom(data);
-}
+});

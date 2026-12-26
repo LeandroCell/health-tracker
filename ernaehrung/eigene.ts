@@ -39,7 +39,7 @@ export const emptyDraft = (id: string = crypto.randomUUID()): FoodDraft => ({
  * Komma oder Punkt trennt die Stellen. Mehr Stellen als die Tabelle speichert, werden gerundet, und zwar am Text:
  * Als Kommazahl gerechnet würde aus 1,005 sonst 1,00. Leer heißt unbekannt, Unlesbares ergibt NaN.
  */
-function toAmount(value: unknown, max: number, digits: number) {
+export function toAmount(value: unknown, max: number, digits: number) {
   if (value === undefined || (typeof value === "string" && !value.trim())) return null;
   const match = typeof value === "string" ? /^(\d+)(?:[.,](\d+))?$/.exec(value.trim()) : null;
   if (!match) return NaN;

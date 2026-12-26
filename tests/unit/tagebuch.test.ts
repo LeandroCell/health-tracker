@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type Draft, type Field, describeEntry, parseEntry, parseField } from "../../tagebuch/eintrag";
+import { type Draft, type Field, describeEntry, parseEntry, parseField, stepped } from "../../tagebuch/eintrag";
 import { isTimeZone, localTime, toInstant } from "../../tagebuch/zeit";
 
 const ID = "00000000-0000-4000-8000-0000000000f0";
@@ -109,3 +109,7 @@ test("Kurzfassung nennt nur Eingetragenes, auch entfernte Felder", () => {
   const values = { mood: 4, energy: null, stress: null, caffeine_mg: 90, alcohol_drinks: 1, breathing_minutes: 5, meditation_minutes: 1, note: "geheim", custom: { [SAUNA]: true, [TEMPERATURE]: 36.6 } };
   expect(describeEntry(values, fields)).toEqual(["Stimmung gut", "Koffein 90 mg", "Alkohol 1 Glas", "Atemübung 5 Minuten", "Meditation 1 Minute", "Sauna ja", "Temperatur 36,6"]);
 });
+
+test.each([
+  ["", 1, "1"], ["", -1, "0"], ["0", -1, "0"], ["0,5", 1, "1,5"], ["1.25", 1, "2,25"], ["0,5", -1, "0"], ["zwei", 1, "zwei"],
+] as const)("ein Glas mehr oder weniger: „%s“ und %i ergibt „%s“", (text, by, result) => expect(stepped(text, by)).toBe(result));

@@ -6,7 +6,7 @@ Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für
 
 Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Stand“, ist sie gebaut, und die Abnahme fehlt noch. Die Roadmap im README zählt beides als gebaut.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.5, 1.7, 1.8, 1.12, 2.1, 2.3, 2.5, 2.7 und 3.2. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Leandro: 3.3 oder 5.1, dazu 1.11, sobald die Uhr da ist.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.5, 1.7, 1.8, 1.12, 1.13, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 5.1 und 5.2. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: 4.1. Als Nächstes für Leandro: 5.3, dazu 1.11, sobald die Uhr da ist.
 
 ## Stufe 0: Techniktest
 
@@ -58,7 +58,7 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Beachten: Ein neues Modul bekommt seine Seite unter `app/<bereich>/<modul>/page.tsx`, sie ersetzt dann die Ankündigung. Liegt es an einer anderen Adresse, trägt man sie in `ui/bereiche.ts` als `href` ein, etwa für das Tagebuch.
   - Prüfen: Alle fünf Bereiche auf iPhone und PC erreichbar, auch per Tastatur und mit großer Schrift.
 - [ ] **1.5 · Justin · Endgültiger Empfang.** Justin übernimmt den Code aus 0.5. Zweimal senden ergibt dasselbe Ergebnis. *Braucht: 1.2*
-  - Stand 25.12.2026: Vorgezogen und gebaut. Teil 1: Bremse gegen zu viele Übertragungen, dazu Tests für sieben Tage auf einmal, doppeltes Senden und beide Zeitumstellungen. Das reicht für 1.7. Teil 2, die Schlafphasen: Die Datenbank ersetzt gesendete Nächte ganz, der Empfang nimmt sie an und lehnt unvollständige Nächte ab. „Health senden 5b“ schickt sie und kennt alle 166 Messwerte, die Kurzbefehle lesen können, siehe `shortcuts/anleitung-health-senden-5.md`. Auf Justins iPhone kommen die Phasen an. Offen: eine Tabelle für die übrigen Werte, siehe `shortcuts/plan-alle-werte.md`.
+  - Stand 25.12.2026: Vorgezogen und gebaut. Teil 1: Bremse gegen zu viele Übertragungen, dazu Tests für sieben Tage auf einmal, doppeltes Senden und beide Zeitumstellungen. Das reicht für 1.7. Teil 2, die Schlafphasen: Die Datenbank ersetzt gesendete Nächte ganz, der Empfang nimmt sie an und lehnt unvollständige Nächte ab. „Health senden 5b“ schickt sie und kennt alle 166 Messwerte, die Kurzbefehle lesen können, siehe `shortcuts/anleitung-health-senden-5.md`. Auf Justins iPhone kommen die Phasen an. Teil 3 vom 26.12.2026: `health_values` nimmt alle übrigen Messwerte auf, je Stunde und je Tag. Der Server verlangt elf davon nach und nach, von Puls bis VO₂max. Die Tabellen stehen in `health-test`. Offen: `health-echt` und der Test mit echten Werten, siehe `shortcuts/plan-alle-werte.md`.
   - Beachten: Korrigiert Apple eine Nacht nachträglich, bleiben alte Phasen stehen, wenn wir nur überschreiben. Vorschlag für 1.1: Der Empfang ersetzt jede gesendete Nacht ganz.
   - Prüfen: Test sendet zweimal, auch gleichzeitig, und zählt die Datensätze. Tests für beide Zeitumstellungen.
 - [x] **1.6 · Leandro · Schlüssel und Status.** Schlüssel erstellen und sperren, letzte Übertragung anzeigen. *Braucht: 1.3, 1.4*
@@ -82,8 +82,9 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Prüfen: Liste, welche Werte Garmin liefert, steht in `contracts/README.md`. Drei Tage mit Garmin Connect vergleichen. Fehlende Werte zeigt die App als nicht verfügbar. Schlüssel liegt verschlüsselt und steht in keinem Protokoll.
 - [ ] **1.12 · Leandro · Lesezugang.** Ein eigenes Programm, etwa ein Dashboard, liest die eigenen Werte. Eigener Schlüssel, nur lesen, sperrbar. *Braucht: 1.6 und 1.5, Teil 2 von Leandro*
   - Stand 25.12.2026: Neu dazugekommen, Justin ist einverstanden. Gebaut, veröffentlicht und auf dem iPhone getestet: `GET /api/read`, Schlüssel auf der Seite „Konto“, Format in `contracts/README.md`. Die SQL-Datei ist in beiden Projekten ausgeführt, nicht noch einmal ausführen. Offen: Test mit dem Dashboard.
-  - Beachten: 9.3 kann dieselbe Grundlage nutzen, braucht aber einen Schlüssel mit weniger Werten. Neue Messwerte erscheinen erst, wenn sie jemand in `read_values` und im Vertrag einträgt.
-  - Prüfen: Nur eigene Werte, auch wenn beide am selben Tag welche haben. Der Schlüssel des Kurzbefehls kann nicht lesen, der Leseschlüssel nicht senden. Gesperrt heißt sofort gesperrt. Fotos, Notizen, Größe, Alter und geschätzte Umfänge kommen nirgends vor.
+  - Beachten: 9.3 kann dieselbe Grundlage nutzen, braucht aber einen Schlüssel mit weniger Werten. Neue Tabellen und Spalten verlangen eine Entscheidung, siehe `tasks/plan.md`.
+  - Ergänzung vom 26.12.2026: Auf Justins Wunsch liefert der Lesezugang alle eigenen Daten, auch Tagebuch, Notizen und Gewohnheiten. Gebaut und automatisch getestet. Offen: `20270106000000_lesezugang_alles.sql` in `health-test` und `health-echt` ausführen, danach veröffentlichen.
+  - Prüfen: Nur eigene Werte, auch wenn beide am selben Tag welche haben. Der Schlüssel des Kurzbefehls kann nicht lesen, der Leseschlüssel nicht senden. Gesperrt heißt sofort gesperrt. Fotos, Schlüssel und Geräte kommen nirgends vor, Schätzungen nie zwischen Messungen.
 - [ ] **1.13 · Leandro · Uhr im Konto wählen.** Apple Watch oder Garmin, danach richten sich die Hinweise in der App. Dazu bekommt die Seite „Konto“ das Design der übrigen App. *Braucht: 1.6*
   - Stand 25.12.2026: Gebaut, automatisch und auf dem iPhone getestet. Die SQL-Datei ist in beiden Projekten ausgeführt, nicht noch einmal ausführen. Die Sicherung enthält die Uhr. Offen: Prüfung durch Justin.
   - Beachten: Neue Hinweise auf den Kurzbefehl fragen vorher `getWatch()`. Mit 1.11 ändern sich die Hinweise für Garmin.
@@ -99,7 +100,7 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 Die komplette Vergangenheit importieren und Trends sichtbar machen.
 
 - [ ] **2.1 · Justin · Import des Health-Exports.** Der PC liest die ZIP-Datei und lädt nur Tages- und Stundenwerte hoch. *Braucht: 1.10*
-  - Stand: Vorgezogen, die Tageswerte (Schlaf, Ruhepuls, HRV, Schritte) und die Schlafphasen alter Nächte sind gebaut, unter Trends > Archiv. Nächte, die schon Phasen haben, bleiben unverändert. Schickte der Kurzbefehl eine Nacht zu früh und kam danach nichts mehr, fehlt ihr Ende auch nach dem Import. Ganz ersetzen kann sie nur eine Datenbankfunktion. Gelesen wird die Datei im Browser. Offen: der Vergleich mit Justins echtem Export und die Stundenwerte, für sie fehlt die Tabelle `hourly_metrics`.
+  - Stand: Vorgezogen, die Tageswerte (Schlaf, Ruhepuls, HRV, Schritte) und die Schlafphasen alter Nächte sind gebaut, unter Trends > Archiv. Nächte, die schon Phasen haben, bleiben unverändert. Schickte der Kurzbefehl eine Nacht zu früh und kam danach nichts mehr, fehlt ihr Ende auch nach dem Import. Ganz ersetzen kann sie nur eine Datenbankfunktion. Gelesen wird die Datei im Browser. Offen: der Vergleich mit Justins echtem Export und die Stundenwerte, für sie gibt es seit 1.5 die Tabelle `health_values`.
   - Beachten: Seit dem 25.12.2026 darf Justin den Export in der echten App hochladen. Alle Tage zählen nach deutscher Zeit, auf Reisen kann ein Wert am falschen Tag landen. Gewicht trägt man im Tracker ein (2.7), der Export bringt es nicht mit.
   - Prüfen: Die fünf Tage aus der Vorschau stimmen mit Apple Health überein. Zweimal hochladen ändert nichts.
 - [x] **2.2 · Leandro · Diagramm-Bausteine.** Tag, Woche, Monat und Jahr. Gut lesbar auf iPhone und PC. *Braucht: 1.10*
@@ -110,7 +111,7 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
   - Stand 25.12.2026: Vorgezogen und gebaut, automatisch getestet: Dauer, Phasen jeder Nacht zum Antippen, Schlafkonto, Regelmäßigkeit, Schlafzeiten und Verlauf. Fehlende Phasen der letzten sieben Nächte holt der Empfang einmal nach. Die Phasen erscheinen auf Justins iPhone mit echten Werten. Offen: Vergleich einer Nacht mit Health, „Schlafzeiten“ ab 14 Nächten mit Phasen.
   - Alte Nächte: Der Import (2.1) bringt ihre Phasen mit. Unter „Verlauf“ stehen sie als Nordlicht für Woche, Monat und Jahr, in der Tagesansicht mit allen Phasen. Offen: Test auf dem iPhone mit Justins echtem Export.
 - [ ] **2.4 · Leandro · Modul Herz und Körper.** Puls, HRV, VO₂max, Blutsauerstoff, Temperatur, Blutdruck. *Braucht: 2.1, 2.2*
-  - Stand 25.12.2026: Vorgezogen, Ruhepuls und HRV sind gebaut und automatisch getestet: eigener üblicher Bereich, Vergleich mit sonst, Verlauf, Apple und Garmin nie gemischt. Offen: Test auf dem iPhone. VO₂max, Blutsauerstoff, Temperatur und Blutdruck brauchen eine Tabelle für die übrigen Werte.
+  - Stand 25.12.2026: Vorgezogen, Ruhepuls und HRV sind gebaut und automatisch getestet: eigener üblicher Bereich, Vergleich mit sonst, Verlauf, Apple und Garmin nie gemischt. Leandro hat es in der Vorschau getestet. VO₂max, Blutsauerstoff und Handgelenktemperatur kommen ab 1.5, Teil 3, in `health_values` an. Blutdruck misst die Uhr nicht, den müsste jemand eintragen.
 - [ ] **2.5 · Justin · Persönlicher Normalbereich.** Hinweis, wenn mehrere Werte gleichzeitig ungewöhnlich sind. Ohne Diagnose. *Braucht: 2.3, 2.4*
   - Stand 25.12.2026: Vorgezogen vor 2.3 und 2.4, mit Schlaf, Ruhepuls und HRV. „Heute“ zeigt einen Hinweis, wenn mindestens zwei davon am selben Tag zwei Standardabweichungen vom eigenen Schnitt abweichen, mindestens aber 45 Minuten, 3 Schläge oder 9 Millisekunden. Offen: Test auf dem iPhone und mit echten Werten, weitere Herzwerte nach 2.4.
   - Prüfen: Ein einzelner auffälliger Wert, veraltete Werte und weniger als 14 Vergleichstage lösen keinen Hinweis aus.
@@ -133,11 +134,14 @@ Alles erfassen, was die Watch nicht messen kann.
 - [x] **3.1 · Leandro · Schnelle Eingabe.** Stimmung, Energie, Stress, Koffein, Alkohol, Notiz und eigene Felder. *Braucht: 2.2*
   - Erledigt am 23.12.2026, vorgezogen: Justin hat den Tabellen zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet. Die wöchentliche Sicherung enthält das Tagebuch. Die Kachel unter „Eintragen“ führt dorthin.
 - [ ] **3.2 · Justin · Gewohnheiten und Ziele.** Serien, Wochenziele und Meilensteine. *Braucht: 2.5*
-  - Stand 25.12.2026: Vorgezogen, bevor 2.5 abgenommen ist. Die Seite mit Jahresringen, Serien und Meilensteinen und der Abschnitt „Heute abhaken“ sind gebaut und getestet. Leandro hat die Tabellen geprüft, die SQL-Datei ist in `health-test` ausgeführt, dort nicht noch einmal ausführen. Auf Justins iPhone in der Vorschau getestet: Haken bleiben nach dem Neuladen da. Die Tabellen stehen auch in `health-echt`, die Kontrollabfrage stimmt. Offen: veröffentlichen und in der echten App ansehen.
+  - Stand 25.12.2026: Vorgezogen, bevor 2.5 abgenommen ist. Die Seite mit Jahresringen, Serien und Meilensteinen und der Abschnitt „Heute abhaken“ sind gebaut und getestet. Leandro hat die Tabellen geprüft, die SQL-Datei ist in `health-test` ausgeführt, dort nicht noch einmal ausführen. Auf Justins iPhone in der Vorschau getestet: Haken bleiben nach dem Neuladen da. Die Tabellen stehen auch in `health-echt`, die Kontrollabfrage stimmt. Seit dem 25.12.2026 online. Offen: in der echten App ansehen.
   - Beachten: Die Nummern bis `20270101000000` sind vergeben, die Tabellen brauchen eine spätere. Der Vorschlag baut seit dem 25.12.2026 auf der Fassung von 1.13 auf, „Alles löschen“ entfernt also auch Leseschlüssel und Uhr.
 - [ ] **3.3 · Leandro · Mitteilungen.** Erinnerungen, die jeder einzeln an- und abschaltet. *Braucht: 3.1*
+  - Stand 25.12.2026: Vorgezogen, die tägliche Erinnerung ist gebaut und automatisch getestet, die Tabellen stehen in beiden Projekten. Sichtbar wird sie erst mit den Schlüsseln in Vercel (`mitteilungen/anleitung.md`). Offen: Schlüssel eintragen, echte Mitteilung auf dem iPhone.
 - [ ] **3.4 · Justin · Morgen und Abend.** Morgenbericht und kurzer Rückblick am Abend. *Braucht: 3.1, 3.2*
-  - Beachten: Tagebucheinträge nach Mitternacht zählen zum neuen Tag.
+  - Stand 26.12.2026: Vorgezogen und gebaut, automatisch getestet. „Heute“ zeigt von 4 bis 12 Uhr eine Karte zum Morgenbericht (`/morgen`), ab 18 Uhr zum Rückblick (`/abend`). Neue Tabellen braucht es nicht. Regeln in `heute/plan-3.4.md`. Offen: Test auf dem iPhone, einmal morgens und einmal abends.
+  - Beachten: Tagebucheinträge nach Mitternacht zählen zum neuen Tag. Der Rückblick gehört bis 4 Uhr noch zum vergangenen Tag und lässt sie weg.
+  - Später: Die Erinnerung aus 3.3 öffnet das Tagebuch. Sie könnte abends zum Rückblick führen, das ist Leandros Ordner.
 - [x] **3.5 · Leandro · Atemübung und Meditation.** Timer, dessen Ergebnis im Tagebuch landet. *Braucht: 3.1*
   - Erledigt am 23.12.2026, vorgezogen: Justin hat den zwei neuen Spalten in `entries` zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet.
 
@@ -163,8 +167,10 @@ Trainings planen, erfassen und mit der Erholung verbinden. Läuft gleichzeitig m
 Essen und Trinken schnell erfassen. Läuft gleichzeitig mit Stufe 4.
 
 - [ ] **5.1 · Leandro · Lebensmittel und Barcode.** Scan über Open Food Facts, fehlende Produkte selbst anlegen. *Braucht: 3.5*
-  - Stand 25.12.2026: Vorgezogen, Scannen, Eintippen, Nährwerte und eigene Produkte sind gebaut und automatisch getestet. Geschätzte Werte von Open Food Facts zeigt die App nicht. Offen: Tabelle in den Projekten anlegen (`docs/supabase-einrichten.md`), echter Scan und echte Abfrage auf dem iPhone. Gefundene Produkte merkt sich die App noch nicht, dafür fehlt die Entscheidung zur Lizenz (ODbL).
+  - Stand 25.12.2026: Vorgezogen, Scannen, Eintippen, Nährwerte und eigene Produkte sind gebaut und automatisch getestet. Geschätzte Werte von Open Food Facts zeigt die App nicht. Leandro hat es in der Vorschau getestet, die Tabelle steht in beiden Projekten. Gefundene Produkte merkt sich die App noch nicht, dafür fehlt die Entscheidung zur Lizenz (ODbL).
 - [ ] **5.2 · Leandro · Tagesprotokoll.** Kalorien, Makros und Wasser mit eigenen Zielen. *Braucht: 5.1*
+  - Stand 25.12.2026: Vorgezogen, die Seite mit Essen, Wasser, Tagessumme und eigenen Zielen ist gebaut, automatisch getestet und geprüft. Funde von Open Food Facts lassen sich noch nicht eintragen, dafür fehlt die Entscheidung zur Lizenz (ODbL).
+  - Stand 26.12.2026: Gestaltung an Startseite, Schlaf und Tagebuch angepasst, der Tag erscheint als Zitrusscheibe im Wasserglas. Herunterladen, Löschen und Lesezugang kennen das Tagesprotokoll. Offen: `20270107000000_tagesprotokoll.sql` ausführen (`docs/supabase-einrichten.md`, Abschnitt 20), Test auf dem iPhone, Prüfung durch Justin.
 - [ ] **5.3 · Leandro · Rezepte.** Eigene Rezepte, Vorlagen und Einkaufsliste. *Braucht: 5.2*
 - [ ] **5.4 · Leandro · Koffein-Verlauf.** Geschätzte Restmenge bis zur Schlafenszeit. *Braucht: 5.2, 3.1*
 
