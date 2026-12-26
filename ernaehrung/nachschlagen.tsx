@@ -11,6 +11,7 @@ import styles from "./ernaehrung.module.css";
 import type { Answer, Food } from "./naehrwerte";
 import { handOver } from "./produkt";
 import { Scanner } from "./scanner";
+import { LogFood } from "./tag";
 
 type State = { kind: "idle" } | { kind: "offline" } | Exclude<Answer, { kind: "unknown" }> | { kind: "unknown"; code: string };
 
@@ -65,8 +66,8 @@ const footnote = (
   </span>
 );
 
-/** Barcode scannen oder eintippen, dann Name, Marke und Nährwerte sehen. */
-export function FoodLookup() {
+/** Barcode scannen oder eintippen, dann Name, Marke und Nährwerte sehen. Eigene Produkte lassen sich gleich eintragen. */
+export function FoodLookup({ tag, first }: { tag?: string; first: string }) {
   const [number, setNumber] = useState("");
   const [error, setError] = useState<string>();
   const [state, setState] = useState<State>({ kind: "idle" });
@@ -125,7 +126,12 @@ export function FoodLookup() {
           : state.kind === "idle"
             ? <Empty icon="fork" title="Noch kein Produkt">Scanne einen Barcode oder tipp die Nummer ein. Dann stehen hier Name, Marke und Nährwerte.</Empty>
             : state.kind === "found"
-              ? <><p role="status" className={styles.srOnly}>Gefunden: {state.food.name ?? "Produkt ohne Namen"}</p><FoodFacts food={state.food} own={state.source === "own"} /></>
+              ? <><p role="status" className={styles.srOnly}>Gefunden: {state.food.name ?? "Produkt ohne Namen"}</p><FoodFacts food={state.food} own={state.source === "own"} />
+                {state.source === "own"
+                  ? <LogFood key={state.id} food={state.id} name={state.food.name ?? "Produkt ohne Namen"} unit={state.unit} tag={tag} first={first} />
+                  // Ob Werte von Open Food Facts ins eigene Protokoll dürfen, ist noch offen (Lizenz).
+                  : <div className={styles.block}><Notice tone="info">Eintragen geht vorerst nur mit eigenen Produkten.</Notice></div>}
+              </>
               : state.kind === "failed"
                 ? <Notice tone="bad">{state.error}</Notice>
                 : state.kind === "unknown"

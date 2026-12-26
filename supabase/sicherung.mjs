@@ -22,6 +22,8 @@ export const TABLES = [
   { name: "habits", order: "id" },
   { name: "habit_checks", order: "person_id,habit_id,day" },
   { name: "foods", order: "id" },
+  { name: "food_log", order: "id" },
+  { name: "nutrition_goals", order: "person_id" },
   // Ein Foto ist groß. Die Fotos bleiben verschlüsselt, den Schlüssel hat Justin.
   { name: "weight_photos", order: "id", page: 10 },
 ];

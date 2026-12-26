@@ -2,13 +2,20 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { callDatabase } from "../empfang/speichern";
 import { type StoredValue, choose } from "../heute/werte";
+import { isTimeZone } from "../tagebuch/zeit";
 
 const MAX_DAYS = 400;
 const DAY = 864e5;
 
 export type Period = { from: string; to: string };
+type Timed = { occurredAt: string; timeZone: string };
 /** Antwort der Datenbank auf `read_values`. */
-type Stored = { metrics: StoredValue[]; segments: object[]; weights: object[]; goal: number | null };
+type Stored = {
+  metrics: StoredValue[]; otherMetrics: StoredValue[]; segments: object[]; weights: object[]; goal: number | null;
+  healthValues: object[]; weightDetails: object[]; weightProfile: object | null;
+  entries: Timed[]; diaryFields: object[]; foodLog: Timed[]; nutritionGoals: object | null;
+  habits: object[]; habitChecks: object[]; foods: object[]; settings: object;
+};
 
 /** Prüfsumme zum Leseschlüssel im Kopf der Anfrage, oder null. Der Schlüssel für den Kurzbefehl beginnt mit „ht_“ und gilt hier nicht. */
 export function readKeyHash(request: Request) {
@@ -35,13 +42,36 @@ function isDay(text: string | undefined): text is string {
   return !Number.isNaN(+day) && day.toISOString().slice(0, 10) === text;
 }
 
+/** Der Tag am Ort des Eintrags, leer ab dem Jahr 10000. Kennt der Server die Zeitzone nicht, gilt UTC. */
+function dayFinder() {
+  // Ein Format zu bauen dauert länger als die ganze übrige Arbeit an einem Eintrag, deshalb nur eins je Zeitzone.
+  const formats = new Map<string, Intl.DateTimeFormat>();
+  return ({ occurredAt, timeZone }: Timed) => {
+    let format = formats.get(timeZone);
+    if (!format) formats.set(timeZone, format = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeZone: isTimeZone(timeZone) ? timeZone : "UTC" }));
+    const at = new Date(occurredAt);
+    return Number.isNaN(+at) ? "" : format.format(at);
+  };
+}
+
 /** Alle Werte des Zeitraums, „limited“ bei zu vielen Abrufen, oder null bei unbekanntem oder gesperrtem Schlüssel. */
 export async function readValues(keyHash: string, { from, to }: Period) {
   const stored = await callDatabase<Stored | { limited: true } | null>("read_values", { p_key_hash: keyHash, p_from: from, p_to: to });
   if (!stored) return null;
   if ("limited" in stored) return "limited";
-  const { metrics, segments, weights, goal } = stored;
+  const { metrics, otherMetrics, segments, weights, goal, entries, healthValues, weightDetails, weightProfile, diaryFields, habits, habitChecks, foods, foodLog, nutritionGoals, settings } = stored;
   const names = [...new Set(metrics.map(({ metric }) => metric))];
   const byDay = (a: StoredValue, b: StoredValue) => a.day.localeCompare(b.day) || a.metric.localeCompare(b.metric);
-  return { schemaVersion: 1, from, to, dailyMetrics: names.flatMap((name) => choose(metrics, name)).sort(byDay), sleepSegments: segments, weightEntries: weights, weightGoal: goal };
+  const dayOf = dayFinder();
+  // Die Datenbank gibt an beiden Rändern einen Tag mehr heraus.
+  const inPeriod = (list: Timed[]) => list.map((item) => ({ day: dayOf(item), ...item })).filter(({ day }) => from <= day && day <= to);
+  const chosen = new Set(names.flatMap((name) => choose(metrics, name)));
+  return {
+    schemaVersion: 1, from, to,
+    dailyMetrics: [...chosen].sort(byDay), sleepSegments: segments, weightEntries: weights, weightGoal: goal,
+    otherDailyMetrics: [...metrics.filter((row) => !chosen.has(row)), ...otherMetrics].sort(byDay),
+    healthValues, weightDetails, weightProfile,
+    diaryEntries: inPeriod(entries), diaryFields, habits, habitChecks,
+    foods, foodLog: inPeriod(foodLog), nutritionGoals, settings,
+  };
 }

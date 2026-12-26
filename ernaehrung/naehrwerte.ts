@@ -14,8 +14,8 @@ export type Food = { code: string; name: string | null; brand: string | null; ba
 
 export type Lookup = { kind: "found"; food: Food } | { kind: "unknown" } | { kind: "busy" } | { kind: "broken" };
 
-/** Ergebnis der Suche: `own` hat die Person selbst angelegt, `off` kommt von Open Food Facts. */
-export type Answer = Exclude<Lookup, { kind: "found" }> | { kind: "found"; food: Food; source: "own" | "off" } | { kind: "failed"; error: string };
+/** Ergebnis der Suche: `own` hat die Person selbst angelegt, mit Kennung und Einheit zum Eintragen. `off` kommt von Open Food Facts. */
+export type Answer = Exclude<Lookup, { kind: "found" }> | { kind: "found"; food: Food; source: "off" } | { kind: "found"; food: Food; source: "own"; id: string; unit: "g" | "ml" } | { kind: "failed"; error: string };
 
 const KJ_PER_KCAL = 4.184;
 const MAX_TEXT = 200;

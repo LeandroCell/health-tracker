@@ -2,7 +2,7 @@
 
 Für Leandro. Der Gratis-Tarif von Supabase sichert nicht selbst. Deshalb holt ein Skript einmal pro Woche alle Werte aus `health-echt` und legt sie verschlüsselt auf Leandros PC ab.
 
-- **Enthalten:** Tageswerte, Schlafphasen, Übertragungen, Tagebuch, Gewicht mit Umfängen und Fotos, gewählte Uhr, Uhrzeit der Erinnerung, Gewohnheiten mit ihren Haken, selbst angelegte Lebensmittel, dazu Kennung und E-Mail der Konten. Daten von beiden Personen.
+- **Enthalten:** Tageswerte, Schlafphasen, Übertragungen, Tagebuch, Gewicht mit Umfängen und Fotos, gewählte Uhr, Uhrzeit der Erinnerung, Gewohnheiten mit ihren Haken, selbst angelegte Lebensmittel, was gegessen und getrunken wurde mit den Tageszielen, dazu Kennung und E-Mail der Konten. Daten von beiden Personen.
 - **Nicht enthalten:** Passwörter der Konten und Schlüssel, weder für den Kurzbefehl noch für den Lesezugang. Nach einem Verlust legt sie jeder neu an. Auch die Geräte für die Erinnerung fehlen, jedes wird neu eingeschaltet.
 - **Ohne das Passwort der Sicherung sind die Dateien wertlos, auch für uns.** Es gehört in den Passwortmanager, nicht nur auf diesen PC.
 
@@ -39,7 +39,7 @@ In `health-test`, einmal vor dem Abhaken von 1.9. Das Skript überschreibt nie e
 
 1. `health-test` leeren. **Vorher oben links prüfen, dass wirklich `health-test` ausgewählt ist:**
 
-   `truncate public.daily_metrics, public.sync_runs, public.sleep_segments, public.entries, public.entry_fields, public.weight_profile, public.weight_entries, public.weight_photos, public.settings, public.habits, public.habit_checks, public.foods, public.reminders, public.push_devices;`
+   `truncate public.daily_metrics, public.sync_runs, public.sleep_segments, public.entries, public.entry_fields, public.weight_profile, public.weight_entries, public.weight_photos, public.settings, public.habits, public.habit_checks, public.foods, public.food_log, public.nutrition_goals, public.health_values, public.health_requests, public.reminders, public.push_devices;`
 2. Zurückspielen, mit Adresse und Secret Key von `health-test`:
 
    ```powershell
@@ -54,10 +54,10 @@ In `health-test`, einmal vor dem Abhaken von 1.9. Das Skript überschreibt nie e
 
 - **Einzelne Werte in `health-echt` fehlen:** wie oben zurückspielen, mit `-Ergaenzen` und den Angaben von `health-echt`. Vorhandene Werte bleiben unverändert. Achtung: Absichtlich gelöschte Werte kommen dabei zurück.
 - **Das ganze Projekt ist weg.** Die Reihenfolge ist wichtig, sonst mischen sich alte und neue Werte:
-  1. Neues Projekt anlegen und alle Tabellen erstellen ([supabase-einrichten.md](supabase-einrichten.md), Schritte 1, 2 und 6 bis 17, nach Schritt 11 zusätzlich `supabase/migrations/20261229000000_gewicht.sql`), aber den Server noch nicht verbinden.
+  1. Neues Projekt anlegen und alle Tabellen erstellen ([supabase-einrichten.md](supabase-einrichten.md), Schritte 1, 2 und 6 bis 20, nach Schritt 11 zusätzlich `supabase/migrations/20261229000000_gewicht.sql`), aber den Server noch nicht verbinden.
   2. Konten anlegen ([anmeldung-einrichten.md](anmeldung-einrichten.md), Schritte 1 und 2).
   3. Zurückspielen. Das Skript zeigt, welche alte Kennung zu welcher E-Mail gehört.
-  4. Kennungen umstellen, für jede Person und in allen zwölf Tabellen (`daily_metrics`, `sleep_segments`, `sync_runs`, `entries`, `entry_fields`, `weight_profile`, `weight_entries`, `weight_photos`, `settings`, `habits`, `foods`, `reminders`): `update public.daily_metrics set person_id = '<neu>' where person_id = '<alt>';` Die Haken in `habit_checks` ziehen mit `habits` von selbst um. `push_devices` nicht umstellen, sondern leeren (`truncate public.push_devices;`): Die Geräte werden neu eingeschaltet.
+  4. Kennungen umstellen, für jede Person und in allen sechzehn Tabellen (`daily_metrics`, `health_values`, `health_requests`, `sleep_segments`, `sync_runs`, `entries`, `entry_fields`, `weight_profile`, `weight_entries`, `weight_photos`, `settings`, `habits`, `foods`, `food_log`, `nutrition_goals`, `reminders`): `update public.daily_metrics set person_id = '<neu>' where person_id = '<alt>';` Die Haken in `habit_checks` ziehen mit `habits` von selbst um. `push_devices` nicht umstellen, sondern leeren (`truncate public.push_devices;`): Die Geräte werden neu eingeschaltet.
   5. Erst jetzt den Server verbinden und neue Schlüssel für den Kurzbefehl und den Lesezugang erzeugen.
 
 ## Löschen

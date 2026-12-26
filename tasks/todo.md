@@ -6,7 +6,7 @@ Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für
 
 Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Stand“, ist sie gebaut, und die Abnahme fehlt noch. Die Roadmap im README zählt beides als gebaut.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.5, 1.7, 1.8, 1.12, 1.13, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4 und 5.1. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: 4.1. Als Nächstes für Leandro: 5.2, dazu 1.11, sobald die Uhr da ist.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.5, 1.7, 1.8, 1.12, 1.13, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 5.1 und 5.2. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: 4.1. Als Nächstes für Leandro: 5.3, dazu 1.11, sobald die Uhr da ist.
 
 ## Stufe 0: Techniktest
 
@@ -82,8 +82,9 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Prüfen: Liste, welche Werte Garmin liefert, steht in `contracts/README.md`. Drei Tage mit Garmin Connect vergleichen. Fehlende Werte zeigt die App als nicht verfügbar. Schlüssel liegt verschlüsselt und steht in keinem Protokoll.
 - [ ] **1.12 · Leandro · Lesezugang.** Ein eigenes Programm, etwa ein Dashboard, liest die eigenen Werte. Eigener Schlüssel, nur lesen, sperrbar. *Braucht: 1.6 und 1.5, Teil 2 von Leandro*
   - Stand 25.12.2026: Neu dazugekommen, Justin ist einverstanden. Gebaut, veröffentlicht und auf dem iPhone getestet: `GET /api/read`, Schlüssel auf der Seite „Konto“, Format in `contracts/README.md`. Die SQL-Datei ist in beiden Projekten ausgeführt, nicht noch einmal ausführen. Offen: Test mit dem Dashboard.
-  - Beachten: 9.3 kann dieselbe Grundlage nutzen, braucht aber einen Schlüssel mit weniger Werten. Neue Messwerte erscheinen erst, wenn sie jemand in `read_values` und im Vertrag einträgt.
-  - Prüfen: Nur eigene Werte, auch wenn beide am selben Tag welche haben. Der Schlüssel des Kurzbefehls kann nicht lesen, der Leseschlüssel nicht senden. Gesperrt heißt sofort gesperrt. Fotos, Notizen, Größe, Alter und geschätzte Umfänge kommen nirgends vor.
+  - Beachten: 9.3 kann dieselbe Grundlage nutzen, braucht aber einen Schlüssel mit weniger Werten. Neue Tabellen und Spalten verlangen eine Entscheidung, siehe `tasks/plan.md`.
+  - Ergänzung vom 26.12.2026: Auf Justins Wunsch liefert der Lesezugang alle eigenen Daten, auch Tagebuch, Notizen und Gewohnheiten. Gebaut und automatisch getestet. `20270106000000_lesezugang_alles.sql` ist in `health-test` ausgeführt. Offen: dieselbe Datei in `health-echt`, danach veröffentlichen.
+  - Prüfen: Nur eigene Werte, auch wenn beide am selben Tag welche haben. Der Schlüssel des Kurzbefehls kann nicht lesen, der Leseschlüssel nicht senden. Gesperrt heißt sofort gesperrt. Fotos, Schlüssel und Geräte kommen nirgends vor, Schätzungen nie zwischen Messungen.
 - [ ] **1.13 · Leandro · Uhr im Konto wählen.** Apple Watch oder Garmin, danach richten sich die Hinweise in der App. Dazu bekommt die Seite „Konto“ das Design der übrigen App. *Braucht: 1.6*
   - Stand 25.12.2026: Gebaut, automatisch und auf dem iPhone getestet. Die SQL-Datei ist in beiden Projekten ausgeführt, nicht noch einmal ausführen. Die Sicherung enthält die Uhr. Offen: Prüfung durch Justin.
   - Beachten: Neue Hinweise auf den Kurzbefehl fragen vorher `getWatch()`. Mit 1.11 ändern sich die Hinweise für Garmin.
@@ -168,6 +169,8 @@ Essen und Trinken schnell erfassen. Läuft gleichzeitig mit Stufe 4.
 - [ ] **5.1 · Leandro · Lebensmittel und Barcode.** Scan über Open Food Facts, fehlende Produkte selbst anlegen. *Braucht: 3.5*
   - Stand 25.12.2026: Vorgezogen, Scannen, Eintippen, Nährwerte und eigene Produkte sind gebaut und automatisch getestet. Geschätzte Werte von Open Food Facts zeigt die App nicht. Leandro hat es in der Vorschau getestet, die Tabelle steht in beiden Projekten. Gefundene Produkte merkt sich die App noch nicht, dafür fehlt die Entscheidung zur Lizenz (ODbL).
 - [ ] **5.2 · Leandro · Tagesprotokoll.** Kalorien, Makros und Wasser mit eigenen Zielen. *Braucht: 5.1*
+  - Stand 25.12.2026: Vorgezogen, die Seite mit Essen, Wasser, Tagessumme und eigenen Zielen ist gebaut, automatisch getestet und geprüft. Funde von Open Food Facts lassen sich noch nicht eintragen, dafür fehlt die Entscheidung zur Lizenz (ODbL).
+  - Stand 26.12.2026: Gestaltung an Startseite, Schlaf und Tagebuch angepasst, der Tag erscheint als Zitrusscheibe im Wasserglas. Herunterladen, Löschen und Lesezugang kennen das Tagesprotokoll. `20270107000000_tagesprotokoll.sql` ist in `health-test` ausgeführt. Offen: dieselbe Datei in `health-echt` (`docs/supabase-einrichten.md`, Abschnitt 20), Test auf dem iPhone, Prüfung durch Justin.
 - [ ] **5.3 · Leandro · Rezepte.** Eigene Rezepte, Vorlagen und Einkaufsliste. *Braucht: 5.2*
 - [ ] **5.4 · Leandro · Koffein-Verlauf.** Geschätzte Restmenge bis zur Schlafenszeit. *Braucht: 5.2, 3.1*
 
