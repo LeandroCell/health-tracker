@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/titel-dunkel.webp">
-  <img src="docs/bilder/titel-hell.webp" width="100%" alt="Health Tracker. Zwei Uhren, eine App. Drei Ansichten der App mit erfundenen Werten. Links der Schlaf: ein voller Mond, 8:10 Stunden, darunter die Phasen der Nacht als Säulen. In der Mitte zeigt eine leuchtende grüne Form die Erholung „Gut“, Grund: länger geschlafen, ruhigerer Puls. Rechts der Gewichtsverlauf mit Prognose.">
+  <img src="docs/bilder/titel-hell.webp" width="100%" alt="Health Tracker. Zwei Uhren, eine App. Drei Ansichten der App mit erfundenen Werten. Links der Schlaf: ein voller Mond, 8:10 Stunden, darunter die Phasen der Nacht als Säulen. In der Mitte „Heute“: oben der Rückblick mit der Sonne auf ihrem Bogen, darunter zeigt eine leuchtende grüne Form die Erholung „Gut“. Rechts das Tagebuch mit leuchtenden Tropfen in fünf Farben.">
 </picture>
 
 Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und vergleicht dich nur mit dir selbst. Wir bauen sie für genau zwei Personen: Justin mit Apple Watch und Leandro mit Garmin. Zusätzliche Kosten: 0&nbsp;€.
@@ -11,7 +11,7 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/funktionen-dunkel.webp">
-  <img src="docs/bilder/funktionen-hell.webp" width="100%" alt="Schlaf: Unter dem Mond hängen die Phasen der Nacht an einer Wasserlinie, je tiefer der Schlaf, desto länger die Säule. Erholung: Gut, Normal oder Niedrig, immer mit dem Grund dazu. Gewicht: eine Linie mit Prognose. Gewohnheiten: zwölf grüne Ringe aus je sieben Stücken, in der Mitte die Serie. Tagebuch: Stimmung, Energie, Stress, Koffein und eigene Felder. Atemübung: ruhige Minuten, die danach im Tagebuch stehen. Kommt von selbst: Die Uhr misst, das iPhone sendet beim Öffnen einer App, die App erklärt die Werte.">
+  <img src="docs/bilder/funktionen-hell.webp" width="100%" alt="Morgen und Abend: Morgens geht die Sonne über der Nacht auf, abends sinkt sie über dem Tag. Schlaf: Unter dem Mond hängen die Phasen der Nacht an einer Wasserlinie, je tiefer der Schlaf, desto länger die Säule. Erholung: Gut, Normal oder Niedrig, immer mit dem Grund dazu. Gewicht: ein Balken vom Start zum Ziel und eine Linie mit Prognose. Gewohnheiten: zwölf grüne Ringe aus je sieben Stücken, in der Mitte die Serie. Tagebuch: leuchtende Tropfen, Farbe für Stimmung, Größe für Energie, Wellen für Stress. Atemübung: ruhige Minuten, die danach im Tagebuch stehen. Kommt von selbst: Die Uhr misst, das iPhone sendet beim Öffnen einer App, die App erklärt die Werte.">
 </picture>
 
 ### Für jeden Tag
@@ -19,13 +19,15 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 - **Erholung:** Schlaf, Ruhepuls und HRV ziehen je an einer Seite der Form. Verglichen wird mit deinen letzten 30 Tagen, los geht es nach 14. Liegen mehrere Werte weit außerhalb deines üblichen Bereichs, steht das dabei.
 - **Morgen und Abend:** Morgens liegt die Nacht als Linie unter dem Horizont, so tief wie dein Schlaf, und darüber geht die Sonne auf. Abends zieht sie bis Mitternacht über den Tag, deine Einträge liegen auf ihrem Bogen.
 - **Schlaf:** Jede Nacht zum Antippen, mit Wach, REM, Kern und Tief. Ein ganzes Jahr leuchtet als Nordlicht, jede Nacht ist ein Strahl vom Einschlafen bis zum Aufwachen. Dazu Schlafkonto, Regelmäßigkeit und deine üblichen Zeiten.
-- **Gewicht:** Wiegen dauert ein paar Sekunden, Fotos und Umfänge sind freiwillig. Fotos verschlüsselt der Server, bevor er sie speichert.
+- **Gewicht:** Ein Balken zeigt den Weg vom Start zum Ziel, eine Linie den Verlauf mit Prognose. Beim Wiegen steht der letzte Wert schon da, Fotos und Umfänge sind freiwillig. Fotos verschlüsselt der Server, bevor er sie speichert.
 - **Gewohnheiten:** Bis zu zwölf eigene, mit einem Ziel von 1 bis 7 Tagen pro Woche. Abhaken geht direkt auf „Heute“. Jeder Haken wird ein Stück im Ring der Woche, dazu kommen Serien und Meilensteine.
-- **Tagebuch:** Stimmung, Energie, Stress, Alkohol und eigene Felder. Koffein kommt per Tipp dazu, auch für Energydrinks.
+- **Tagebuch:** Jeder Eintrag ist ein leuchtender Tropfen. Die Farbe zeigt die Stimmung, die Größe die Energie, die Wellen den Stress. Dazu Koffein per Tipp, auch für Energydrinks, Alkohol, Notizen und eigene Felder.
+- **Atemübung:** Ruhige Minuten mit Timer, die danach im Tagebuch stehen.
+- **Lebensmittel:** Barcode scannen oder eintippen und Nährwerte sehen. Fehlende Produkte legst du selbst an.
 
 ### Im Hintergrund
 
-- **Automatik:** Beim Öffnen einer App fragt der Kurzbefehl den Server, was fehlt, und holt bis zu sieben Tage nach. Er kennt 166 Messwerte aus Apple Health. Was er liest, bestimmt der Server, deshalb brauchen neue Funktionen keinen neuen Kurzbefehl.
+- **Automatik:** Beim Öffnen einer App fragt der Kurzbefehl den Server, was fehlt, und holt bis zu sieben Tage nach. Er kennt 166 Messwerte aus Apple Health, jeder hat seinen Platz in der Datenbank. Was er liest, bestimmt der Server, deshalb brauchen neue Funktionen keinen neuen Kurzbefehl.
 - **Archiv:** Der Export aus Apple Health bringt die alten Werte in die App, auch die Schlafphasen früherer Nächte.
 - **Deine Daten:** Alles lässt sich herunterladen oder löschen. Eigene Programme lesen mit einem Schlüssel, der nichts ändern kann. Einmal pro Woche entsteht eine verschlüsselte Sicherung.
 - **Home-Bildschirm:** Die Web-App startet wie eine normale App, in Hell und Dunkel.
@@ -36,18 +38,38 @@ Alle Werte in den Bildern sind erfunden.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/roadmap-dunkel.svg">
-  <img src="docs/bilder/roadmap-hell.svg" width="100%" alt="Roadmap mit zehn Stufen: 0 Techniktest, 1 Fundament, 2 Schlaf, Herz und Archiv, 3 Tagebuch und Gewohnheiten, 4 Training, 5 Ernährung, 6 Zu zweit, 7 Claude als Coach, 8 Labor und Gesundheitsakte, 9 Ausbau. Der Fortschritt steht in tasks/todo.md.">
+  <img src="docs/bilder/roadmap-hell.svg" width="100%" alt="Roadmap mit zehn Stufen in drei Blöcken. Fertig: 0 Techniktest. Wird gerade gemacht: 1 Fundament, 2 Schlaf, Herz und Archiv, 3 Tagebuch und Gewohnheiten, 5 Ernährung. Kommt noch: 4 Training, 6 Zu zweit, 7 Claude als Coach, 8 Labor und Gesundheitsakte, 9 Ausbau. Der genaue Stand steht in tasks/todo.md.">
 </picture>
 
-**Als Nächstes:** Morgenbericht und Rückblick am Abend, das Modul Herz und Körper und eine Tabelle für alle 166 Messwerte. Die Schlafphasen müssen noch zeigen, dass sie auf dem iPhone jeden Morgen von selbst ankommen. Garmin folgt, sobald die Uhr da ist.
+### Das ist fertig
 
-Gezählt wird, was gebaut ist. Welche Abnahme noch fehlt, steht bei der [Aufgabe](tasks/todo.md).
+Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, wöchentliche Sicherung, Export und Löschen, Tagebuch und Atemübung.
+
+### Daran arbeiten wir
+
+- **Im Alltagstest:** Schlaf mit Phasen, Erholung, Ruhepuls und HRV, üblicher Bereich, Gewicht, Gewohnheiten, Morgenbericht und Rückblick, Lebensmittel mit Barcode, Import alter Health-Daten und die automatische Übertragung. Alles davon ist gebaut.
+- **Mitteilungen:** Die tägliche Erinnerung ist gebaut. Es fehlen noch die Schlüssel auf dem Server.
+- **Sieben Tage Probebetrieb:** Danach ist das Fundament abgenommen.
+- **Garmin:** Wartet auf die Uhr.
+
+### Das kommt noch
+
+| Stufe | Was dazukommt |
+|---|---|
+| 4&nbsp;·&nbsp;Training | Eigene Pläne, Sätze mit Pausentimer auch ohne Internet, Bestleistungen, Laufstrecken |
+| 5&nbsp;·&nbsp;Ernährung | Tagesprotokoll mit Kalorien, Makros und Wasser, Rezepte mit Einkaufsliste, Koffein bis zur Schlafenszeit |
+| 6&nbsp;·&nbsp;Zu zweit | Einzelne Werte freigeben, vergleichen, Challenges |
+| 7&nbsp;·&nbsp;Coach | Claude liest die eigenen Tageswerte und schreibt einen Wochenrückblick |
+| 8&nbsp;·&nbsp;Labor und Akte | Zusammenhänge, eigene Experimente, Blutwerte, PDF für den Arzt |
+| 9&nbsp;·&nbsp;Ausbau | Jahresrückblick, Abzeichen, Widgets für das iPhone |
+
+Als Nächstes sind 4.1 „Übungen und Pläne“ und 5.2 „Tagesprotokoll“ dran. Die Stufen 4 und 5 laufen gleichzeitig. Alle [61 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
 
 ## Module
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/module-dunkel.svg">
-  <img src="docs/bilder/module-hell.svg" width="100%" alt="Zwölf Module. Justin: Heute, Schlaf, Archiv, Gewohnheiten, Training, Labor. Leandro: Herz und Körper, Tagebuch, Ernährung, Gesundheitsakte. Beide: Zu zweit, Coach. Heute, Schlaf, Archiv, Gewohnheiten und Tagebuch laufen schon.">
+  <img src="docs/bilder/module-hell.svg" width="100%" alt="Zwölf Module. Justin: Heute, Schlaf, Archiv, Gewohnheiten, Training, Labor. Leandro: Herz und Körper, Tagebuch, Ernährung, Gesundheitsakte. Beide: Zu zweit, Coach. Heute, Schlaf, Herz und Körper, Archiv, Tagebuch und Gewohnheiten laufen schon.">
 </picture>
 
 ## Weg der Daten
