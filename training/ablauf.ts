@@ -4,7 +4,8 @@ import { exerciseOf } from "./uebungen";
 
 /** Ein Satz. Bei `seconds` läuft die Uhr rückwärts, sonst endet er mit einem Tipp. */
 export type Step = { item: number; exercise: string; set: number; sets: number; side?: "links" | "rechts"; seconds?: number; rest: number };
-export type Entry = { step: number; work: number; rest: number };
+/** `reps` und `weight` gibt es nur bei Übungen, die nicht nach der Uhr gehen. */
+export type Entry = { step: number; work: number; rest: number; reps?: number; weight?: number };
 /** Zeiten in Millisekunden. `since` ist der Beginn des Abschnitts, Unterbrechungen verschieben ihn. */
 export type Session = { at: number; phase: "work" | "rest" | "done"; since: number; extra: number; started: number; ended?: number; paused?: number; log: Entry[] };
 
