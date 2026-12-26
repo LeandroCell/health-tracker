@@ -17,6 +17,7 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 ### Für jeden Tag
 
 - **Erholung:** Schlaf, Ruhepuls und HRV ziehen je an einer Seite der Form. Verglichen wird mit deinen letzten 30 Tagen, los geht es nach 14. Liegen mehrere Werte weit außerhalb deines üblichen Bereichs, steht das dabei.
+- **Morgen und Abend:** Morgens liegt die Nacht als Linie unter dem Horizont, so tief wie dein Schlaf, und darüber geht die Sonne auf. Abends zieht sie bis Mitternacht über den Tag, deine Einträge liegen auf ihrem Bogen.
 - **Schlaf:** Jede Nacht zum Antippen, mit Wach, REM, Kern und Tief. Ein ganzes Jahr leuchtet als Nordlicht, jede Nacht ist ein Strahl vom Einschlafen bis zum Aufwachen. Dazu Schlafkonto, Regelmäßigkeit und deine üblichen Zeiten.
 - **Gewicht:** Wiegen dauert ein paar Sekunden, Fotos und Umfänge sind freiwillig. Fotos verschlüsselt der Server, bevor er sie speichert.
 - **Gewohnheiten:** Bis zu zwölf eigene, mit einem Ziel von 1 bis 7 Tagen pro Woche. Abhaken geht direkt auf „Heute“. Jeder Haken wird ein Stück im Ring der Woche, dazu kommen Serien und Meilensteine.

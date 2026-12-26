@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TodayHabits, loadHabits } from "../gewohnheiten/heute";
 import { RefreshOnReturn } from "../heute/aktualisieren";
+import { ReportCard, currentMoment } from "../heute/berichte";
 import { LastTransfer } from "../heute/uebertragung";
 import { Overview, OverviewLoading } from "../heute/uebersicht";
 import { requirePerson } from "../konto/sitzung";
@@ -18,6 +19,7 @@ export default async function TodayPage() {
   return (
     <Page title="Heute" eyebrow={day.format(new Date())}>
       <RefreshOnReturn />
+      <ReportCard moment={currentMoment()} habits={habits} />
       <Suspense fallback={<OverviewLoading />}>
         <Overview><Suspense><TodayHabits loading={habits} /></Suspense></Overview>
       </Suspense>

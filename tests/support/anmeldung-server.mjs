@@ -59,7 +59,7 @@ const server = createServer(async (request, response) => {
     const [status, data] = Object.hasOwn(foods, code) ? foods[code] : [404, { status: "failure", result: { id: "product_not_found" } }];
     return send(status, data);
   }
-  // Nur für Tests: Störung für ein einzelnes Konto ein- und ausschalten. „daten“ stört nur Herunterladen und Löschen, die Anmeldung geht weiter.
+  // Nur für Tests: Störung für ein einzelnes Konto ein- und ausschalten. „daten“ stört nur Herunterladen und Löschen, der Name einer Tabelle nur diese. Die Anmeldung geht dann weiter.
   if (route === "POST /stoerung") {
     users.get(body.email).broken = body.broken;
     return send(200, {});
@@ -89,7 +89,7 @@ const server = createServer(async (request, response) => {
   const session = tokens.get(request.headers.authorization?.replace("Bearer ", ""));
   if (!session) return fail(403, "bad_jwt");
   const { user, id: sessionId } = session;
-  if (user.broken === true || (user.broken === "daten" && url.pathname.startsWith("/rest/v1/rpc/"))) return fail(503, "unexpected_failure");
+  if (user.broken === true || (user.broken === "daten" && url.pathname.startsWith("/rest/v1/rpc/")) || url.pathname === `/rest/v1/${user.broken}`) return fail(503, "unexpected_failure");
 
   if (url.pathname.startsWith("/rest/v1/")) {
     const { status, data } = await restAs(database, { sub: user.id, role: "authenticated", aal: "aal1" }, request.method, url, body);
