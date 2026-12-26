@@ -25,10 +25,13 @@ const MISSING = "P0002";
 
 type Result = { error: string } | { done: true };
 
-/** Kennung der Zeile an `position`, abgeleitet aus der Kennung des Versuchs. Ein zweites Senden ergibt dieselben Kennungen. */
+/**
+ * Kennung der Zeile an `position`, abgeleitet aus der Kennung des Versuchs. Ein zweites Senden ergibt dieselben Kennungen.
+ * Die Stelle steht am Ende: Nach Kennung sortiert bleiben die Zutaten in der Reihenfolge des Rezepts.
+ */
 function rowId(id: string, position: number) {
-  const hex = createHash("sha256").update(`${id}/${position}`).digest("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+  const hex = createHash("sha256").update(id).digest("hex").slice(0, 30) + position.toString(16).padStart(2, "0");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 function columns(nutrients: Nutrients) {
@@ -70,7 +73,7 @@ export async function saveRecipe(draft: unknown): Promise<{ error: string } | { 
     const { id, name, portions, items } = parsed.recipe;
     const supabase = await getAuthClient();
     const { error } = await answerInTime(Promise.resolve(supabase.rpc("save_recipe", { p_id: id, p_name: name, p_portions: portions, p_items: items })));
-    if (error?.code === MISSING) return { error: `Ein Produkt gibt es nicht mehr. ${RELOAD}` };
+    if (error?.code === MISSING) return { error: `Ein Produkt oder eine Zutat gibt es nicht mehr. ${RELOAD}` };
     if (error) return explain("Rezepte", error);
   } catch (error) {
     return explain("Rezepte", error);

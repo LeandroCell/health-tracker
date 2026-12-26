@@ -15,11 +15,12 @@ import { NumberLine } from "./zeile";
 
 const NEW_RECIPE = `${PAGE}/rezept`;
 
+type Attempt = ReturnType<typeof useAttempt>;
+type Use = { tag?: string; first: string; eat: Attempt; shop: Attempt };
+
 /** Portionen eintragen oder auf die Einkaufsliste setzen. Jeder Knopf hat seinen eigenen Versuch und damit eigene Kennungen. */
-function UseRecipe({ recipe, tag, first }: { recipe: Recipe; tag?: string; first: string }) {
+function UseRecipe({ recipe, tag, first, eat, shop }: { recipe: Recipe } & Use) {
   const { today, day } = useDay(tag, first);
-  const eat = useAttempt();
-  const shop = useAttempt();
   const [portions, setPortions] = useState("1");
   const [error, setError] = useState<string>();
   const [failed, setFailed] = useState<string>();
@@ -40,8 +41,8 @@ function UseRecipe({ recipe, tag, first }: { recipe: Recipe; tag?: string; first
     setWhich(action);
     start(async () => {
       const problem = action === "eat"
-        ? await send(() => logRecipe(eat.idFor(`${checked.portions} ${day}`), recipe.id, portions, zone(), day))
-        : await send(() => shopRecipe(shop.idFor(`${checked.portions}`), recipe.id, portions));
+        ? await send(() => logRecipe(eat.idFor(`${recipe.id} ${checked.portions} ${day}`), recipe.id, portions, zone(), day))
+        : await send(() => shopRecipe(shop.idFor(`${recipe.id} ${checked.portions}`), recipe.id, portions));
       if (problem) return setFailed(problem);
       (action === "eat" ? eat : shop).finish();
       setDone(action === "eat" ? `${words} eingetragen.` : `${words} auf der Einkaufsliste.`);
@@ -71,7 +72,7 @@ function UseRecipe({ recipe, tag, first }: { recipe: Recipe; tag?: string; first
 }
 
 /** Der Name führt zum Ändern, „Eintragen“ öffnet darunter das Feld für die Portionen. */
-function RecipeRow({ recipe, open, onToggle, tag, first }: { recipe: Recipe; open: boolean; onToggle: () => void; tag?: string; first: string }) {
+function RecipeRow({ recipe, open, onToggle, ...use }: { recipe: Recipe; open: boolean; onToggle: () => void } & Use) {
   const id = useId();
   return (
     <li>
@@ -85,13 +86,16 @@ function RecipeRow({ recipe, open, onToggle, tag, first }: { recipe: Recipe; ope
         </Link>
         <Button aria-expanded={open} aria-label={`${recipe.name} eintragen`} onClick={onToggle}>Eintragen</Button>
       </div>
-      {open && <UseRecipe recipe={recipe} tag={tag} first={first} />}
+      {open && <UseRecipe recipe={recipe} {...use} />}
     </li>
   );
 }
 
 export function Recipes({ recipes, tag, first }: { recipes: Recipe[]; tag?: string; first: string }) {
   const [open, setOpen] = useState<string>();
+  // Hier und nicht in der Zeile: Nach einem Netzfehler überleben die Kennungen auch das Zu- und Aufklappen.
+  const eat = useAttempt();
+  const shop = useAttempt();
   const add = <ButtonLink href={NEW_RECIPE} icon="plus">Rezept anlegen</ButtonLink>;
   const list = <ButtonLink href={`${PAGE}/einkauf`} icon="clipboard">Einkaufsliste</ButtonLink>;
   return (
@@ -102,7 +106,7 @@ export function Recipes({ recipes, tag, first }: { recipes: Recipe[]; tag?: stri
           <>
             <List label="Rezepte">
               {recipes.map((recipe) => (
-                <RecipeRow key={recipe.id} recipe={recipe} open={open === recipe.id} onToggle={() => setOpen(open === recipe.id ? undefined : recipe.id)} tag={tag} first={first} />
+                <RecipeRow key={recipe.id} recipe={recipe} open={open === recipe.id} onToggle={() => setOpen(open === recipe.id ? undefined : recipe.id)} tag={tag} first={first} eat={eat} shop={shop} />
               ))}
             </List>
             <Actions>{add}{list}</Actions>

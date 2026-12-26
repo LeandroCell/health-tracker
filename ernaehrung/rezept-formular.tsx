@@ -8,14 +8,17 @@ import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
 import type { FoodRow } from "./eigene";
 import styles from "./ernaehrung.module.css";
-import { type ItemDraft, MAX_ITEMS, type Recipe, type RecipeErrors, parseRecipe } from "./rezept";
+import { type Ingredient, type ItemDraft, MAX_ITEMS, type Recipe, type RecipeErrors, parseRecipe } from "./rezept";
 import { deleteRecipe, saveRecipe } from "./rezept-aktionen";
 
 const OFFLINE = "Keine Verbindung. Deine Eingaben stehen noch hier, versuch es gleich noch einmal.";
-const KEEP = "keep:";
+const KEEP = "keep";
 
-/** `choice` ist ein eigenes Produkt, „keep:<Stelle>“ für die gespeicherte Zutat oder leer. `kept` merkt sich die Stelle, damit man zurückwechseln kann. */
-type Line = { key: string; choice: string; amount: string; kept?: number };
+/**
+ * `choice` ist ein eigenes Produkt, KEEP für die gespeicherte Zutat oder leer. `kept` ist die gespeicherte Zutat, damit man zurückwechseln kann.
+ * `id` gilt für ein gewähltes Produkt und bleibt bis zum Erfolg gleich. So ergibt ein zweites Senden dasselbe Rezept.
+ */
+type Line = { key: string; id: string; choice: string; amount: string; kept?: Ingredient };
 
 const typed = (value: number) => String(value).replace(".", ",");
 
@@ -42,8 +45,8 @@ export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recip
   const [name, setName] = useState(recipe?.name ?? "");
   const [portions, setPortions] = useState(String(recipe?.portions ?? 1));
   const [lines, setLines] = useState<Line[]>(() => recipe
-    ? recipe.ingredients.map((item, position) => ({ key: `k${position}`, choice: `${KEEP}${position}`, amount: typed(item.amount), kept: position }))
-    : [{ key: "n0", choice: "", amount: "" }]);
+    ? recipe.ingredients.map((item, position) => ({ key: `k${position}`, id: crypto.randomUUID(), choice: KEEP, amount: typed(item.amount), kept: item }))
+    : [{ key: "n0", id: crypto.randomUUID(), choice: "", amount: "" }]);
   const [errors, setErrors] = useState<RecipeErrors>({});
   // Ein Objekt, damit derselbe Zielort ein zweites Mal greift.
   const [focus, setFocus] = useState<{ id: string }>();
@@ -70,8 +73,8 @@ export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recip
     );
   }
 
-  const unitOf = ({ choice }: Line) => choice.startsWith(KEEP)
-    ? recipe?.ingredients[Number(choice.slice(KEEP.length))]?.unit
+  const unitOf = ({ choice, kept }: Line) => choice === KEEP
+    ? kept?.unit
     : foods.find((food) => food.id === choice)?.unit;
   const change = (key: string, values: Partial<Line>) => {
     if (!pending) setLines((current) => current.map((line) => (line.key === key ? { ...line, ...values } : line)));
@@ -81,7 +84,7 @@ export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recip
   const addLine = () => {
     if (pending) return;
     const key = `n${++counter.current}`;
-    setLines((current) => [...current, { key, choice: "", amount: "" }]);
+    setLines((current) => [...current, { key, id: crypto.randomUUID(), choice: "", amount: "" }]);
     withoutItemErrors();
     setFocus({ id: `${prefix}${key}` });
   };
@@ -95,7 +98,7 @@ export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recip
 
   const draft = () => ({
     id, name, portions,
-    items: lines.map(({ choice, amount }): ItemDraft => (choice.startsWith(KEEP) ? { keep: Number(choice.slice(KEEP.length)), amount } : { food: choice, amount })),
+    items: lines.map(({ id, choice, amount, kept }): ItemDraft => (choice === KEEP && kept ? { id: kept.id, amount } : { id, food: choice, amount })),
   });
   const save = () => {
     const checked = parseRecipe(draft());
@@ -131,7 +134,6 @@ export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recip
           <ul role="list" className={styles.lines}>
             {lines.map((line, index) => {
               const unit = unitOf(line);
-              const kept = line.kept === undefined ? undefined : recipe?.ingredients[line.kept];
               return (
                 <li key={line.key}>
                   <fieldset className={styles.card}>
@@ -140,7 +142,7 @@ export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recip
                     <SelectField label="Produkt" id={`${prefix}${line.key}`} value={line.choice} error={errors[`food${index}`]}
                       onChange={(event) => change(line.key, { choice: event.target.value })}>
                       <option value="">Produkt wählen</option>
-                      {kept && <option value={`${KEEP}${line.kept}`}>{kept.name} (wie gespeichert)</option>}
+                      {line.kept && <option value={KEEP}>{line.kept.name} (wie gespeichert)</option>}
                       {foods.map((food) => <option key={food.id} value={food.id}>{food.brand ? `${food.name} (${food.brand})` : food.name}</option>)}
                     </SelectField>
                     <Field label={unit ? `Menge in ${unit}` : "Menge"} inputMode="decimal" value={line.amount} error={errors[`amount${index}`]} readOnly={pending}

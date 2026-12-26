@@ -49,7 +49,7 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
   },
   recipe_items: { // nach recipes, darauf verweist jede Zutat
     readable: true,
-    row: (person_id) => ({ person_id, recipe_id: person_id, position: 0, name: "Haferflocken", amount: 80, kcal: 372.5 }),
+    row: (person_id) => ({ person_id, recipe_id: person_id, id: person_id, position: 0, name: "Haferflocken", amount: 80, kcal: 372.5 }),
     change: "name = 'x'",
   },
   shopping_items: {
@@ -247,7 +247,7 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated push_devices INSERT", columns: "endpoint" },
     { right: "authenticated read_keys INSERT", columns: "key_hash" },
     { right: "authenticated read_keys UPDATE", columns: "revoked_at" },
-    { right: "authenticated recipe_items INSERT", columns: "amount carbohydrates fat fiber kcal name position protein recipe_id salt saturated_fat sugars unit" },
+    { right: "authenticated recipe_items INSERT", columns: "amount carbohydrates fat fiber id kcal name position protein recipe_id salt saturated_fat sugars unit" },
     { right: "authenticated recipes INSERT", columns: "id name portions" },
     { right: "authenticated recipes UPDATE", columns: "name portions" },
     { right: "authenticated reminders INSERT", columns: "remind_at time_zone" },
@@ -507,6 +507,7 @@ describe("Tagesprotokoll und Ziele", () => {
 describe("Rezepte und Einkaufsliste", () => {
   const RECIPE = "00000000-0000-4000-8000-0000000000dd";
   const FOOD = "00000000-0000-4000-8000-0000000000de";
+  const [ONE, TWO, THREE] = ["00000000-0000-4000-8000-0000000000c1", "00000000-0000-4000-8000-0000000000c2", "00000000-0000-4000-8000-0000000000c3"];
   const as = (person: string, sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(person), sql, params);
   const save = (person: string, id: string, items: unknown, name = "Porridge", portions = 2) =>
     as(person, "select public.save_recipe($1, $2, $3, $4)", [id, name, portions, items]);
@@ -518,7 +519,7 @@ describe("Rezepte und Einkaufsliste", () => {
   });
 
   test("speichern: Name, Einheit und Nährwerte kommen aus dem eigenen Produkt, die Person aus der Anmeldung", async () => {
-    expect((await save(PERSON_A, RECIPE, [{ food: FOOD, amount: 250 }, { food: PERSON_A, amount: 80.5 }])).rows).toEqual([{ save_recipe: "ok" }]);
+    expect((await save(PERSON_A, RECIPE, [{ id: ONE, food: FOOD, amount: 250 }, { id: TWO, food: PERSON_A, amount: 80.5 }])).rows).toEqual([{ save_recipe: "ok" }]);
     expect(await items(RECIPE)).toEqual([
       { position: 0, name: "Hafermilch", amount: 250, unit: "ml", kcal: 46.5, person_id: PERSON_A },
       { position: 1, name: "Hafermüsli", amount: 80.5, unit: "g", kcal: 372.5, person_id: PERSON_A },
@@ -527,10 +528,10 @@ describe("Rezepte und Einkaufsliste", () => {
   });
 
   test("ändern: behaltene Zutaten bleiben Kopien, auch wenn sich das Produkt ändert oder fehlt", async () => {
-    await save(PERSON_A, RECIPE, [{ food: FOOD, amount: 250 }, { food: PERSON_A, amount: 80 }]);
+    await save(PERSON_A, RECIPE, [{ id: ONE, food: FOOD, amount: 250 }, { id: TWO, food: PERSON_A, amount: 80 }]);
     await db.query("update public.foods set name = 'Sojamilch', kcal = 33 where id = $1", [FOOD]);
     await db.query("delete from public.foods where id = $1", [PERSON_A]);
-    await save(PERSON_A, RECIPE, [{ keep: 1, amount: 60 }, { keep: 0, amount: 300 }, { food: FOOD, amount: 100 }], "Porridge mit Milch", 3);
+    await save(PERSON_A, RECIPE, [{ id: TWO, amount: 60 }, { id: ONE, amount: 300 }, { id: THREE, food: FOOD, amount: 100 }], "Porridge mit Milch", 3);
     expect(await items(RECIPE)).toEqual([
       { position: 0, name: "Hafermüsli", amount: 60, unit: "g", kcal: 372.5, person_id: PERSON_A },
       { position: 1, name: "Hafermilch", amount: 300, unit: "ml", kcal: 46.5, person_id: PERSON_A },
@@ -539,38 +540,52 @@ describe("Rezepte und Einkaufsliste", () => {
     expect((await db.query("select name, portions from public.recipes where id = $1", [RECIPE])).rows).toEqual([{ name: "Porridge mit Milch", portions: 3 }]);
   });
 
-  test("fehlt ein Produkt oder eine Stelle, ändert sich nichts", async () => {
-    await save(PERSON_A, RECIPE, [{ food: FOOD, amount: 250 }]);
+  test("fehlt ein Produkt oder eine Zutat, ändert sich nichts", async () => {
+    await save(PERSON_A, RECIPE, [{ id: ONE, food: FOOD, amount: 250 }]);
     const before = [await everything("recipes"), await everything("recipe_items")];
-    for (const missing of [{ keep: 5, amount: 1 }, { food: PERSON_B, amount: 1 }, { food: "00000000-0000-4000-8000-000000000000", amount: 1 }, { amount: 1 }]) {
-      await expect(save(PERSON_A, RECIPE, [{ keep: 0, amount: 100 }, missing], "Anders", 4)).rejects.toMatchObject({ code: "P0002" });
+    for (const missing of [{ id: TWO, amount: 1 }, { id: PERSON_B, amount: 1 }, { id: TWO, food: PERSON_B, amount: 1 }, { id: TWO, food: "00000000-0000-4000-8000-000000000000", amount: 1 }, { amount: 1 }]) {
+      await expect(save(PERSON_A, RECIPE, [{ id: ONE, amount: 100 }, missing], "Anders", 4)).rejects.toMatchObject({ code: "P0002" });
     }
     expect([await everything("recipes"), await everything("recipe_items")]).toEqual(before);
   });
 
+  test("dieselbe Änderung ein zweites Mal ergibt dasselbe Rezept, eine veraltete Fassung geht nicht", async () => {
+    await save(PERSON_A, RECIPE, [{ id: ONE, food: PERSON_A, amount: 80 }, { id: TWO, food: FOOD, amount: 300 }]);
+    // Die erste Zutat fällt weg, dahinter kommt eine neue. Danach steht an jeder Stelle etwas anderes.
+    const change = [{ id: TWO, amount: 300 }, { id: THREE, food: PERSON_A, amount: 2 }];
+    await save(PERSON_A, RECIPE, change);
+    const once = await items(RECIPE);
+    expect(once).toMatchObject([{ position: 0, name: "Hafermilch", amount: 300 }, { position: 1, name: "Hafermüsli", amount: 2 }]);
+    await save(PERSON_A, RECIPE, change);
+    expect(await items(RECIPE)).toEqual(once);
+    // Ein zweites Gerät hat noch die alte Fassung offen.
+    await expect(save(PERSON_A, RECIPE, [{ id: ONE, amount: 90 }, { id: TWO, amount: 200 }])).rejects.toMatchObject({ code: "P0002" });
+    expect(await items(RECIPE)).toEqual(once);
+  });
+
   test("0 und 41 Zutaten gehen nicht, 40 schon", async () => {
-    const many = (count: number) => Array.from({ length: count }, () => ({ food: FOOD, amount: 1 }));
+    const many = (count: number) => Array.from({ length: count }, () => ({ id: crypto.randomUUID(), food: FOOD, amount: 1 }));
     for (const list of [[], many(41), {}]) await expect(save(PERSON_A, RECIPE, list)).rejects.toMatchObject({ code: "22023" });
     expect((await db.query("select 1 from public.recipes where id = $1", [RECIPE])).rows).toEqual([]);
     await save(PERSON_A, RECIPE, many(40));
     expect(await items(RECIPE)).toHaveLength(40);
   });
 
-  test("die Kennung eines fremden Rezepts ändert nichts, auch nicht mit behaltenen Stellen", async () => {
+  test("die Kennung eines fremden Rezepts ändert nichts, auch nicht mit behaltenen Zutaten", async () => {
     const before = [await everything("recipes"), await everything("recipe_items")];
-    await expect(save(PERSON_B, PERSON_A, [{ food: PERSON_B, amount: 1 }], "Fremd")).rejects.toThrow("row-level security");
-    await expect(save(PERSON_B, PERSON_A, [{ keep: 0, amount: 1 }], "Fremd")).rejects.toThrow("row-level security");
+    await expect(save(PERSON_B, PERSON_A, [{ id: ONE, food: PERSON_B, amount: 1 }], "Fremd")).rejects.toThrow("row-level security");
+    await expect(save(PERSON_B, PERSON_A, [{ id: PERSON_A, amount: 1 }], "Fremd")).rejects.toThrow("row-level security");
     expect([await everything("recipes"), await everything("recipe_items")]).toEqual(before);
   });
 
   test("ohne Anmeldung lässt sich nichts speichern", async () => {
-    await expect(queryAs(db, "anon", null, "select public.save_recipe($1, 'x', 1, $2)", [RECIPE, [{ food: FOOD, amount: 1 }]])).rejects.toThrow("permission denied");
-    await expect(queryAs(db, "authenticated", { role: "authenticated" }, "select public.save_recipe($1, 'x', 1, $2)", [RECIPE, [{ food: FOOD, amount: 1 }]])).rejects.toThrow("row-level security");
+    await expect(queryAs(db, "anon", null, "select public.save_recipe($1, 'x', 1, $2)", [RECIPE, [{ id: ONE, food: FOOD, amount: 1 }]])).rejects.toThrow("permission denied");
+    await expect(queryAs(db, "authenticated", { role: "authenticated" }, "select public.save_recipe($1, 'x', 1, $2)", [RECIPE, [{ id: ONE, food: FOOD, amount: 1 }]])).rejects.toThrow("row-level security");
   });
 
   test("eine Zutat gehört immer zur Person ihres Rezepts", async () => {
-    await expect(db.query("insert into public.recipe_items (recipe_id, person_id, position, name, amount) values ($1, $2, 1, 'x', 1)", [PERSON_A, PERSON_B])).rejects.toThrow("foreign key");
-    await expect(as(PERSON_B, "insert into public.recipe_items (recipe_id, position, name, amount) values ($1, 1, 'x', 1)", [PERSON_A])).rejects.toThrow("foreign key");
+    await expect(db.query("insert into public.recipe_items (recipe_id, id, person_id, position, name, amount) values ($1, $2, $2, 1, 'x', 1)", [PERSON_A, PERSON_B])).rejects.toThrow("foreign key");
+    await expect(as(PERSON_B, "insert into public.recipe_items (recipe_id, id, position, name, amount) values ($1, gen_random_uuid(), 1, 'x', 1)", [PERSON_A])).rejects.toThrow("foreign key");
     await as(PERSON_A, "delete from public.recipes");
     expect((await db.query("select person_id from public.recipe_items")).rows).toEqual([{ person_id: PERSON_B }]);
   });

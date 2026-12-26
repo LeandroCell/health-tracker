@@ -1,6 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { getLog } from "../../ernaehrung/protokoll-daten";
 import { getRecipes, getShopping } from "../../ernaehrung/rezept-daten";
 import {
   addShopping, clearDone, deleteRecipe, deleteRecipeLog, logRecipe, saveRecipe, setShoppingDone, shopRecipe,
@@ -17,6 +18,9 @@ const MILK_B = "00000000-0000-4000-8000-0000000000f4";
 const RECIPE = "00000000-0000-4000-8000-0000000000d1";
 const ATTEMPT = "00000000-0000-4000-8000-0000000000e1";
 const OTHER = "00000000-0000-4000-8000-0000000000e2";
+const ITEM_OATS = "00000000-0000-4000-8000-0000000000c1";
+const ITEM_MILK = "00000000-0000-4000-8000-0000000000c2";
+const ITEM_NEW = "00000000-0000-4000-8000-0000000000c3";
 const BERLIN = "Europe/Berlin";
 const NOW = new Date("2026-01-15T09:30:00Z");
 const FAILED = { error: "Das hat nicht geklappt. Versuch es später noch einmal." };
@@ -62,7 +66,7 @@ async function addRecipe(person = PERSON_A, id = RECIPE) {
   await state.db.query("insert into public.foods (id, person_id, name, unit, kcal, protein) values ($1, $3, 'Haferflocken', 'g', 370, 13.5), ($2, $3, 'Hafermilch', 'ml', 46, null) on conflict do nothing", [oats, milk, person]);
   const before = state.person;
   state.person = person;
-  await expect(saveRecipe({ id, name: "Porridge", portions: "2", items: [{ food: oats, amount: "80" }, { food: milk, amount: "300,5" }] })).rejects.toThrow(SAVED);
+  await expect(saveRecipe({ id, name: "Porridge", portions: "2", items: [{ id: ITEM_OATS, food: oats, amount: "80" }, { id: ITEM_MILK, food: milk, amount: "300,5" }] })).rejects.toThrow(SAVED);
   state.person = before;
 }
 
@@ -96,7 +100,7 @@ describe("Rezept speichern", () => {
   test("ändern: behaltene Zutaten bleiben, wie sie gespeichert sind, auch ohne das Produkt", async () => {
     await addRecipe();
     await state.db.query("delete from public.foods where id = $1", [MILK]);
-    await expect(saveRecipe({ id: RECIPE, name: "Porridge groß", portions: "4", items: [{ keep: 1, amount: "600" }, { food: OATS, amount: "160" }] })).rejects.toThrow(SAVED);
+    await expect(saveRecipe({ id: RECIPE, name: "Porridge groß", portions: "4", items: [{ id: ITEM_MILK, amount: "600" }, { id: ITEM_NEW, food: OATS, amount: "160" }] })).rejects.toThrow(SAVED);
     expect(await items()).toEqual([
       { position: 0, name: "Hafermilch", amount: 600, unit: "ml", kcal: 46 },
       { position: 1, name: "Haferflocken", amount: 160, unit: "g", kcal: 370 },
@@ -106,8 +110,8 @@ describe("Rezept speichern", () => {
   test("gibt es ein Produkt nicht mehr, wird nichts gespeichert und die Meldung sagt, was zu tun ist", async () => {
     await addRecipe();
     await state.db.query("delete from public.foods where id = $1", [OATS]);
-    expect(await saveRecipe({ id: RECIPE, name: "Anders", portions: "1", items: [{ keep: 0, amount: "50" }, { food: OATS, amount: "50" }] })).toEqual({
-      error: "Ein Produkt gibt es nicht mehr. Lade die Seite neu und versuch es noch einmal.",
+    expect(await saveRecipe({ id: RECIPE, name: "Anders", portions: "1", items: [{ id: ITEM_OATS, amount: "50" }, { id: ITEM_NEW, food: OATS, amount: "50" }] })).toEqual({
+      error: "Ein Produkt oder eine Zutat gibt es nicht mehr. Lade die Seite neu und versuch es noch einmal.",
     });
     expect((await getRecipes())[0]).toMatchObject({ name: "Porridge", portions: 2 });
     expect(await items()).toHaveLength(2);
@@ -116,17 +120,17 @@ describe("Rezept speichern", () => {
   test("ein fremdes Produkt geht nicht, ein fremdes Rezept bleibt unverändert", async () => {
     await addRecipe();
     state.person = PERSON_B;
-    expect(await saveRecipe({ id: OTHER, name: "Fremd", portions: "1", items: [{ food: OATS, amount: "50" }] })).toEqual({
-      error: "Ein Produkt gibt es nicht mehr. Lade die Seite neu und versuch es noch einmal.",
+    expect(await saveRecipe({ id: OTHER, name: "Fremd", portions: "1", items: [{ id: ITEM_NEW, food: OATS, amount: "50" }] })).toEqual({
+      error: "Ein Produkt oder eine Zutat gibt es nicht mehr. Lade die Seite neu und versuch es noch einmal.",
     });
-    expect(await saveRecipe({ id: RECIPE, name: "Fremd", portions: "1", items: [{ keep: 0, amount: "50" }] })).toEqual(FAILED);
+    expect(await saveRecipe({ id: RECIPE, name: "Fremd", portions: "1", items: [{ id: ITEM_OATS, amount: "50" }] })).toEqual(FAILED);
     expect(await getRecipes()).toEqual([]);
     state.person = PERSON_A;
     expect(await getRecipes()).toMatchObject([{ name: "Porridge", portions: 2 }]);
   });
 
   test("falsche Eingaben werden je Feld gemeldet, nichts wird gespeichert", async () => {
-    expect(await saveRecipe({ id: RECIPE, name: "", portions: "0", items: [{ food: "", amount: "abc" }] })).toEqual({
+    expect(await saveRecipe({ id: RECIPE, name: "", portions: "0", items: [{ id: ITEM_NEW, food: "", amount: "abc" }] })).toEqual({
       errors: { name: "Gib einen Namen ein.", portions: "Gib eine ganze Zahl von 1 bis 50 ein.", food0: "Wähl ein Produkt.", amount0: "Gib eine Menge von 0,1 bis 5000 ein." },
     });
     expect(await getRecipes()).toEqual([]);
@@ -154,6 +158,20 @@ describe("Rezept eintragen", () => {
       { id: expect.any(String), person_id: PERSON_A, occurred_at: NOW, time_zone: BERLIN, name: "Hafermilch", amount: 225.4, unit: "ml", recipe: "Porridge", recipe_log: ATTEMPT, kcal: 46, protein: null },
     ]);
     expect(new Set(rows.map(({ id }) => id)).size).toBe(2);
+  });
+
+  test("die Zutaten stehen im Tag in der Reihenfolge des Rezepts", async () => {
+    await state.db.query("insert into public.foods (id, person_id, name) select gen_random_uuid(), $1, 'Zutat ' || n from generate_series(10, 21) n", [PERSON_A]);
+    const foods = (await state.db.query<{ id: string }>("select id from public.foods order by name desc")).rows;
+    await expect(saveRecipe({ id: RECIPE, name: "Viel", portions: "1", items: foods.map(({ id }) => ({ id: crypto.randomUUID(), food: id, amount: "1" })) })).rejects.toThrow(SAVED);
+    expect(await logRecipe(ATTEMPT, RECIPE, "1", BERLIN)).toEqual({ done: true });
+    expect((await getLog("2026-01-15")).map(({ name }) => name)).toEqual(Array.from({ length: 12 }, (_, at) => `Zutat ${21 - at}`));
+  });
+
+  test("der Eintrag gilt in der Zeitzone, in der gegessen wurde", async () => {
+    await addRecipe();
+    expect(await logRecipe(ATTEMPT, RECIPE, "1", "America/New_York", "2026-01-14")).toEqual({ done: true });
+    expect(await log()).toMatchObject([1, 2].map(() => ({ occurred_at: new Date("2026-01-14T17:00:00Z"), time_zone: "America/New_York" })));
   });
 
   test("doppeltes Senden legt nichts doppelt an, ein neuer Versuch schon", async () => {
@@ -292,7 +310,7 @@ test("jede Aktion braucht eine Anmeldung", async () => {
 test("bei einer Störung eine verständliche Meldung", { timeout: 30_000 }, async () => {
   state.broken = true;
   for (const attempt of [
-    () => saveRecipe({ id: RECIPE, name: "Porridge", portions: "1", items: [{ food: OATS, amount: "1" }] }), () => deleteRecipe(RECIPE),
+    () => saveRecipe({ id: RECIPE, name: "Porridge", portions: "1", items: [{ id: ITEM_NEW, food: OATS, amount: "1" }] }), () => deleteRecipe(RECIPE),
     () => logRecipe(ATTEMPT, RECIPE, "1", BERLIN), () => deleteRecipeLog(ATTEMPT), () => addShopping(ATTEMPT, "Äpfel"),
     () => shopRecipe(ATTEMPT, RECIPE, "1"), () => setShoppingDone(ATTEMPT, true), () => clearDone(),
   ]) {

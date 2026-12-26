@@ -45,7 +45,7 @@ beforeEach(async () => {
   await source.query("insert into food_log (id, person_id, occurred_at, time_zone, name, amount, kcal, fat) values ($1, $2, '2026-10-25T00:30:00.123Z', 'Europe/Berlin', 'Hafermüsli', 62.5, 372.5, 6.25)", [PERSON_A, PERSON_B]);
   await source.query("insert into nutrition_goals (person_id, kcal, water) values ($1, 2100, 2000)", [PERSON_B]);
   await source.query("insert into recipes (id, person_id, name, portions) values ($1, $2, 'Porridge', 2)", [PERSON_A, PERSON_B]);
-  await source.query("insert into recipe_items (recipe_id, person_id, position, name, amount, unit, kcal, sugars, carbohydrates) values ($1, $2, 0, 'Hafermilch', 250.5, 'ml', 46.5, 3.25, 6.5), ($1, $2, 1, 'Haferflocken', 80, 'g', null, null, null)", [PERSON_A, PERSON_B]);
+  await source.query("insert into recipe_items (recipe_id, person_id, id, position, name, amount, unit, kcal, sugars, carbohydrates) values ($1, $2, $1, 0, 'Hafermilch', 250.5, 'ml', 46.5, 3.25, 6.5), ($1, $2, $2, 1, 'Haferflocken', 80, 'g', null, null, null)", [PERSON_A, PERSON_B]);
   await source.query("update food_log set recipe = 'Porridge', recipe_log = $1", [PERSON_B]);
   await source.query("insert into shopping_items (id, person_id, name, amount, unit, done) values ($1, $2, 'Hafermilch', 125.3, 'ml', true), ($2, $1, 'Äpfel', null, null, false)", [PERSON_A, PERSON_B]);
   // Mehr Fotos, als auf einmal gelesen werden.
@@ -98,6 +98,21 @@ test("entsteht während der Sicherung eine Gewohnheit mit Haken, lässt sich die
   const { file } = await backUp(SOURCE, folder);
   vi.stubGlobal("fetch", working);
   expect((await restore(TARGET, file)).counts).toMatchObject({ habits: 1, habit_checks: 2 });
+});
+
+test("entsteht während der Sicherung ein Rezept, lässt sich die Datei trotzdem zurückspielen", async () => {
+  const NEW = "00000000-0000-4000-8000-0000000000fe";
+  const working = globalThis.fetch;
+  vi.stubGlobal("fetch", (async (input, init) => {
+    if (String(input).includes("/recipe_items?")) {
+      await source.query("insert into recipes (id, person_id, name) values ($1, $2, 'Suppe')", [NEW, PERSON_B]);
+      await source.query("insert into recipe_items (recipe_id, person_id, id, position, name, amount) values ($1, $2, $1, 0, 'Linsen', 100)", [NEW, PERSON_B]);
+    }
+    return working(input, init);
+  }) as typeof fetch);
+  const { file } = await backUp(SOURCE, folder);
+  vi.stubGlobal("fetch", working);
+  expect((await restore(TARGET, file)).counts).toMatchObject({ recipes: 1, recipe_items: 2, shopping_items: 2 });
 });
 
 test("enthält zu jedem Konto nur Kennung und E-Mail, damit sich Daten wieder zuordnen lassen", async () => {

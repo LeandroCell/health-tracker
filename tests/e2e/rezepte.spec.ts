@@ -103,7 +103,7 @@ test("anlegen und ändern: Meldungen je Feld, Fokus aufs erste, behaltene Zutate
   await link.click();
   await expect(page.getByRole("heading", { level: 1, name: "Rezept ändern" })).toBeVisible();
   await expect(page.getByLabel("Portionen", { exact: true })).toHaveValue("2");
-  await expect(item(page, 1).getByLabel("Produkt")).toHaveValue("keep:0");
+  await expect(item(page, 1).getByLabel("Produkt")).toHaveValue("keep");
   await expect(item(page, 2).getByLabel("Menge in ml")).toHaveValue("300");
   await page.getByRole("button", { name: "Zutat 2 entfernen" }).click();
   await expect(item(page, 2)).toHaveCount(0);
@@ -251,6 +251,9 @@ test("geht die Antwort beim Eintragen verloren: derselbe Versuch bleibt ein Eint
   await expect(recipes(page).getByRole("alert")).toBeVisible();
   // Gescheitert ist der Knopf, nicht das Feld.
   await expect(recipes(page).getByLabel("Portionen")).not.toHaveAttribute("aria-invalid", "true");
+  // Auch nach dem Zu- und Aufklappen ist es noch derselbe Versuch.
+  await recipes(page).getByRole("button", { name: "Porridge eintragen" }).click();
+  await expect(recipes(page).getByLabel("Portionen")).toHaveCount(0);
   await eat(page, "1");
   await expect(recipes(page).getByRole("status")).toHaveText("1 Portion „Porridge“ eingetragen.");
   await expect(recipes(page).getByRole("alert")).toHaveCount(0);
@@ -261,6 +264,35 @@ test("geht die Antwort beim Eintragen verloren: derselbe Versuch bleibt ein Eint
   await eat(page, "2");
   await expect(recipes(page).getByRole("status")).toHaveText("2 Portionen „Porridge“ eingetragen.");
   await expect(entries(page).getByRole("listitem")).toHaveCount(2);
+});
+
+test("geht die Antwort beim Ändern verloren: ein zweites Speichern vertauscht keine Zutaten", async ({ page }) => {
+  await open(page);
+  await porridge(page);
+  await createFood(page, { Name: "Salz", "Energie in kcal": "0" });
+  await recipes(page).getByRole("link", { name: "Porridge" }).click();
+  await page.getByRole("button", { name: "Zutat 1 entfernen" }).click();
+  await page.getByRole("button", { name: "Zutat hinzufügen" }).click();
+  await item(page, 2).getByLabel("Produkt").selectOption({ label: "Salz" });
+  await item(page, 2).getByLabel(/^Menge/).fill("2");
+  let lost = 0;
+  await page.route(`**${PATH}/rezept/*`, async (route) => {
+    if (route.request().method() !== "POST" || lost > 0) return route.continue();
+    lost++;
+    await route.fetch({ maxRedirects: 0 }); // Der Server speichert noch, aber die App erfährt es nicht.
+    await route.abort();
+  });
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Keine Verbindung.");
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ernährung" })).toBeVisible();
+  expect(lost).toBe(1);
+  await recipes(page).getByRole("link", { name: "Porridge" }).click();
+  await expect(page.getByRole("group", { name: /^Zutat \d/ })).toHaveCount(2);
+  await expect(item(page, 1).getByLabel("Produkt").locator("option:checked")).toHaveText("Hafermilch (wie gespeichert)");
+  await expect(item(page, 1).getByLabel("Menge in ml")).toHaveValue("300");
+  await expect(item(page, 2).getByLabel("Produkt").locator("option:checked")).toHaveText("Salz (wie gespeichert)");
+  await expect(item(page, 2).getByLabel("Menge in g")).toHaveValue("2");
 });
 
 test("das zweite Konto sieht keine fremden Rezepte und keine fremde Einkaufsliste", async ({ page, browser, baseURL }) => {

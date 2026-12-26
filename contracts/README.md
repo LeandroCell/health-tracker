@@ -23,7 +23,7 @@ Tabellen, Messwerte, Einheiten und Regeln stammen aus dem Vorschlag. Die Quelle 
 | `food_log` | Was jemand gegessen und getrunken hat, mit Menge und kopierten Nährwerten | Eigene Kennung |
 | `nutrition_goals` | Eigene Tagesziele für kcal, Eiweiß, Fett, Kohlenhydrate und Wasser | Person |
 | `recipes` | Eigene Rezepte mit Name und Zahl der Portionen | Eigene Kennung |
-| `recipe_items` | Zutaten eines Rezepts mit Menge für alle Portionen und kopierten Nährwerten | Rezept, Stelle |
+| `recipe_items` | Zutaten eines Rezepts mit Menge für alle Portionen und kopierten Nährwerten | Rezept, Zutat |
 | `shopping_items` | Einkaufsliste: Name, auf Wunsch Menge mit Einheit, abgehakt oder nicht | Eigene Kennung |
 | `habits` | Gewohnheiten mit Name, Symbol und Wochenziel | Eigene Kennung |
 | `habit_checks` | Ein Haken pro Gewohnheit und Tag | Person, Gewohnheit, Tag |

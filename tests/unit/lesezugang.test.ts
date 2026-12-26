@@ -113,7 +113,7 @@ test("die Beispielantwort entspricht dem Vertrag, und genau sie kommt bei diesen
   await add("nutrition_goals", { person_id: PERSON_A, ...example.nutritionGoals });
   for (const { id, name, portions, createdAt, ingredients } of example.recipes) {
     await add("recipes", { person_id: PERSON_A, id, name, portions, created_at: createdAt });
-    for (const [position, { saturatedFat, ...item }] of ingredients.entries()) await add("recipe_items", { person_id: PERSON_A, recipe_id: id, position, saturated_fat: saturatedFat, ...item });
+    for (const [position, { saturatedFat, ...item }] of ingredients.entries()) await add("recipe_items", { person_id: PERSON_A, recipe_id: id, id: uuid(900 + position), position, saturated_fat: saturatedFat, ...item });
   }
   for (const { createdAt, ...item } of example.shoppingItems) await add("shopping_items", { person_id: PERSON_A, created_at: createdAt, ...item });
   await add("settings", { person_id: PERSON_A, watch: example.settings.watch });
@@ -210,7 +210,7 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   entries: { custom: "ist dabei, der eigene Test ist „Tagebuch“", created_at: "nur Technik, wann es passiert ist, steht in occurred_at" },
   foods: { created_at: "nur Technik" },
   food_log: { created_at: "nur Technik, wann es gegessen wurde, steht in occurred_at" },
-  recipe_items: { position: "steckt in der Reihenfolge von ingredients" },
+  recipe_items: { id: "nur Technik, die Zutat steht in ihrem Rezept", position: "steckt in der Reihenfolge von ingredients" },
   reminders: { last_day: "nur Technik: wann zuletzt erinnert wurde" },
 };
 
@@ -231,7 +231,7 @@ const camel = (column: string) => column.replace(/_([a-z])/g, (_, letter: string
 test("jeder Schlüssel liefert alles von seiner Person und nichts vom anderen", async () => {
   const people = [PERSON_A, PERSON_B];
   // Diese Spalten sind Pflicht, stehen aber nicht in der Antwort.
-  const needed: Record<string, Row> = { daily_metrics: { time_zone: "Europe/Berlin" }, sleep_segments: { time_zone: "Europe/Berlin" }, recipe_items: { position: 0 } };
+  const needed: Record<string, Row> = { daily_metrics: { time_zone: "Europe/Berlin" }, sleep_segments: { time_zone: "Europe/Berlin" }, recipe_items: { id: uuid(900), position: 0 } };
   for (const [at, person_id] of people.entries()) {
     for (const [table, columns] of Object.entries(GIVEN)) {
       await add(table, { person_id, ...needed[table], ...Object.fromEntries(Object.entries(columns).map(([column, values]) => [column, values[at]])) });

@@ -13,14 +13,14 @@ const RELOAD = "Lade die Seite neu und versuch es noch einmal.";
 const PORTIONS = `Gib eine ganze Zahl von 1 bis ${MAX_PORTIONS} ein.`;
 
 /** Eine Zutat mit der Menge für alle Portionen des Rezepts. Name und Nährwerte sind eine Kopie, null heißt unbekannt. */
-export type Ingredient = { name: string; amount: number; unit: "g" | "ml"; nutrients: Nutrients };
+export type Ingredient = { id: string; name: string; amount: number; unit: "g" | "ml"; nutrients: Nutrients };
 export type Recipe = { id: string; name: string; portions: number; ingredients: Ingredient[] };
 
-/** Was das Formular je Zutat schickt: ein eigenes Produkt oder die bisherige Stelle im Rezept. Zahlen als getippter Text. */
-export type ItemDraft = { food: string; amount: string } | { keep: number; amount: string };
+/** Was das Formular je Zutat schickt. Ohne Produkt bleibt die gespeicherte Zutat mit dieser Kennung. Zahlen als getippter Text. */
+export type ItemDraft = { id: string; food?: string; amount: string };
 export type RecipeDraft = { id: string; name: string; portions: string; items: ItemDraft[] };
 export type RecipeErrors = Partial<Record<"id" | "name" | "portions" | "items" | `food${number}` | `amount${number}`, string>>;
-type Item = { food: string; amount: number } | { keep: number; amount: number };
+type Item = { id: string; food?: string; amount: number };
 
 /** Prüft, was der Browser schickt. Jedes falsche Feld bekommt seine eigene Meldung. */
 export function parseRecipe(input: unknown): { recipe: { id: string; name: string; portions: number; items: Item[] } } | { errors: RecipeErrors } {
@@ -42,14 +42,15 @@ export function parseRecipe(input: unknown): { recipe: { id: string; name: strin
   const items: Item[] = [];
   if (!errors.items) {
     list.forEach((value, index) => {
-      const item = (typeof value === "object" && value !== null ? value : {}) as Partial<Record<"food" | "keep" | "amount", unknown>>;
+      const item = (typeof value === "object" && value !== null ? value : {}) as Partial<Record<keyof ItemDraft, unknown>>;
       const amount = parseAmount(item.amount);
       if ("error" in amount) errors[`amount${index}`] = amount.error;
-      if (isId(item.food)) items.push({ food: item.food, amount: "error" in amount ? 0 : amount.amount });
-      else if (item.food === undefined && Number.isInteger(item.keep) && (item.keep as number) >= 0 && (item.keep as number) < MAX_ITEMS) {
-        items.push({ keep: item.keep as number, amount: "error" in amount ? 0 : amount.amount });
-      } else errors[`food${index}`] = "Wähl ein Produkt.";
+      if (item.food !== undefined && !isId(item.food)) errors[`food${index}`] = "Wähl ein Produkt.";
+      else if (!("error" in amount) && isId(item.id)) items.push({ id: item.id, ...(item.food && { food: item.food }), amount: amount.amount });
     });
+    // Die Kennungen vergibt das Formular, daran kann niemand etwas ausbessern.
+    const ids = list.map((item) => (item as Partial<ItemDraft> | null)?.id);
+    if (!ids.every(isId) || new Set(ids).size < ids.length) return { errors: { id: RELOAD } };
   }
 
   if (Object.keys(errors).length) return { errors };

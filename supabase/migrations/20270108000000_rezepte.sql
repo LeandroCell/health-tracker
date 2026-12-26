@@ -16,6 +16,8 @@ create index recipes_person on public.recipes (person_id);
 -- Name und Nährwerte sind eine Kopie wie im Tagesprotokoll. Löscht jemand das Produkt, bleibt das Rezept vollständig.
 create table public.recipe_items (
   recipe_id uuid not null,
+  -- Bleibt beim Ändern gleich. An der Stelle ließe sich eine Zutat nicht erkennen: Die verschiebt sich.
+  id uuid not null,
   person_id uuid not null default public.current_person(),
   position smallint not null check (position between 0 and 39),
   name text not null check (char_length(name) between 1 and 100),
@@ -30,7 +32,7 @@ create table public.recipe_items (
   fiber numeric(5, 2) check (fiber between 0 and 100),
   protein numeric(5, 2) check (protein between 0 and 100),
   salt numeric(5, 2) check (salt between 0 and 100),
-  primary key (recipe_id, position),
+  primary key (recipe_id, id),
   -- Mit der Person: Eine Zutat kann nie an das Rezept des anderen geraten.
   foreign key (recipe_id, person_id) references public.recipes (id, person_id) on update cascade on delete cascade,
   check (saturated_fat <= fat),
@@ -67,7 +69,7 @@ revoke all on public.recipes, public.recipe_items, public.shopping_items from pu
 grant select, insert on public.recipes, public.recipe_items, public.shopping_items to service_role;
 -- Die Person fehlt in den Listen: Sie lässt sich weder mitschicken noch ändern.
 grant select, delete, insert (id, name, portions), update (name, portions) on public.recipes to authenticated;
-grant select, delete, insert (recipe_id, position, name, amount, unit, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt) on public.recipe_items to authenticated;
+grant select, delete, insert (recipe_id, id, position, name, amount, unit, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt) on public.recipe_items to authenticated;
 grant select, delete, insert (id, name, amount, unit), update (done) on public.shopping_items to authenticated;
 grant insert (recipe, recipe_log) on public.food_log to authenticated;
 
@@ -90,8 +92,9 @@ create policy "eigene Zeilen ändern" on public.shopping_items for update to aut
 create policy "eigene Zeilen löschen" on public.shopping_items for delete to authenticated using (person_id = (select public.current_person()));
 
 -- Speichert ein Rezept mit allen Zutaten in einem Schritt: Es gibt nie ein halbes. Gilt mit den Rechten der angemeldeten Person.
--- Jede Zutat nennt ihre Menge und entweder ein eigenes Produkt (food) oder ihre bisherige Stelle im Rezept (keep).
--- Name und Nährwerte liest die Datenbank selbst. Fehlt ein Produkt oder eine Stelle, wird nichts gespeichert (P0002).
+-- Jede Zutat nennt ihre Kennung, ihre Menge und das eigene Produkt (food). Ohne Produkt bleibt die gespeicherte Zutat mit dieser Kennung.
+-- Name und Nährwerte liest die Datenbank selbst. Fehlt ein Produkt oder eine Zutat, wird nichts gespeichert (P0002).
+-- Dieselbe Änderung ein zweites Mal ergibt dasselbe Rezept.
 create function public.save_recipe(p_id uuid, p_name text, p_portions integer, p_items jsonb) returns text
 language plpgsql set search_path = '' as $$
 declare
@@ -105,7 +108,7 @@ begin
   insert into public.recipes (id, name, portions) values (p_id, p_name, p_portions)
     on conflict (id) do update set name = excluded.name, portions = excluded.portions;
 
-  select array_agg(row(p_id, public.current_person(), wanted.position - 1, source.name, (wanted.item ->> 'amount')::numeric, source.unit,
+  select array_agg(row(p_id, (wanted.item ->> 'id')::uuid, public.current_person(), wanted.position - 1, source.name, (wanted.item ->> 'amount')::numeric, source.unit,
     source.kcal, source.fat, source.saturated_fat, source.carbohydrates, source.sugars, source.fiber, source.protein, source.salt)::public.recipe_items order by wanted.position)
   into v_items
   from jsonb_array_elements(p_items) with ordinality as wanted (item, position)
@@ -114,7 +117,7 @@ begin
       where id = (wanted.item ->> 'food')::uuid
     union all
     select name, unit, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt from public.recipe_items
-      where wanted.item ->> 'food' is null and recipe_id = p_id and recipe_items.position = (wanted.item ->> 'keep')::smallint
+      where wanted.item ->> 'food' is null and recipe_id = p_id and recipe_items.id = (wanted.item ->> 'id')::uuid
   ) as source;
 
   if coalesce(cardinality(v_items), 0) <> jsonb_array_length(p_items) then
@@ -122,8 +125,8 @@ begin
   end if;
 
   delete from public.recipe_items where recipe_id = p_id;
-  insert into public.recipe_items (recipe_id, position, name, amount, unit, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt)
-    select recipe_id, position, name, amount, unit, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt from unnest(v_items);
+  insert into public.recipe_items (recipe_id, id, position, name, amount, unit, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt)
+    select recipe_id, id, position, name, amount, unit, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt from unnest(v_items);
   return 'ok';
 end;
 $$;
@@ -149,7 +152,7 @@ language sql stable set search_path = '' as $$
     'food_log', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id' order by t.occurred_at, t.id), '[]') from public.food_log t),
     'nutrition_goals', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id'), '[]') from public.nutrition_goals t),
     'recipes', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id' order by t.created_at, t.id), '[]') from public.recipes t),
-    'recipe_items', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id' order by t.recipe_id, t.position), '[]') from public.recipe_items t),
+    'recipe_items', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id' order by t.recipe_id, t.position, t.id), '[]') from public.recipe_items t),
     'shopping_items', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id' order by t.created_at, t.id), '[]') from public.shopping_items t),
     'sync_runs', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id' order by t.received_at, t.id), '[]') from public.sync_runs t),
     'ingest_keys', (select coalesce(jsonb_agg(to_jsonb(t) - 'person_id' order by t.created_at, t.key_hash), '[]') from public.ingest_keys t),
@@ -349,7 +352,7 @@ begin
         'ingredients', (
           select coalesce(jsonb_agg(jsonb_build_object('name', i.name, 'amount', i.amount, 'unit', i.unit,
             'kcal', i.kcal, 'fat', i.fat, 'saturatedFat', i.saturated_fat, 'carbohydrates', i.carbohydrates, 'sugars', i.sugars, 'fiber', i.fiber, 'protein', i.protein, 'salt', i.salt
-          ) order by i.position), '[]')
+          ) order by i.position, i.id), '[]')
           from public.recipe_items i where i.recipe_id = r.id and i.person_id = v_person
         )
       ) order by created_at, id), '[]')
