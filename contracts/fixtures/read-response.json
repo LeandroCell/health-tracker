@@ -66,15 +66,34 @@
   "foodLog": [
     {
       "id": "00000000-0000-4000-8000-0000000000c1", "day": "2026-01-15", "occurredAt": "2026-01-15T07:15:00.000Z", "timeZone": "Europe/Berlin",
-      "name": "Hafermüsli", "amount": 60, "unit": "g", "water": false,
+      "name": "Hafermüsli", "amount": 60, "unit": "g", "water": false, "recipe": "Porridge", "recipeLogId": "00000000-0000-4000-8000-0000000000c9",
       "kcal": 372.5, "fat": 7, "saturatedFat": null, "carbohydrates": 58.7, "sugars": 1, "fiber": 10, "protein": 13.5, "salt": 0.01
     },
     {
       "id": "00000000-0000-4000-8000-0000000000c2", "day": "2026-01-15", "occurredAt": "2026-01-15T09:00:00.000Z", "timeZone": "Europe/Berlin",
-      "name": "Wasser", "amount": 250, "unit": "ml", "water": true,
+      "name": "Wasser", "amount": 250, "unit": "ml", "water": true, "recipe": null, "recipeLogId": null,
       "kcal": null, "fat": null, "saturatedFat": null, "carbohydrates": null, "sugars": null, "fiber": null, "protein": null, "salt": null
     }
   ],
   "nutritionGoals": { "kcal": 2200, "protein": 120, "fat": null, "carbohydrates": null, "water": 2000 },
+  "recipes": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000d1", "name": "Porridge", "portions": 2, "createdAt": "2026-01-10T08:00:00.000Z",
+      "ingredients": [
+        {
+          "name": "Hafermüsli", "amount": 120, "unit": "g",
+          "kcal": 372.5, "fat": 7, "saturatedFat": null, "carbohydrates": 58.7, "sugars": 1, "fiber": 10, "protein": 13.5, "salt": 0.01
+        },
+        {
+          "name": "Hafermilch", "amount": 300, "unit": "ml",
+          "kcal": null, "fat": null, "saturatedFat": null, "carbohydrates": null, "sugars": null, "fiber": null, "protein": null, "salt": null
+        }
+      ]
+    }
+  ],
+  "shoppingItems": [
+    { "id": "00000000-0000-4000-8000-0000000000d2", "name": "Hafermilch", "amount": 300, "unit": "ml", "done": false, "createdAt": "2026-01-14T18:00:00.000Z" },
+    { "id": "00000000-0000-4000-8000-0000000000d3", "name": "Äpfel", "amount": null, "unit": null, "done": true, "createdAt": "2026-01-14T18:05:00.000Z" }
+  ],
   "settings": { "watch": "garmin", "reminder": { "time": "20:00", "timeZone": "Europe/Berlin" } }
 }

@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 beforeEach(async () => {
-  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, nutrition_goals, health_values, settings, reminders, push_devices, health_requests");
+  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, nutrition_goals, recipes, recipe_items, shopping_items, health_values, settings, reminders, push_devices, health_requests");
   await db.query("insert into read_keys (key_hash, person_id) values ($1, $2), ($3, $4)", [hash(KEY_A), PERSON_A, hash(KEY_B), PERSON_B]);
   await db.query("insert into ingest_keys (key_hash, person_id) values ($1, $2)", [hash(SENDING_KEY), PERSON_A]);
   vi.stubEnv("SUPABASE_URL", "https://test.supabase.co");
@@ -107,10 +107,15 @@ test("die Beispielantwort entspricht dem Vertrag, und genau sie kommt bei diesen
   await add("habits", { person_id: PERSON_A, id: habit.id, name: habit.name, weekly_goal: habit.weeklyGoal, created_at: habit.createdAt });
   for (const { habitId, day } of example.habitChecks) await add("habit_checks", { person_id: PERSON_A, habit_id: habitId, day });
   for (const { saturatedFat, ...food } of example.foods) await add("foods", { person_id: PERSON_A, saturated_fat: saturatedFat, ...food });
-  for (const { id, occurredAt, timeZone, name, amount, unit, water, saturatedFat, kcal, fat, carbohydrates, sugars, fiber, protein, salt } of example.foodLog) {
-    await add("food_log", { person_id: PERSON_A, id, occurred_at: occurredAt, time_zone: timeZone, name, amount, unit, water, saturated_fat: saturatedFat, kcal, fat, carbohydrates, sugars, fiber, protein, salt });
+  for (const { id, occurredAt, timeZone, name, amount, unit, water, recipe, recipeLogId, saturatedFat, kcal, fat, carbohydrates, sugars, fiber, protein, salt } of example.foodLog) {
+    await add("food_log", { person_id: PERSON_A, id, occurred_at: occurredAt, time_zone: timeZone, name, amount, unit, water, recipe, recipe_log: recipeLogId, saturated_fat: saturatedFat, kcal, fat, carbohydrates, sugars, fiber, protein, salt });
   }
   await add("nutrition_goals", { person_id: PERSON_A, ...example.nutritionGoals });
+  for (const { id, name, portions, createdAt, ingredients } of example.recipes) {
+    await add("recipes", { person_id: PERSON_A, id, name, portions, created_at: createdAt });
+    for (const [position, { saturatedFat, ...item }] of ingredients.entries()) await add("recipe_items", { person_id: PERSON_A, recipe_id: id, position, saturated_fat: saturatedFat, ...item });
+  }
+  for (const { createdAt, ...item } of example.shoppingItems) await add("shopping_items", { person_id: PERSON_A, created_at: createdAt, ...item });
   await add("settings", { person_id: PERSON_A, watch: example.settings.watch });
   await add("reminders", { person_id: PERSON_A, remind_at: example.settings.reminder.time, time_zone: example.settings.reminder.timeZone });
   expect(await read("2026-01-14", "2026-01-15")).toEqual(example);
@@ -119,7 +124,7 @@ test("die Beispielantwort entspricht dem Vertrag, und genau sie kommt bei diesen
 test("ohne Werte sind die Listen leer, und das Ziel fehlt", async () => {
   expect(await read()).toEqual({
     schemaVersion: 1, from: DAY, to: DAY, dailyMetrics: [], sleepSegments: [], weightEntries: [], weightGoal: null,
-    otherDailyMetrics: [], healthValues: [], weightDetails: [], weightProfile: null, diaryEntries: [], diaryFields: [], habits: [], habitChecks: [], foods: [], foodLog: [], nutritionGoals: null, settings: { watch: null, reminder: null },
+    otherDailyMetrics: [], healthValues: [], weightDetails: [], weightProfile: null, diaryEntries: [], diaryFields: [], habits: [], habitChecks: [], foods: [], foodLog: [], nutritionGoals: null, recipes: [], shoppingItems: [], settings: { watch: null, reminder: null },
   });
 });
 
@@ -172,10 +177,20 @@ const GIVEN: Record<string, Record<string, [unknown, unknown, name?: string]>> =
   },
   food_log: {
     id: [uuid(51), uuid(52)], occurred_at: ["2026-01-15T11:30:00.000Z", "2026-01-14T12:20:00.000Z"], time_zone: ["Europe/Berlin", "Europe/London"],
-    name: ["Reis", "Nudeln"], amount: [150.5, 90], unit: ["g", "ml"], water: [false, false],
+    name: ["Reis", "Nudeln"], amount: [150.5, 90], unit: ["g", "ml"], water: [false, false], recipe: ["Porridge", "Gemüsecurry"], recipe_log: [uuid(71), uuid(72), "recipeLogId"],
     kcal: [351.5, 142.5], fat: [0.6, 1.9], saturated_fat: [0.3, 0.8], carbohydrates: [78.1, 25.3], sugars: [0.4, 1.7], fiber: [1.4, 3.1], protein: [7.4, 5.3], salt: [0.03, 0.8],
   },
   nutrition_goals: { kcal: [2200, 2500], protein: [120, 140], fat: [70, 90], carbohydrates: [250, 300], water: [2000, 2500] },
+  recipes: { id: [uuid(61), uuid(62)], name: ["Porridge", "Gemüsecurry"], portions: [2, 4], created_at: ["2026-01-09T08:00:00.000Z", "2026-01-10T08:00:00.000Z"] },
+  // Eine Zutat steht in ihrem Rezept, dessen Kennung ist recipe_id.
+  recipe_items: {
+    recipe_id: [uuid(61), uuid(62), "id"], name: ["Haferflocken", "Kichererbsen"], amount: [80.5, 240], unit: ["g", "ml"],
+    kcal: [389.4, 364.3], fat: [6.9, 6.1], saturated_fat: [1.2, 0.6], carbohydrates: [58.1, 61.3], sugars: [1.3, 2.9], fiber: [9.7, 12.2], protein: [13.4, 19.1], salt: [0.04, 0.05],
+  },
+  shopping_items: {
+    id: [uuid(81), uuid(82)], name: ["Mehl", "Milch"], amount: [500, 1000.5], unit: ["g", "ml"], done: [true, false],
+    created_at: ["2026-01-11T08:00:00.000Z", "2026-01-12T08:00:00.000Z"],
+  },
   settings: { watch: ["garmin", "apple"] },
   reminders: { remind_at: ["20:00", "21:15", "time"], time_zone: ["Europe/Berlin", "Europe/London"] },
 };
@@ -195,6 +210,7 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   entries: { custom: "ist dabei, der eigene Test ist „Tagebuch“", created_at: "nur Technik, wann es passiert ist, steht in occurred_at" },
   foods: { created_at: "nur Technik" },
   food_log: { created_at: "nur Technik, wann es gegessen wurde, steht in occurred_at" },
+  recipe_items: { position: "steckt in der Reihenfolge von ingredients" },
   reminders: { last_day: "nur Technik: wann zuletzt erinnert wurde" },
 };
 
@@ -215,7 +231,7 @@ const camel = (column: string) => column.replace(/_([a-z])/g, (_, letter: string
 test("jeder Schlüssel liefert alles von seiner Person und nichts vom anderen", async () => {
   const people = [PERSON_A, PERSON_B];
   // Diese Spalten sind Pflicht, stehen aber nicht in der Antwort.
-  const needed: Record<string, Row> = { daily_metrics: { time_zone: "Europe/Berlin" }, sleep_segments: { time_zone: "Europe/Berlin" } };
+  const needed: Record<string, Row> = { daily_metrics: { time_zone: "Europe/Berlin" }, sleep_segments: { time_zone: "Europe/Berlin" }, recipe_items: { position: 0 } };
   for (const [at, person_id] of people.entries()) {
     for (const [table, columns] of Object.entries(GIVEN)) {
       await add(table, { person_id, ...needed[table], ...Object.fromEntries(Object.entries(columns).map(([column, values]) => [column, values[at]])) });
@@ -347,13 +363,16 @@ test("Gegessenes zählt zum Tag an seinem Ort", async () => {
   expect((await read()).foodLog.map(({ id }: { id: string }) => id)).toEqual([uuid(2)]);
 });
 
-test("Gewohnheiten, Felder und Lebensmittel kommen immer alle, Haken nur aus dem Zeitraum", async () => {
+test("Gewohnheiten, Felder, Lebensmittel, Rezepte und die Einkaufsliste kommen immer alle, Haken nur aus dem Zeitraum", async () => {
   await add("habits", { person_id: PERSON_A, id: uuid(1), name: "Dehnen", weekly_goal: 3, archived_at: "2025-01-01T00:00:00Z" });
   await add("entry_fields", { person_id: PERSON_A, id: uuid(2), name: "Sauna", type: "boolean", archived_at: "2025-01-01T00:00:00Z" });
   await add("foods", { person_id: PERSON_A, id: uuid(3), name: "Hafermüsli" });
+  await add("recipes", { person_id: PERSON_A, id: uuid(4), name: "Porridge", created_at: "2025-01-01T00:00:00Z" });
+  await add("shopping_items", { person_id: PERSON_A, id: uuid(5), name: "Milch", created_at: "2025-01-01T00:00:00Z" });
   for (const day of ["2026-01-13", "2026-01-14", "2026-01-15", "2026-01-16"]) await add("habit_checks", { person_id: PERSON_A, habit_id: uuid(1), day });
   const body = await read("2026-01-14", DAY);
-  expect([body.habits.length, body.diaryFields.length, body.foods.length]).toEqual([1, 1, 1]);
+  expect([body.habits.length, body.diaryFields.length, body.foods.length, body.recipes.length, body.shoppingItems.length]).toEqual([1, 1, 1, 1, 1]);
+  expect(body.recipes[0].ingredients).toEqual([]);
   expect(body.habitChecks).toEqual([{ habitId: uuid(1), day: "2026-01-14" }, { habitId: uuid(1), day: DAY }]);
 });
 

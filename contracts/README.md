@@ -22,6 +22,9 @@ Tabellen, Messwerte, Einheiten und Regeln stammen aus dem Vorschlag. Die Quelle 
 | `foods` | Selbst angelegte Lebensmittel mit Nährwerten je 100 g oder ml | Eigene Kennung |
 | `food_log` | Was jemand gegessen und getrunken hat, mit Menge und kopierten Nährwerten | Eigene Kennung |
 | `nutrition_goals` | Eigene Tagesziele für kcal, Eiweiß, Fett, Kohlenhydrate und Wasser | Person |
+| `recipes` | Eigene Rezepte mit Name und Zahl der Portionen | Eigene Kennung |
+| `recipe_items` | Zutaten eines Rezepts mit Menge für alle Portionen und kopierten Nährwerten | Rezept, Stelle |
+| `shopping_items` | Einkaufsliste: Name, auf Wunsch Menge mit Einheit, abgehakt oder nicht | Eigene Kennung |
 | `habits` | Gewohnheiten mit Name, Symbol und Wochenziel | Eigene Kennung |
 | `habit_checks` | Ein Haken pro Gewohnheit und Tag | Person, Gewohnheit, Tag |
 | `entry_fields` | Eigene Felder für das Tagebuch: Name und Art (Zahl oder Ja/Nein) | Eigene Kennung |
@@ -87,8 +90,10 @@ Ab 1.12. Ein eigenes Programm, etwa ein Dashboard, holt damit alle Daten der Per
 - **`weightDetails`:** Zu jedem Eintrag aus `weightEntries` die Notiz, die übrigen Umfänge mit `origin` (`photo` ist eine Schätzung, `unknown` ohne vermerkte Herkunft), Messlinien und Einschätzung. `weightProfile` enthält Größe, Alter und ob das Ziel automatisch folgt.
 - **`diaryEntries`:** Tagebuch samt Notizen. `day` ist der Tag am Ort des Eintrags. `custom` enthält die eigenen Felder unter ihrer Kennung aus `diaryFields`.
 - **`habits` und `habitChecks`:** Gewohnheiten und ihre Haken im Zeitraum.
-- **`foodLog`:** Gegessenes und Getrunkenes. Die Nährwerte gelten je 100 g oder 100 ml und nicht für `amount`. `day` ist der Tag am Ort des Eintrags.
-- **Unabhängig vom Zeitraum** kommen `habits`, `diaryFields` und `foods` (eigene Lebensmittel) immer vollständig, auch beendete Gewohnheiten und entfernte Tagebuchfelder. Endgültig Gelöschtes fehlt. Ebenso `weightProfile`, `weightGoal`, `nutritionGoals` und `settings` (Uhr und Erinnerung).
+- **`foodLog`:** Gegessenes und Getrunkenes. Die Nährwerte gelten je 100 g oder 100 ml und nicht für `amount`. `day` ist der Tag am Ort des Eintrags. Ein eingetragenes Rezept steht mit jeder Zutat in einer eigenen Zeile. Diese Zeilen haben denselben `recipe` (Name) und dieselbe `recipeLogId`, sonst sind beide `null`.
+- **`recipes`:** Eigene Rezepte. `ingredients` nennt jede Zutat mit der Menge für alle `portions` zusammen und den Nährwerten je 100 g oder 100 ml. Name und Nährwerte sind eine Kopie vom Speichern, sie ändern sich nicht mit dem Produkt.
+- **`shoppingItems`:** Die Einkaufsliste. `amount` und `unit` sind beide da oder beide `null`, `done` heißt abgehakt.
+- **Unabhängig vom Zeitraum** kommen `habits`, `diaryFields`, `foods` (eigene Lebensmittel), `recipes` und `shoppingItems` immer vollständig, auch beendete Gewohnheiten und entfernte Tagebuchfelder. Endgültig Gelöschtes fehlt. Ebenso `weightProfile`, `weightGoal`, `nutritionGoals` und `settings` (Uhr und Erinnerung).
 - **Nie enthalten:** Fotos, Schlüssel, E-Mail, Geräte für Mitteilungen, Technisches wie Übertragungen und alles vom anderen Konto.
 - **Größe:** Bei 400 Tagen mit allen Stundenwerten sind es rund 15 MB, bei sieben Tagen unter 0,3 MB. Supabase erlaubt im Gratis-Tarif 5 GB im Monat. Ein Programm holt deshalb nur selten alles und sonst die letzten Tage.
 - **Fehlende Werte** fehlen in der Liste und sind nie 0. Ohne Werte sind die Listen leer.
