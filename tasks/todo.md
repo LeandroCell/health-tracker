@@ -174,6 +174,7 @@ Essen und Trinken schnell erfassen. Läuft gleichzeitig mit Stufe 4.
 - [ ] **5.3 · Leandro · Rezepte.** Eigene Rezepte, Vorlagen und Einkaufsliste. *Braucht: 5.2*
   - Stand 26.12.2026: Rezepte aus eigenen Produkten, Eintragen in Portionen, eingetragene Rezepte als eine Zeile im Tag und die Einkaufsliste sind gebaut und automatisch getestet. Ein Rezept mit einer Portion dient als Vorlage. Herunterladen, Löschen und Lesezugang kennen Rezepte und Einkaufsliste. `20270108000000_rezepte.sql` ist in `health-test` ausgeführt. Offen: dieselbe Datei in `health-echt` (`docs/supabase-einrichten.md`, Abschnitt 21), Test auf dem iPhone, Prüfung durch Justin.
 - [ ] **5.4 · Leandro · Koffein-Verlauf.** Geschätzte Restmenge bis zur Schlafenszeit. *Braucht: 5.2, 3.1*
+  - Stand 26.12.2026: gebaut und automatisch getestet, steht im Tagebuch unter dem Formular, sobald Koffein eingetragen ist. Kein SQL nötig. Offen: Rechenweg bestätigen (`docs/decisions.md`), Test auf dem iPhone, Prüfung durch Justin.
 
 **Fertig, wenn:** Leandro hat eine Woche vollständig erfasst. Justin hat alles geprüft.
 
