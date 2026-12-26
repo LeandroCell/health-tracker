@@ -719,3 +719,104 @@
   color: #ffb45e;
   font-weight: 700;
 }
+
+.stageText .last {
+  color: #ffb45e;
+  font-weight: 600;
+}
+
+/* Gewicht und Wiederholungen des letzten Satzes, in der Pause. */
+.entry {
+  padding: 14px 12px;
+  border-radius: 18px;
+  background-color: #211b30;
+}
+
+.entry > p {
+  font-weight: 600;
+}
+
+.entry > p[role] {
+  padding-top: 10px;
+  color: #ffb45e;
+}
+
+.entry > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 10px;
+  margin-top: 12px;
+}
+
+.stepper {
+  flex: 1 1 9.5rem;
+  min-width: 0;
+}
+
+.stepper > span,
+.stepper small {
+  color: #cfc8dd;
+  font-size: 0.8125rem;
+}
+
+.stepper > div {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  margin: 4px 0 2px;
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: #3a3150;
+  color: #ffffff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stepper button:disabled {
+  background-color: #2a2438;
+  color: #8f86a6;
+  cursor: default;
+}
+
+.stepper input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background-color: #211b30;
+  color: #ffffff;
+  font: inherit;
+  font-size: min(1.875rem, 44px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.stepper input::placeholder {
+  color: #cfc8dd;
+  opacity: 1;
+}
+
+.stepper input[aria-invalid] {
+  color: #ff9d94;
+}
+
+.stepper button:active {
+  background-color: #51456e;
+}
+
+.stepper button:focus-visible,
+.stepper input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}

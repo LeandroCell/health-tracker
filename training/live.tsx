@@ -11,21 +11,25 @@ import { Body as BodyFigure } from "./figur";
 import { useSetup } from "./einstellungen";
 import { useRemembered } from "./gemerkt";
 import { type Body, burned } from "./kalorien";
+import type { Workout } from "./eingabe";
 import { BodySheet, useBody } from "./koerperdaten";
 import { planLoad } from "./last";
 import { type PlanItem, dayHref, daysOf, findDay, startHref } from "./programme";
+import { SetEntry } from "./satz";
+import { enter, fill, isReady, isWeighted, lastSets, setText, setsOf } from "./saetze";
+import { type Outbox, useOutbox } from "./senden";
 import styles from "./training.module.css";
 import { exerciseOf } from "./uebungen";
 import { Demo } from "./vormachen";
 import { parseMinutes, sessionOf } from "./woche";
 import { type Goal, goals, isGoal } from "./ziel";
 
-type Saved = { plan: string; day: number; goal: Goal; minutes: number | null; session: Session };
+type Saved = { /** Kennung des gespeicherten Trainings, damit es nie doppelt ankommt. */ id: string; plan: string; day: number; goal: Goal; minutes: number | null; session: Session };
 /** Länger bleibt ein angefangenes Training nicht liegen. */
 const STALE = 6 * 3600_000;
 const parseSaved = (value: unknown) => {
   const saved = value as Saved;
-  return isGoal(saved?.goal) && typeof saved.session?.at === "number" && Array.isArray(saved.session.log) && Date.now() - saved.session.started < STALE ? { ...saved, minutes: parseMinutes(saved.minutes) } : null;
+  return typeof saved?.id === "string" && isGoal(saved.goal) && typeof saved.session?.at === "number" && Array.isArray(saved.session.log) && Date.now() - saved.session.started < STALE ? { ...saved, minutes: parseMinutes(saved.minutes) } : null;
 };
 const clockNow = () => Date.now();
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -79,10 +83,11 @@ function useAwake(active: boolean) {
 }
 
 /** Ein Training von „Los“ bis zur Auswertung. Der Stand liegt auf dem Gerät und übersteht Neuladen und Funklöcher. */
-export function LiveTraining({ person, tab, plan, tag }: { person: string; tab: Body | null; plan?: string; tag?: string }) {
+export function LiveTraining({ person, tab, workouts, plan, tag }: { person: string; tab: Body | null; workouts: Workout[] | null; plan?: string; tag?: string }) {
   const { goal, minutes, setGoal, setMinutes } = useSetup(person);
   const [body, setBody] = useBody(person, tab);
   const [saved, save] = useRemembered("laeuft", person, parseSaved);
+  const outbox = useOutbox(person);
   const { wake, beep } = useSound();
   // Es gilt, was gewählt wurde. Ein angefangenes Training läuft nur weiter, wenn es genau dazu gehört.
   const { program, day } = findDay(plan, tag);
@@ -91,7 +96,18 @@ export function LiveTraining({ person, tab, plan, tag }: { person: string; tab: 
   const items = sessionOf(program, day, goal, minutes);
   const steps = stepsOf(items);
   const session = saved && own && saved.session.at < steps.length ? saved.session : null;
-  const set = (next: Session) => save({ plan: program.key, day, goal, minutes, session: next });
+  // Auch was noch auf dem Gerät wartet, zählt als letztes Mal.
+  const history = [...outbox.waiting.map(({ workout }) => workout), ...(workouts ?? [])];
+  const set = (next: Session, id: string) => {
+    const filled = fill(next, steps, items, history);
+    save({ id, plan: program.key, day, goal, minutes, session: filled });
+    if (filled.phase !== "done" || !filled.log.length) return;
+    outbox.put({
+      id, startedAt: new Date(filled.started).toISOString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      seconds: Math.min(Math.max(Math.round((filled.ended! - filled.started) / 1000), 1), 43_200), name: planned.name, program: program.key, goal,
+      kcal: body && Math.min(burned(doneOf(filled, steps, 0), body).total, 5000), sets: setsOf(filled, steps),
+    });
+  };
   useAwake(!!session && session.phase !== "done" && session.paused === undefined);
 
   if (saved === undefined) return <div className={styles.waiting} />;
@@ -113,17 +129,17 @@ export function LiveTraining({ person, tab, plan, tag }: { person: string; tab: 
             <h2>{planned.name}</h2>
             <p>Es geht los mit: {first.name}</p>
           </div>
-          <button type="button" className={styles.go} onClick={() => { wake(); set(begin(clockNow())); }}>Los</button>
+          <button type="button" className={styles.go} onClick={() => { wake(); set(begin(clockNow()), crypto.randomUUID()); }}>Los</button>
         </section>
         <p className={styles.note}>Die Uhr zählt Übungen und Pausen mit und piept in den letzten drei Sekunden. Der Bildschirm bleibt an.</p>
       </>
     );
   }
-  if (session.phase === "done") return <Summary session={session} steps={steps} items={items} body={body} onBody={setBody} name={planned.name} back={dayHref(program.key, day)} onClose={() => save(null)} />;
-  return <Running session={session} steps={steps} items={items} body={body} onChange={set} wake={wake} beep={beep} />;
+  if (session.phase === "done") return <Summary id={saved!.id} outbox={outbox} session={session} steps={steps} items={items} body={body} onBody={setBody} name={planned.name} back={dayHref(program.key, day)} onClose={() => save(null)} />;
+  return <Running session={session} steps={steps} items={items} body={body} history={history} onChange={(next) => set(next, saved!.id)} wake={wake} beep={beep} />;
 }
 
-function Running({ session, steps, items, body, onChange, wake, beep }: { session: Session; steps: Step[]; items: PlanItem[]; body: Body | null; onChange: (next: Session) => void; wake: () => void; beep: (high: boolean) => void }) {
+function Running({ session, steps, items, body, history, onChange, wake, beep }: { session: Session; steps: Step[]; items: PlanItem[]; body: Body | null; history: Workout[]; onChange: (next: Session) => void; wake: () => void; beep: (high: boolean) => void }) {
   const [now, setNow] = useState(() => Date.now());
   const change = useRef(onChange);
   useEffect(() => { change.current = onChange; });
@@ -153,6 +169,11 @@ function Running({ session, steps, items, body, onChange, wake, beep }: { sessio
   const shown = length === undefined ? past : Math.ceil(Math.max(length - past, 0));
   const share = length === undefined ? 1 : Math.max(1 - past / length, 0);
   const following = steps.find(({ item }, index) => index > (resting ? session.at + 1 : session.at) && item !== step.item);
+  // Nach einem Satz mit Wiederholungen fragt die Pause, was geschafft ist.
+  const entry = resting ? session.log.at(-1) : undefined;
+  const doneStep = entry && !steps[entry.step]!.seconds ? steps[entry.step]! : undefined;
+  const last = step.seconds ? [] : lastSets(history, step.exercise);
+  const lastSet = last.find(({ set }) => set === step.set) ?? last.at(-1);
   const halted = session.paused !== undefined;
   const act = (next: (moment: number) => Session) => () => {
     wake();
@@ -164,11 +185,14 @@ function Running({ session, steps, items, body, onChange, wake, beep }: { sessio
     <>
       <section className={styles.stage} aria-labelledby="jetzt">
         <div className={styles.track} role="progressbar" aria-label="Fortschritt" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={session.at}><span style={{ width: `${((session.at + (resting ? 1 : 0)) / steps.length) * 100}%` }} /></div>
-        <Demo exercise={exercise} />
+        {entry && doneStep
+          ? <SetEntry key={entry.step} title={`${exerciseOf(doneStep.exercise)!.name}, Satz ${doneStep.set}`} entry={entry} weighted={isWeighted(doneStep.exercise)} before={lastSets(history, doneStep.exercise).at(-1)?.weight} onChange={(values) => onChange(enter(session, values))} />
+          : <Demo exercise={exercise} />}
         <div className={styles.stageText} aria-live="polite">
           <p>{resting ? "Gleich kommt" : step.sets > 1 ? `Satz ${step.set} von ${step.sets}` : "Jetzt"}</p>
           <h2 id="jetzt">{exercise.name}</h2>
           <p>{resting && step.sets > 1 ? `Satz ${step.set} von ${step.sets}: ` : ""}{targetText(step, items)}</p>
+          {lastSet && <p className={styles.last}>Zuletzt {setText(lastSet)}{isReady(last, items[step.item]!) ? ". Zeit für etwas mehr" : ""}</p>}
         </div>
         <div className={styles.dial} data-rest={resting || undefined}>
           <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -202,7 +226,7 @@ function targetText({ item, exercise, side, seconds }: Step, items: PlanItem[]) 
   return `${from}–${to} Wiederholungen${exerciseOf(exercise)!.sides ? " je Seite" : ""}`;
 }
 
-function Summary({ session, steps, items, body, onBody, name, back, onClose }: { session: Session; steps: Step[]; items: PlanItem[]; body: Body | null; onBody: (body: Body) => void; name: string; back: string; onClose: () => void }) {
+function Summary({ id, outbox, session, steps, items, body, onBody, name, back, onClose }: { id: string; outbox: Outbox; session: Session; steps: Step[]; items: PlanItem[]; body: Body | null; onBody: (body: Body) => void; name: string; back: string; onClose: () => void }) {
   const { all, done, enough } = counts(session, steps, items);
   const minutes = Math.max(Math.round((session.ended! - session.started) / 60_000), 1);
   const kcal = body && burned(doneOf(session, steps, 0), body);
@@ -227,10 +251,21 @@ function Summary({ session, steps, items, body, onBody, name, back, onClose }: {
       <p className={styles.note}>{kcal
         ? <>Geschätzt aus deinen Übungen, der Dauer und {body.height && body.age ? "Gewicht, Größe und Alter" : "deinem Gewicht"}, ohne Herzfrequenz. „Durchs Training“ ist der Teil über deinem Ruheumsatz.</>
         : <>Für die Kalorien fehlt noch dein Gewicht.</>}</p>
+      {session.log.length > 0 && <SaveState id={id} outbox={outbox} />}
       {enough ? <HabitCheck started={session.started} /> : <Notice>Ab der Hälfte der Kraftsätze zählt es als Training und hakt deine Gewohnheit ab.</Notice>}
       <Link className={styles.finish} href={back} onClick={onClose}>Fertig</Link>
     </>
   );
+}
+
+/** Ob das Training schon beim Server ist. Bis dahin liegt es auf dem Gerät. */
+function SaveState({ id, outbox: { waiting, problem, retry, drop } }: { id: string; outbox: Outbox }) {
+  const item = waiting.find(({ workout }) => workout.id === id);
+  if (!item) return <Notice tone="good">Training gespeichert.</Notice>;
+  if (item.refused) return <><Notice tone="bad">{item.refused}</Notice><Actions><Button onClick={() => drop(id)}>Verwerfen</Button></Actions></>;
+  if (problem === "offline") return <Notice>Wird gespeichert, sobald du wieder Netz hast.</Notice>;
+  if (problem) return <><Notice tone="bad">Noch nicht gespeichert. Das Training liegt auf diesem Gerät und wird später von selbst gesendet.</Notice><Actions><Button onClick={retry}>Noch einmal senden</Button></Actions></>;
+  return <Notice>Wird gespeichert …</Notice>;
 }
 
 /** Hakt die Gewohnheit ab. Ohne Netz wartet es, bis die Verbindung zurück ist. */

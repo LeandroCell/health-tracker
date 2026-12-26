@@ -19,6 +19,7 @@ async function data(request: APIRequestContext, email: string) {
   return {
     body: async () => { await post("weight_profile", { height: 180, age: 30, goal: 78, goal_is_normal: false }); await post("weight_entries", { day: "2026-01-10", weight: 80 }); },
     habit: (name: string, symbol: string) => post("habits", { id: crypto.randomUUID(), name, symbol, weekly_goal: 4 }),
+    workouts: async () => (await (await request.get(`${API}/rest/v1/workouts?select=name,program,seconds,kcal,sets&order=started_at`, { headers })).json()) as { name: string; program: string; seconds: number; kcal: number | null; sets: { exercise: string; set: number; reps?: number; weight?: number; seconds?: number }[] }[],
     checks: async () => Object.fromEntries((await (await post("rpc/my_habits", {})).json() as { name: string; days: string[] }[]).map(({ name, days }) => [name, days.length])),
   };
 }
@@ -210,6 +211,11 @@ test("ein ganzes Training: Uhr, Pause, Neuladen, Kalorien und die Gewohnheit hak
   expect(kcal).toBeLessThan(400);
   await expect(page.getByRole("status").filter({ hasText: "„Training“ für heute abgehakt." })).toBeVisible();
   expect(await own.checks()).toEqual({ Lesen: 0, Training: 1 });
+  await expect(page.getByText("Training gespeichert.")).toBeVisible();
+  const [stored, ...others] = await own.workouts();
+  expect(others).toEqual([]);
+  expect(stored).toMatchObject({ name: "Drücken und Bauch", program: "zuhause", kcal });
+  expect(stored!.sets.filter(({ exercise }) => exercise === "liegestuetze")).toEqual([1, 2, 3, 4].map((set) => ({ exercise: "liegestuetze", set, reps: 8 })));
   await page.getByRole("link", { name: "Fertig" }).click();
   await expect(heading(page, "Drücken und Bauch")).toBeVisible();
   await page.getByRole("link", { name: "Training starten" }).click();
@@ -328,6 +334,62 @@ test("zu kurz trainiert hakt nichts ab, und ohne Gewicht gibt es keine erfundene
   expect(await own.checks()).toEqual({ Sport: 0 });
 });
 
+/** Beginnt den Gym-Montag und geht bis zur Pause nach dem ersten Satz Bankdrücken. */
+async function firstSet(page: Page) {
+  await page.goto(`${PATH}/start?plan=gym&tag=1`);
+  await button(page, "Los").click();
+  for (const name of ["Früher fertig", "Pause beenden", "Früher fertig", "Pause beenden", "Satz geschafft"]) await button(page, name).click();
+  return page.getByRole("group", { name: /^Geschafft: Bankdrücken/ });
+}
+
+test("Gewicht und Wiederholungen je Satz, und beim nächsten Mal steht alles schon da", async ({ page, request }) => {
+  const own = await data(request, await signIn(page));
+  const entry = await firstSet(page);
+  const [weight, reps] = [entry.getByLabel("Gewicht", { exact: true }), entry.getByLabel("Wiederholungen", { exact: true })];
+  await expect(weight).toHaveValue("");
+  await expect(reps).toHaveValue("6");
+  await expect(entry.getByRole("button", { name: "Gewicht: weniger" })).toBeDisabled();
+  await weight.fill("600");
+  await expect(entry).toContainText("0 bis 500");
+  await weight.fill("61,25");
+  await weight.press("Enter");
+  await expect(weight).toHaveValue("61,25");
+  await entry.getByRole("button", { name: "Gewicht: mehr" }).click();
+  await entry.getByRole("button", { name: "Wiederholungen: mehr" }).click();
+  await page.reload();
+  await expect(weight).toHaveValue("63,75");
+  await expect(reps).toHaveValue("7");
+
+  // Der zweite Satz übernimmt das Gewicht. Niemand tippt etwas, es gilt der Vorschlag.
+  await button(page, "Pause beenden").click();
+  await button(page, "Satz geschafft").click();
+  await expect(weight).toHaveValue("63,75");
+  page.on("dialog", (dialog) => dialog.accept());
+  await button(page, "Training beenden").click();
+  await expect(page.getByText("Training gespeichert.")).toBeVisible();
+  const bench = { exercise: "bankdruecken", weight: 63.75 };
+  expect((await own.workouts()).map(({ sets }) => sets.filter(({ exercise }) => exercise === "bankdruecken"))).toEqual([[{ ...bench, set: 1, reps: 7 }, { ...bench, set: 2, reps: 6 }]]);
+
+  await page.getByRole("link", { name: "Fertig" }).click();
+  await firstSet(page);
+  await expect(page.getByRole("main")).toContainText("Zuletzt 6 × 63,75 kg");
+  await expect(weight).toHaveValue("63,75");
+  await expect(reps).toHaveValue("7");
+  await weight.fill("130");
+  await expect(entry.getByRole("status")).toContainText("Mehr als doppelt so viel");
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`die Eingabe in der Pause ist auf schmalen Handys gut lesbar: ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await signIn(page);
+    const entry = await firstSet(page);
+    await entry.getByLabel("Gewicht", { exact: true }).fill("162,75");
+    await expectReadable(page, 8);
+  });
+}
+
 test("ohne Netz geht das Training weiter, und der Haken kommt nach", async ({ page, request, context }) => {
   test.setTimeout(90_000);
   const email = await signIn(page);
@@ -341,7 +403,11 @@ test("ohne Netz geht das Training weiter, und der Haken kommt nach", async ({ pa
   await context.setOffline(true);
   await train(page);
   await expect(problem(page)).toContainText("noch nicht abgehakt");
+  await expect(page.getByText("Wird gespeichert, sobald du wieder Netz hast.")).toBeVisible();
+  expect(await own.workouts()).toEqual([]);
   await context.setOffline(false);
+  await expect(page.getByText("Training gespeichert.")).toBeVisible();
+  expect(await own.workouts()).toHaveLength(1);
   await expect(page.getByRole("status").filter({ hasText: "„Sport“ für heute abgehakt." })).toBeVisible();
   expect(await own.checks()).toEqual({ Sport: 1 });
 });
