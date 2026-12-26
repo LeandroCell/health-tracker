@@ -4,25 +4,28 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { localDay } from "../diagramme/zeitraum";
 import { checkTraining } from "../gewohnheiten/aktionen";
-import { Actions, Button, Card, List, Notice, Row, Section } from "../ui/bausteine";
+import { Actions, Button, Card, Notice, Section } from "../ui/bausteine";
 import { Icon } from "../ui/symbole";
-import { type Session, type Step, addRest, begin, counts, elapsed, finishSet, lengthOf, nextSet, pause, resume, skipExercise, stepsOf, stop, tick } from "./ablauf";
+import { type Session, type Step, addRest, begin, counts, doneOf, elapsed, finishSet, lengthOf, nextSet, pause, resume, skipExercise, stepsOf, stop, tick } from "./ablauf";
 import { Body as BodyFigure } from "./figur";
+import { useSetup } from "./einstellungen";
 import { useRemembered } from "./gemerkt";
 import { type Body, burned } from "./kalorien";
+import { BodySheet, useBody } from "./koerperdaten";
 import { planLoad } from "./last";
-import { type PlanItem, dayHref, findDay } from "./programme";
+import { type PlanItem, dayHref, daysOf, findDay, startHref } from "./programme";
 import styles from "./training.module.css";
 import { exerciseOf } from "./uebungen";
 import { Demo } from "./vormachen";
-import { type Goal, goals, isGoal, parseGoal, withGoal } from "./ziel";
+import { parseMinutes, sessionOf } from "./woche";
+import { type Goal, goals, isGoal } from "./ziel";
 
-type Saved = { plan: string; day: number; goal: Goal; session: Session };
+type Saved = { plan: string; day: number; goal: Goal; minutes: number | null; session: Session };
 /** Länger bleibt ein angefangenes Training nicht liegen. */
 const STALE = 6 * 3600_000;
 const parseSaved = (value: unknown) => {
   const saved = value as Saved;
-  return isGoal(saved?.goal) && typeof saved.session?.at === "number" && Array.isArray(saved.session.log) && Date.now() - saved.session.started < STALE ? saved : null;
+  return isGoal(saved?.goal) && typeof saved.session?.at === "number" && Array.isArray(saved.session.log) && Date.now() - saved.session.started < STALE ? { ...saved, minutes: parseMinutes(saved.minutes) } : null;
 };
 const clockNow = () => Date.now();
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -76,25 +79,33 @@ function useAwake(active: boolean) {
 }
 
 /** Ein Training von „Los“ bis zur Auswertung. Der Stand liegt auf dem Gerät und übersteht Neuladen und Funklöcher. */
-export function LiveTraining({ person, body, plan, tag }: { person: string; body: Body | null; plan?: string; tag?: string }) {
-  const [remembered] = useRemembered("ziel", person, parseGoal);
+export function LiveTraining({ person, tab, plan, tag }: { person: string; tab: Body | null; plan?: string; tag?: string }) {
+  const { goal, minutes, setGoal, setMinutes } = useSetup(person);
+  const [body, setBody] = useBody(person, tab);
   const [saved, save] = useRemembered("laeuft", person, parseSaved);
   const { wake, beep } = useSound();
-  // Ein angefangenes Training geht vor, egal über welchen Tag man kommt.
-  const { program, day } = findDay(saved?.plan ?? plan, saved ? String(saved.day + 1) : tag);
-  const goal = saved?.goal ?? remembered ?? "build";
-  const planned = program.days[day]!;
-  const items = withGoal(planned.items, goal, program.key);
+  // Es gilt, was gewählt wurde. Ein angefangenes Training läuft nur weiter, wenn es genau dazu gehört.
+  const { program, day } = findDay(plan, tag);
+  const own = saved?.plan === program.key && saved.day === day && saved.goal === goal && saved.minutes === minutes;
+  const planned = daysOf(program)[day]!;
+  const items = sessionOf(program, day, goal, minutes);
   const steps = stepsOf(items);
-  const session = saved && saved.session.at < steps.length ? saved.session : null;
-  const set = (next: Session) => save({ plan: program.key, day, goal, session: next });
+  const session = saved && own && saved.session.at < steps.length ? saved.session : null;
+  const set = (next: Session) => save({ plan: program.key, day, goal, minutes, session: next });
   useAwake(!!session && session.phase !== "done" && session.paused === undefined);
 
   if (saved === undefined) return <div className={styles.waiting} />;
   if (!session) {
     const first = exerciseOf(steps[0]!.exercise)!;
+    const open = saved && !own && saved.session.phase !== "done" ? { ...findDay(saved.plan, String(saved.day + 1)), goal: saved.goal, minutes: saved.minutes } : null;
     return (
       <>
+        {open && (
+          <div className={styles.open}>
+            <p>„{daysOf(open.program)[open.day]!.name}“ ({open.program.name}, {goals[open.goal].name}{open.minutes ? `, ${open.minutes} Min.` : ""}) ist noch offen. Mit „Los“ beginnst du stattdessen neu.</p>
+            <Link href={startHref(open.program.key, open.day)} replace onClick={() => { setGoal(open.goal); setMinutes(open.minutes); }}>Weitermachen</Link>
+          </div>
+        )}
         <section className={styles.stage}>
           <Demo exercise={first} />
           <div className={styles.stageText}>
@@ -108,11 +119,11 @@ export function LiveTraining({ person, body, plan, tag }: { person: string; body
       </>
     );
   }
-  if (session.phase === "done") return <Summary session={session} steps={steps} items={items} body={body} name={planned.name} back={dayHref(program.key, day)} onClose={() => save(null)} />;
-  return <Running session={session} steps={steps} items={items} onChange={set} wake={wake} beep={beep} />;
+  if (session.phase === "done") return <Summary session={session} steps={steps} items={items} body={body} onBody={setBody} name={planned.name} back={dayHref(program.key, day)} onClose={() => save(null)} />;
+  return <Running session={session} steps={steps} items={items} body={body} onChange={set} wake={wake} beep={beep} />;
 }
 
-function Running({ session, steps, items, onChange, wake, beep }: { session: Session; steps: Step[]; items: PlanItem[]; onChange: (next: Session) => void; wake: () => void; beep: (high: boolean) => void }) {
+function Running({ session, steps, items, body, onChange, wake, beep }: { session: Session; steps: Step[]; items: PlanItem[]; body: Body | null; onChange: (next: Session) => void; wake: () => void; beep: (high: boolean) => void }) {
   const [now, setNow] = useState(() => Date.now());
   const change = useRef(onChange);
   useEffect(() => { change.current = onChange; });
@@ -164,7 +175,7 @@ function Running({ session, steps, items, onChange, wake, beep }: { session: Ses
             <circle cx="100" cy="100" r="90" />
             <circle cx="100" cy="100" r="90" pathLength="1" strokeDasharray={`${share} 1`} transform="rotate(-90 100 100)" />
           </svg>
-          <p role="timer" aria-label={resting ? "Pause" : "Zeit"}><span>{halted ? "Angehalten" : resting ? "Pause" : length === undefined ? "Zeit" : "Noch"}</span><strong>{clock(shown)}</strong></p>
+          <p role="timer" aria-label={resting ? "Pause" : "Zeit"}><span>{halted ? "Angehalten" : resting ? "Pause" : length === undefined ? "Zeit" : "Noch"}</span><strong>{clock(shown)}</strong>{body && <span className={styles.burning}>{burned(doneOf(session, steps, Math.max(now, session.since)), body).total} kcal</span>}</p>
         </div>
         {halted
           ? <button type="button" className={styles.go} onClick={act((moment) => resume(session, moment))}>Weiter</button>
@@ -191,10 +202,10 @@ function targetText({ item, exercise, side, seconds }: Step, items: PlanItem[]) 
   return `${from}–${to} Wiederholungen${exerciseOf(exercise)!.sides ? " je Seite" : ""}`;
 }
 
-function Summary({ session, steps, items, body, name, back, onClose }: { session: Session; steps: Step[]; items: PlanItem[]; body: Body | null; name: string; back: string; onClose: () => void }) {
+function Summary({ session, steps, items, body, onBody, name, back, onClose }: { session: Session; steps: Step[]; items: PlanItem[]; body: Body | null; onBody: (body: Body) => void; name: string; back: string; onClose: () => void }) {
   const { all, done, enough } = counts(session, steps, items);
   const minutes = Math.max(Math.round((session.ended! - session.started) / 60_000), 1);
-  const kcal = body && burned(session.log.map(({ step, work, rest }) => ({ exercise: exerciseOf(steps[step]!.exercise)!, work, rest, planned: steps[step]!.rest })), body);
+  const kcal = body && burned(doneOf(session, steps, 0), body);
   // Es glüht, was wirklich dran war.
   const load = planLoad(items.map((item, index) => ({ ...item, sets: new Set(session.log.flatMap(({ step }) => (steps[step]!.item === index ? [steps[step]!.set] : []))).size })));
   return (
@@ -206,6 +217,7 @@ function Summary({ session, steps, items, body, name, back, onClose }: { session
           <h2 id="fertig">{enough ? "Geschafft!" : "Training beendet"}</h2>
         </div>
         {kcal && <p className={styles.kcal}><strong>{kcal.total}</strong> <span>kcal verbrannt</span></p>}
+        {!kcal && <div className={styles.ask}><BodySheet onSave={onBody} /></div>}
         <dl className={styles.numbers}>
           <div><dt>Dauer</dt><dd>{minutes} Min.</dd></div>
           <div><dt>Kraftsätze</dt><dd>{done} von {all}</dd></div>
@@ -213,9 +225,8 @@ function Summary({ session, steps, items, body, name, back, onClose }: { session
         </dl>
       </section>
       <p className={styles.note}>{kcal
-        ? <>Geschätzt aus deinen Übungen, der Dauer und {body.height && body.age ? "Gewicht, Größe und Alter" : "deinem Gewicht"} aus dem Gewicht-Tab, ohne Herzfrequenz. „Durchs Training“ ist der Teil über deinem Ruheumsatz.</>
-        : <>Für die Kalorien fehlt dein Gewicht. Trag es im Gewicht-Tab ein.</>}</p>
-      {!kcal && <div className={styles.under}><List><Row name="Gewicht eintragen" href="/trends/gewicht" standalone /></List></div>}
+        ? <>Geschätzt aus deinen Übungen, der Dauer und {body.height && body.age ? "Gewicht, Größe und Alter" : "deinem Gewicht"}, ohne Herzfrequenz. „Durchs Training“ ist der Teil über deinem Ruheumsatz.</>
+        : <>Für die Kalorien fehlt noch dein Gewicht.</>}</p>
       {enough ? <HabitCheck started={session.started} /> : <Notice>Ab der Hälfte der Kraftsätze zählt es als Training und hakt deine Gewohnheit ab.</Notice>}
       <Link className={styles.finish} href={back} onClick={onClose}>Fertig</Link>
     </>

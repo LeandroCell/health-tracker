@@ -1,21 +1,18 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { localDay } from "../../../diagramme/zeitraum";
 import { getHabits } from "../../../gewohnheiten/daten";
 import { TRAINING } from "../../../gewohnheiten/eingabe";
 import { requirePerson } from "../../../konto/sitzung";
-import { TrainingHabit } from "../../../training/gewohnheit";
+import { getBody } from "../../../training/daten";
 import { ProgramView } from "../../../training/programm";
 import { Page } from "../../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Training – Health Tracker" };
 
-/** Die Pläne sollen auch bei einer Störung da sein, deshalb fällt dann nur dieser Teil weg. */
-async function Habit() {
-  const habits = await getHabits().catch(() => null);
-  return habits && <TrainingHabit names={habits.filter(({ symbol, archived }) => symbol === TRAINING && !archived).map(({ name }) => name)} />;
-}
-
 export default async function TrainingPage() {
   const { id } = await requirePerson();
-  return <Page title="Training" back={{ href: "/eintragen", name: "Eintragen" }}><ProgramView person={id} habit={<Suspense><Habit /></Suspense>} /></Page>;
+  // Die Pläne sollen auch bei einer Störung da sein, deshalb fällt dann nur der Teil zur Gewohnheit weg.
+  const [body, habits] = await Promise.all([getBody(id), getHabits().catch(() => null)]);
+  const names = habits?.filter(({ symbol, archived }) => symbol === TRAINING && !archived).map(({ name }) => name) ?? null;
+  return <Page title="Training" back={{ href: "/eintragen", name: "Eintragen" }}><ProgramView person={id} today={localDay(new Date(), "Europe/Berlin")} tab={body} habits={names} /></Page>;
 }

@@ -1,4 +1,4 @@
-import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
+import { type APIRequestContext, type Locator, type Page, expect, test } from "@playwright/test";
 import { expectReadable, problem, signIn } from "../support/konto";
 
 const PATH = "/eintragen/training";
@@ -22,6 +22,13 @@ async function data(request: APIRequestContext, email: string) {
     checks: async () => Object.fromEntries((await (await post("rpc/my_habits", {})).json() as { name: string; days: string[] }[]).map(({ name, days }) => [name, days.length])),
   };
 }
+/** Öffnet „Anpassen“, ändert etwas und schließt wieder. */
+async function setup(page: Page, change: (sheet: Locator) => Promise<unknown>) {
+  await button(page, "Anpassen").click();
+  const sheet = page.getByRole("dialog", { name: "Dein Training" });
+  await change(sheet);
+  await sheet.getByRole("button", { name: "Schließen" }).click();
+}
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 /** Geht das ganze Training im Zeitraffer durch, 20 Sekunden je Satz und Pause. */
 async function train(page: Page) {
@@ -36,7 +43,9 @@ async function train(page: Page) {
   }
 }
 
-async function open(page: Page, path = PATH) {
+/** Ohne Tag erscheint das nächste Training der Woche. Die Tests nennen deshalb einen. */
+const MONDAY = `${PATH}?plan=gym&tag=1`;
+async function open(page: Page, path = MONDAY) {
   await signIn(page);
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -46,6 +55,7 @@ test("beide Programme mit allen Tagen, und der Tag bleibt beim Zurückgehen", as
   await signIn(page);
   await page.goto("/eintragen");
   await page.getByRole("link", { name: "Training" }).click();
+  await page.getByRole("radio", { name: "Montag, Oberkörper A" }).check();
   await expect(heading(page, "Oberkörper A")).toBeVisible();
   await expect(page.getByRole("link", { name: /Bankdrücken/ })).toContainText("4 × 6–8, Pause 2:30");
 
@@ -128,11 +138,11 @@ test("das Ziel ändert den Plan und bleibt gemerkt", async ({ page }) => {
   const press = page.getByRole("link", { name: /Bankdrücken/ });
   await expect(press).toContainText("4 × 6–8, Pause 2:30");
   await expect(heading(page, "Ausdauer")).toHaveCount(0);
-  await page.getByRole("radio", { name: "Abnehmen" }).check();
+  await setup(page, async (sheet) => sheet.getByRole("radio", { name: "Abnehmen" }).check());
   await expect(press).toContainText("4 × 10–12, Pause 1:30");
   await expect(heading(page, "Ausdauer")).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("radio", { name: "Abnehmen" })).toBeChecked();
+  await expect(page.getByRole("main")).toContainText("Abnehmen");
   await expect(press).toContainText("4 × 10–12, Pause 1:30");
 });
 
@@ -206,6 +216,102 @@ test("ein ganzes Training: Uhr, Pause, Neuladen, Kalorien und die Gewohnheit hak
   await expect(button(page, "Los")).toBeVisible();
 });
 
+test("ein anderer Plan startet neu, das offene Training bleibt zum Weitermachen", async ({ page }) => {
+  await open(page, `${PATH}/start?plan=zuhause&tag=1`);
+  await button(page, "Los").click();
+  await button(page, "Übung auslassen").click();
+  await expect(heading(page, "Armkreisen")).toBeVisible();
+  await page.getByRole("link", { name: "Zurück zu Training" }).click();
+  await page.getByRole("radio", { name: "Gym" }).check();
+  await page.getByRole("link", { name: "Training starten" }).click();
+  await expect(heading(page, "Oberkörper A")).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("„Drücken und Bauch“ (Zuhause, Muskeln aufbauen) ist noch offen.");
+
+  await page.getByRole("link", { name: "Weitermachen" }).click();
+  await expect(heading(page, "Armkreisen")).toBeVisible();
+  await expect(page.getByRole("timer")).toBeVisible();
+
+  await page.goto(`${PATH}/start?plan=gym&tag=1`);
+  await button(page, "Los").click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await page.getByRole("link", { name: "Zurück zu Training" }).click();
+  await expect(page.getByRole("radio", { name: "Gym" })).toBeChecked();
+  await page.goto(`${PATH}/start?plan=zuhause&tag=1`);
+  await expect(page.getByRole("main")).toContainText("„Oberkörper A“ (Gym, Muskeln aufbauen) ist noch offen.");
+  await expectReadable(page, 4);
+
+  // Auch ein anderes Ziel ist ein anderes Training.
+  await page.goto(`${PATH}?plan=gym&tag=1`);
+  await setup(page, async (sheet) => sheet.getByRole("radio", { name: "Abnehmen" }).check());
+  await page.getByRole("link", { name: "Training starten" }).click();
+  await expect(button(page, "Los")).toBeVisible();
+  await page.getByRole("link", { name: "Weitermachen" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+});
+
+test("Trainingstage und Dauer wählen: Tage, Umfang und Uhr richten sich danach", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-23T12:00:00+01:00"));
+  await open(page, PATH);
+  // Mittwoch: Das nächste Training ist am Donnerstag.
+  await expect(page.getByRole("radio", { name: "Donnerstag, Oberkörper B" })).toBeChecked();
+  await setup(page, async (sheet) => {
+    for (const day of ["Montag", "Dienstag", "Donnerstag"]) await sheet.getByRole("checkbox", { name: day }).uncheck();
+    // Der letzte Tag bleibt.
+    await sheet.getByRole("checkbox", { name: "Freitag" }).click();
+    await expect(sheet.getByRole("checkbox", { name: "Freitag" })).toBeChecked();
+    await sheet.getByRole("checkbox", { name: "Mittwoch" }).check();
+    await expect(sheet).toContainText("für den ganzen Körper");
+    await sheet.getByRole("radio", { name: "30 Min." }).check();
+  });
+  const main = page.getByRole("main");
+  await expect(main).toContainText("Mi, Fr, 30 Minuten");
+  await expect(main).toContainText("Mittwoch, heute");
+  await expect(main).toContainText("etwa 30 Minuten");
+  await expect(page.getByRole("group", { name: "Trainingstag" }).getByRole("radio")).toHaveCount(2);
+  await expect(page.getByRole("radio", { name: "Mittwoch, Ganzer Körper A" })).toBeChecked();
+  await expect(main).toContainText("2-mal pro Woche");
+  await page.reload();
+  await expect(main).toContainText("Mi, Fr, 30 Minuten");
+  await page.getByRole("radio", { name: "Freitag, Ganzer Körper B" }).check();
+  await page.getByRole("link", { name: "Training starten" }).click();
+  await button(page, "Los").click();
+  await expect(page.getByRole("timer")).toBeVisible();
+});
+
+test("fehlt das Gewicht, trägt man es beim Training ein und sieht die Kalorien vorher, dabei und danach", async ({ page }) => {
+  await open(page);
+  const main = page.getByRole("main");
+  await expect(main).not.toContainText("kcal");
+  await button(page, "Kalorien anzeigen").click();
+  const sheet = page.getByRole("dialog", { name: "Für deine Kalorien" });
+  await sheet.getByLabel("Gewicht in kg").fill("8");
+  await sheet.getByRole("button", { name: "Speichern" }).click();
+  await expect(sheet).toContainText("Bitte prüf die Zahlen");
+  await expectReadable(page, 4);
+  await sheet.getByLabel("Gewicht in kg").fill("80,5");
+  await sheet.getByLabel("Größe in cm").fill("180");
+  await sheet.getByLabel("Alter in Jahren").fill("30");
+  await sheet.getByRole("button", { name: "Speichern" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(main).toContainText(/Etwa \d{3} kcal/);
+  await page.getByRole("link", { name: "Training starten" }).click();
+  await button(page, "Los").click();
+  await expect(page.getByRole("timer")).toContainText(/\d+ kcal/);
+  page.once("dialog", (dialog) => dialog.accept());
+  await button(page, "Training beenden").click();
+  await expect(main).toContainText("kcal verbrannt");
+});
+
+test("das Gewicht aus dem Gewicht-Tab gilt sofort", async ({ page, request }) => {
+  const email = await signIn(page);
+  await (await data(request, email)).body();
+  await page.goto(MONDAY);
+  await expect(page.getByRole("main")).toContainText(/Etwa \d{3} kcal/);
+  await expect(button(page, "Kalorien anzeigen")).toHaveCount(0);
+});
+
 test("zu kurz trainiert hakt nichts ab, und ohne Gewicht gibt es keine erfundenen Kalorien", async ({ page, request }) => {
   const email = await signIn(page);
   const own = await data(request, email);
@@ -217,7 +323,7 @@ test("zu kurz trainiert hakt nichts ab, und ohne Gewicht gibt es keine erfundene
   page.once("dialog", (dialog) => dialog.accept());
   await button(page, "Training beenden").click();
   await expect(heading(page, "Training beendet")).toBeVisible();
-  await expect(page.getByRole("main")).toContainText("fehlt dein Gewicht");
+  await expect(page.getByRole("main")).toContainText("fehlt noch dein Gewicht");
   await expect(page.getByRole("main")).not.toContainText("kcal");
   expect(await own.checks()).toEqual({ Sport: 0 });
 });

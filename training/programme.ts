@@ -13,7 +13,7 @@ const once = (exercise: string, seconds: number) => i(exercise, 1, seconds, seco
 export const programs: Program[] = [
   {
     key: "gym", name: "Gym", place: "Im Studio",
-    about: "Vier Tage pro Woche, zwei für oben, zwei für unten.",
+    about: "Zwei Tage für oben, zwei für unten, immer im Wechsel.",
     progress: "Schaffst du in jedem Satz die obere Zahl, nimm beim nächsten Mal etwas mehr Gewicht und fang wieder bei der unteren an.",
     days: [
       { name: "Oberkörper A", weekday: "Montag", items: [
@@ -44,7 +44,7 @@ export const programs: Program[] = [
   },
   {
     key: "zuhause", name: "Zuhause", place: "Nur dein Körper",
-    about: "Vier Tage pro Woche ohne Geräte. Kein Stuhl, kein Band, keine Stange, nur Platz auf dem Boden.",
+    about: "Vier Trainings im Wechsel, ohne Geräte. Kein Stuhl, kein Band, keine Stange, nur Platz auf dem Boden.",
     progress: "Schaffst du in jedem Satz die obere Zahl, nimm die schwerere Variante. Sie steht bei der Übung. Gibt es keine, senke langsamer ab.",
     days: [
       { name: "Drücken und Bauch", weekday: "Montag", items: [
@@ -89,15 +89,27 @@ export function partsOf(items: PlanItem[]) {
   return { warmup: of("warmup"), work, finish: parts.filter(({ item }) => item.finish), stretch: of("stretch"), sets: sets(work.map(({ item }) => item)) };
 }
 
-/** Vier Sekunden je Wiederholung und eine Minute für den Wechsel. Grob geschätzt, auf fünf Minuten gerundet. */
-export function minutesOf(items: PlanItem[]) {
-  const seconds = items.reduce((sum, { exercise, sets, from, to, rest }) => {
-    const known = exerciseOf(exercise);
-    const work = ((from + to) / 2) * (known?.timed ? 1 : 4) * (known?.sides ? 2 : 1);
-    return sum + sets * work + (sets - 1) * rest + (known?.group ? 15 : 60);
-  }, 0);
-  return Math.round(seconds / 300) * 5;
+/** Vier Sekunden je Wiederholung, beide Seiten zählen. */
+export const workOf = ({ exercise, from, to }: PlanItem) => {
+  const known = exerciseOf(exercise);
+  return ((from + to) / 2) * (known?.timed ? 1 : 4) * (known?.sides ? 2 : 1);
+};
+
+/** Dauer in Sekunden, mit einer Minute für den Wechsel. Grob geschätzt. */
+export const secondsOf = (items: PlanItem[]) =>
+  items.reduce((sum, item) => sum + item.sets * workOf(item) + (item.sets - 1) * item.rest + (exerciseOf(item.exercise)?.group ? 15 : 60), 0);
+export const minutesOf = (items: PlanItem[]) => Math.round(secondsOf(items) / 300) * 5;
+
+/** Zwei Tage in einem, von jedem die vier wichtigsten Übungen im Wechsel. Für alle, die nur ein- oder zweimal pro Woche trainieren. */
+function fullBody(one: Day, two: Day, name: string): Day {
+  const [a, b] = [partsOf(one.items), partsOf(two.items)];
+  const parts = [...a.warmup, ...[0, 1, 2, 3].flatMap((index) => [a.work[index]!, b.work[index]!]), ...a.stretch, ...b.stretch];
+  // Kommt eine Übung an beiden Tagen vor, reicht einmal.
+  return { name, weekday: one.weekday, items: parts.filter(({ exercise }, index) => parts.findIndex((other) => other.exercise === exercise) === index).map(({ item }) => item) };
 }
+
+/** Alle Tage eines Programms, hinten die beiden für den ganzen Körper. Die Nummer steht in der Adresse. */
+export const daysOf = ({ days }: Program): Day[] => [...days, fullBody(days[0]!, days[1]!, "Ganzer Körper A"), fullBody(days[2]!, days[3]!, "Ganzer Körper B")];
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
@@ -116,7 +128,7 @@ export const startHref = (program: string, day: number) => `${PATH}/start?plan=$
 /** Programm und Tag aus der Adresse. Was es nicht gibt, wird zum ersten. */
 export function findDay(plan: string | null | undefined, tag: string | null | undefined) {
   const program = programs.find(({ key }) => key === plan) ?? programs[0]!;
-  const day = Math.max(program.days.findIndex((_, index) => String(index + 1) === tag), 0);
+  const day = Math.max(daysOf(program).findIndex((_, index) => String(index + 1) === tag), 0);
   return { program, day };
 }
 

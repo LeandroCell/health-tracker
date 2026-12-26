@@ -13,5 +13,5 @@ export default async function StartPage({ searchParams }: Props) {
   const [query, body] = await Promise.all([searchParams, getBody(id)]);
   const [plan, tag] = [query.plan, query.tag].map((value) => (typeof value === "string" ? value : undefined));
   const { program, day } = findDay(plan, tag);
-  return <Page title="Los geht’s" back={{ href: dayHref(program.key, day), name: "Training" }}><LiveTraining person={id} body={body} plan={plan} tag={tag} /></Page>;
+  return <Page title="Los geht’s" back={{ href: dayHref(program.key, day), name: "Training" }}><LiveTraining person={id} tab={body} plan={plan} tag={tag} /></Page>;
 }

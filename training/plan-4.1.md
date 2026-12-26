@@ -215,7 +215,9 @@ Alles ohne neue Tabellen, gebaut und automatisch getestet:
 - **Ziel:** „Muskeln aufbauen“ oder „Abnehmen“ (`training/ziel.ts`). Zum Abnehmen bleiben die Übungen, die Pausen werden kürzer, mit Gerät steigen die Wiederholungen, und vor dem Dehnen kommt Ausdauer. Die Wahl liegt auf dem Gerät.
 - **Vormachen:** 38 Übungen als Video aus der freien Datenbank wger (CC BY-SA 4.0, siehe `public/uebungen/LIZENZ.md`), die übrigen 64 macht eine gezeichnete Figur vor (`training/bewegungen.ts`, `skelett.ts`, `zeichnung.ts`).
 - **Trainieren mit Uhr:** Sätze, Pausen und Sekunden-Übungen laufen durch, mit Ton in den letzten drei Sekunden (`training/ablauf.ts`, `live.tsx`). Der Stand liegt auf dem Gerät, übersteht Neuladen und braucht nach dem Laden kein Internet.
-- **Kalorien:** geschätzt aus Übungen, Dauer und den Angaben im Gewicht-Tab (`training/kalorien.ts`), ohne Herzfrequenz. Ohne Gewicht gibt es keine Zahl.
+- **Tage und Dauer:** ein bis sieben Wochentage und 20 bis 90 Minuten (`training/woche.ts`). Bei ein oder zwei Tagen ist jedes Training für den ganzen Körper, sonst laufen die vier Tage reihum weiter. Gekürzt wird hinten, die wichtigsten Übungen bleiben. Die Wahl liegt auf dem Gerät.
+- **Kalorien:** geschätzt aus Übungen, Dauer und den Angaben im Gewicht-Tab (`training/kalorien.ts`), ohne Herzfrequenz. Zu sehen vorher, während des Trainings und danach. Fehlt das Gewicht, lässt es sich beim Training eintragen und bleibt auf dem Gerät.
+- **Offenes Training:** Es läuft nur weiter, wenn Plan, Tag, Ziel und Dauer dieselben sind. Sonst startet das gewählte, und das offene steht als Angebot darüber.
 - **Gewohnheit:** Gewohnheiten mit der Hantel haken sich ab, sobald mindestens die Hälfte der Kraftsätze geschafft ist.
 
 Noch nicht dabei, weil es Tabellen braucht: Training und Kalorien dauerhaft speichern, Gewichte je Satz (4.2, 4.3).

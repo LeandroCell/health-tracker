@@ -1,4 +1,5 @@
-import type { PlanItem } from "./programme";
+import type { Done } from "./kalorien";
+import { type PlanItem, workOf } from "./programme";
 import { exerciseOf } from "./uebungen";
 
 /** Ein Satz. Bei `seconds` läuft die Uhr rückwärts, sonst endet er mit einem Tipp. */
@@ -66,6 +67,20 @@ export const addRest = (session: Session, seconds: number): Session => (session.
 export const pause = (session: Session, now: number): Session => ({ ...session, paused: now });
 export const resume = (session: Session, now: number): Session => (session.paused === undefined ? session : { ...session, since: session.since + now - session.paused, paused: undefined });
 export const stop = (session: Session, now: number): Session => ({ ...nextSet(session, now), phase: "done", ended: now, paused: undefined });
+
+/** Was bisher geschafft ist, samt dem laufenden Abschnitt. Grundlage für die Kalorien. */
+export function doneOf(session: Session, steps: Step[], now: number): Done[] {
+  const running = elapsed(session, now);
+  const log = session.phase === "work" ? [...session.log, { step: session.at, work: Math.min(running, steps[session.at]!.seconds ?? Infinity), rest: 0 }]
+    : session.phase === "rest" ? session.log.map((entry, index) => (index === session.log.length - 1 ? { ...entry, rest: running } : entry)) : session.log;
+  return log.map(({ step, work, rest }) => ({ exercise: exerciseOf(steps[step]!.exercise)!, work, rest, planned: steps[step]!.rest }));
+}
+/** Dasselbe für ein Training, das noch bevorsteht. */
+export const forecast = (items: PlanItem[]): Done[] => items.flatMap((item) => {
+  const exercise = exerciseOf(item.exercise);
+  const rest = item.rest * (item.sets - 1) + CHANGE;
+  return exercise ? [{ exercise, work: item.sets * workOf(item), rest, planned: rest }] : [];
+});
 
 const isMain = (step: Step, items: PlanItem[]) => !exerciseOf(step.exercise)!.group && !items[step.item]!.finish;
 /** Als Training zählt, wer mindestens die Hälfte der Kraftsätze geschafft hat. */

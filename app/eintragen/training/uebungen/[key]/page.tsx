@@ -50,7 +50,7 @@ export default async function ExercisePage({ params, searchParams }: Props) {
       )}
       {places.length > 0 && (
         <Section title="In deinen Plänen">
-          <List>{places.map(({ program, day, name, weekday }) => <Row key={program.key + day} name={`${program.name}, ${name}`} detail={weekday} href={dayHref(program.key, day)} />)}</List>
+          <List>{places.map(({ program, day, name }) => <Row key={program.key + day} name={name} detail={program.name} href={dayHref(program.key, day)} />)}</List>
         </Section>
       )}
     </Page>
