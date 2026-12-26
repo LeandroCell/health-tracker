@@ -3,8 +3,7 @@
   height: clamp(200px, min(62vw, 60svh), 380px);
   overflow: hidden;
   border-radius: 30px;
-  background: #f7f7fb;
-  box-shadow: 0 1px 0 var(--glass-edge), 0 14px 34px rgba(20, 12, 60, 0.14);
+  background: linear-gradient(#1b1953 38%, #3e2a6b 85%, #6b3f72);
 }
 
 .paper canvas,
@@ -28,11 +27,4 @@
 
 .paper canvas[hidden] {
   display: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  .paper {
-    background: #101016;
-    box-shadow: 0 0 0 1px var(--glass-edge);
-  }
 }

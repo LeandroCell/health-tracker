@@ -17,7 +17,7 @@ function when({ occurred_at, time_zone: timeZone }: Entry, now: Date) {
 }
 
 export function EntryList({ entries, fields, now }: { entries: Entry[]; fields: Field[]; now: Date }) {
-  if (entries.length === 0) return <p className={styles.none}>Noch kein Eintrag. Dein erster färbt das Blatt.</p>;
+  if (entries.length === 0) return <p className={styles.none}>Noch kein Eintrag. Mit dem ersten leuchtet hier ein Tropfen.</p>;
   const rows = entries.map((entry) => ({ entry, ...when(entry, now) }));
   return (
     <ul role="list" className={styles.list} aria-label="Letzte Einträge">

@@ -1,16 +1,19 @@
-/** Jeder Eintrag ist ein Tropfen Tinte: Die Farbe zeigt die Stimmung, die Größe die Energie, die Wellen am Rand den Stress. */
+/** Jeder Eintrag ist ein leuchtender Tropfen: Die Farbe zeigt die Stimmung, die Größe die Energie, die Wellen am Rand den Stress. */
 export type Drop = { id: string; mood: number | null; energy: number | null; stress: number | null };
 
-/** Dunkel, kräftig, hell. Von kalt nach warm, je Stufe auch anders hell. Kein Rot, das heißt in der App „auffällig“. Ohne Stimmung bleibt es Bleistift. */
+/**
+ * Mitte, Körper, Rand, aufgebaut wie die Farben der Form auf „Heute“ (heute/form.tsx): innen dunkel, außen leuchtend.
+ * Von kalt nach warm. Kein Rot, das heißt in der App „auffällig“. Ohne Stimmung bleibt der Tropfen grau.
+ */
 export type Ink = readonly [deep: string, main: string, light: string];
 const inks: Ink[] = [
-  ["#1d1466", "#4a37c4", "#b9adff"],
-  ["#0a3a86", "#2f7df0", "#b3dcff"],
-  ["#04554f", "#0fae9b", "#a9f5df"],
-  ["#a65f00", "#ffbe2e", "#fff0b5"],
-  ["#99106a", "#ff5cae", "#ffd3e8"],
+  ["#2b1470", "#7446e0", "#cdb6ff"],
+  ["#0a2c74", "#2c7bf0", "#a3dcff"],
+  ["#04463f", "#0aa287", "#8df5c8"],
+  ["#7a3a02", "#f09a1c", "#ffe08a"],
+  ["#7c1450", "#f0568f", "#ffc6b4"],
 ];
-const pencil: Ink = ["#4a4a54", "#8e8e9a", "#dcdce4"];
+const pencil: Ink = ["#46464e", "#84848e", "#d9d9e2"];
 export const inkOf = (mood: number | null) => (mood === null ? pencil : inks[mood - 1]!);
 
 /** Größe zur Energie. Die Mitte gilt auch, wenn niemand etwas eingetragen hat. */
@@ -31,17 +34,39 @@ export const MOST = 24;
 
 export type Spot = { id: string; x: number; y: number; radius: number; turn: number; ink: Ink; waves: { count: number; height: number } };
 
-/** Verteilt die Tropfen auf ein Blatt, das 2 hoch und 2 × `wide` breit ist. Zusammen füllen sie es etwa zu zwei Dritteln, egal wie viele es sind. */
+/** Verteilt die Tropfen auf ein Blatt, das 2 hoch und 2 × `wide` breit ist. Zusammen füllen sie es etwa zur Hälfte, egal wie viele es sind. */
 export function spotsOf(drops: Drop[], wide: number): Spot[] {
   const shown = drops.slice(0, MOST);
   const area = shown.reduce((sum, { energy }) => sum + sizeOf(energy) ** 2, 0) * Math.PI;
-  const scale = Math.min(0.62, Math.sqrt((0.68 * 4 * wide) / Math.max(area, 0.01)));
-  // Einer allein liegt in der Mitte. Ab fünf hat jeder seinen festen Platz.
+  const scale = Math.min(0.62, Math.sqrt((0.5 * 4 * wide) / Math.max(area, 0.01)));
+  // Einer allein liegt in der Mitte. Ab fünf fällt jeder an seine eigene Stelle.
   const apart = Math.min(1, (shown.length - 1) / 4);
-  return shown.map(({ id, mood, energy, stress }) => {
+  const spots = shown.map(({ id, mood, energy, stress }) => {
     const [x, y, turn] = numbersOf(id);
-    return { id, x: apart * (x * 1.5 - 0.75) * wide, y: apart * (y * 1.4 - 0.7), radius: scale * sizeOf(energy), turn: turn * 2 * Math.PI, ink: inkOf(mood), waves: wavesOf(stress) };
+    return { id, x: apart * (x * 1.8 - 0.9) * wide, y: apart * (y * 1.8 - 0.9), radius: scale * sizeOf(energy), turn: turn * 2 * Math.PI, ink: inkOf(mood), waves: wavesOf(stress) };
   });
+  // Dann weichen sie einander aus, damit sie rund bleiben. Am Rand dürfen sie ein Stück hinausragen.
+  for (let round = 0; round < 60; round++) {
+    spots.forEach((one, index) => {
+      for (const other of spots.slice(index + 1)) {
+        const [dx, dy] = [other.x - one.x, other.y - one.y];
+        const dist = Math.hypot(dx, dy);
+        const push = ((one.radius + other.radius) * 1.06 - dist) / 2;
+        if (push <= 0) continue;
+        const [sideX, sideY] = dist > 0.001 ? [dx / dist, dy / dist] : [Math.cos(other.turn), Math.sin(other.turn)];
+        one.x -= sideX * push;
+        one.y -= sideY * push;
+        other.x += sideX * push;
+        other.y += sideY * push;
+      }
+    });
+    for (const spot of spots) {
+      const [right, top] = [wide, 1].map((edge) => Math.max(0, edge - 0.8 * spot.radius)) as [number, number];
+      spot.x = Math.min(right, Math.max(-right, spot.x));
+      spot.y = Math.min(top, Math.max(-top, spot.y));
+    }
+  }
+  return spots;
 }
 
 /** Umriss für die kleinen Tropfen, Radius 40 um die Mitte. */

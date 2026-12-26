@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { prepare, toRgb } from "../ui/grafik";
-import { MARBLE, papers } from "./marmor";
+import { MARBLE } from "./marmor";
 import styles from "./papier.module.css";
 import { type Drop, MOST, type Spot, outline, spotsOf } from "./tropfen";
 
@@ -31,7 +31,6 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
   useEffect(() => {
     const canvas = ref.current!;
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
-    const dark = matchMedia("(prefers-color-scheme: dark)");
     const shown = new Map<string, Shown>();
     const finger = { x: 0, y: 0, dx: 0, dy: 0 };
     let wanted: Drop[] = [];
@@ -42,7 +41,7 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
     /** Rechnet einen Schritt weiter. Wahr, solange sich noch etwas bewegt. */
     const move = (now: number) => {
       // Der Zeitstempel des Bildes kann vor dem Wecken liegen, rückwärts läuft hier aber nichts.
-      const step = Math.min(Math.max(0, now - last) / 1000, 0.05);
+      const step = Math.min(Math.max(0, now - last) / 1000, 0.5);
       const ease = calm.matches ? 1 : 1 - Math.exp(-7 * step);
       const flow = calm.matches ? 0 : Math.min(1, Math.max(0, 1 - (now - touched - FLOWS_MS) / CALMS_MS));
       last = now;
@@ -54,9 +53,12 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
         if (now < drop.from) moving = true;
         else if (calm.matches) Object.assign(drop, { radius: target, speed: 0 });
         else {
-          // Eine Feder, damit der Tropfen beim Auftreffen kurz nachgibt.
-          drop.speed += ((target - drop.radius) * 90 - drop.speed * 11) * step;
-          drop.radius = Math.max(0, drop.radius + drop.speed * step);
+          // Eine Feder, damit der Tropfen beim Auftreffen kurz nachgibt. In kleinen Schritten, denn bei wenigen Bildern schaukelt sie sich sonst auf.
+          const parts = Math.max(1, Math.ceil(step / 0.02));
+          for (let part = 0; part < parts; part++) {
+            drop.speed += ((target - drop.radius) * 90 - drop.speed * 11) * (step / parts);
+            drop.radius = Math.max(0, drop.radius + (drop.speed * step) / parts);
+          }
         }
         drop.x += (goal.x - drop.x) * ease;
         drop.y += (goal.y - drop.y) * ease;
@@ -79,7 +81,8 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
       if (!paint) return;
       slow = now - last > 45 ? slow + 1 : 0;
       if (slow > SLOW_FRAMES && budget > FEWEST_PIXELS) {
-        [slow, budget] = [0, budget / 2];
+        // Von dem aus, was wirklich gezeichnet wird, sonst bliebe der erste Schritt auf kleinen Flächen ohne Wirkung.
+        [slow, budget] = [0, (canvas.width * canvas.height) / 2];
         fit();
       }
       const moving = move(now);
@@ -126,7 +129,7 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
       if (!ready) return;
       const { gl, at } = ready;
       const [spot, deep, full, pale] = [4, 4, 4, 3].map((count) => new Float32Array(MOST * count)) as [Float32Array, Float32Array, Float32Array, Float32Array];
-      const places = Object.fromEntries(["size", "time", "spot", "deep", "full", "pale", "paper", "line", "finger"].map((name) => [name, at(name)]));
+      const places = Object.fromEntries(["size", "time", "spot", "deep", "full", "pale", "finger"].map((name) => [name, at(name)]));
       paint = () => {
         // Was gerade verschwindet, liegt unter allem anderen.
         const ids = [...order, ...[...shown.keys()].filter((id) => !order.includes(id))];
@@ -138,7 +141,6 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
           full.set([ink[3]!, ink[4]!, ink[5]!, count], index * 4);
           pale.set(ink.slice(6), index * 3);
         });
-        const [paper, line] = papers[dark.matches ? "dark" : "light"].map(toRgb);
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.uniform2f(places.size!, canvas.width, canvas.height);
         gl.uniform1f(places.time!, time);
@@ -146,8 +148,6 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
         gl.uniform4fv(places.deep!, deep);
         gl.uniform4fv(places.full!, full);
         gl.uniform3fv(places.pale!, pale);
-        gl.uniform3fv(places.paper!, paper!);
-        gl.uniform3fv(places.line!, line!);
         gl.uniform4f(places.finger!, finger.x, finger.y, finger.dx, finger.dy);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       };
@@ -206,7 +206,6 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", start);
     calm.addEventListener("change", stir);
-    dark.addEventListener("change", stir);
     return () => {
       cancelAnimationFrame(frame);
       paint = null;
@@ -218,7 +217,6 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", start);
       calm.removeEventListener("change", stir);
-      dark.removeEventListener("change", stir);
     };
   }, []);
 

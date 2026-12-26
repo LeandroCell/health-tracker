@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { type Drop, MOST, inkOf, layers, outline, sizeOf, spotsOf, wavesOf } from "./tropfen";
 
-const drop = (index: number, values: Partial<Drop> = {}): Drop => ({ id: `${index.toString(16).padStart(8, "0")}-1111-4111-8111-${(index * 7919).toString(16).padStart(12, "0")}`, mood: 4, energy: 3, stress: 1, ...values });
+/** Gestreute Kennungen wie echte, aber bei jedem Lauf dieselben. */
+const hex = (seed: number) => (Math.imul(seed, 2654435761) >>> 0).toString(16).padStart(8, "0");
+const drop = (index: number, values: Partial<Drop> = {}): Drop => ({ id: `${hex(index)}-${hex(index * 31 + 7).slice(0, 4)}-4111-8111-${hex(index * 57 + 3)}1111`, mood: 4, energy: 3, stress: 1, ...values });
 const area = (drops: Drop[], wide: number) => spotsOf(drops, wide).reduce((sum, { radius }) => sum + Math.PI * radius ** 2, 0) / (4 * wide);
 
 describe("Tropfen", () => {
@@ -29,24 +31,29 @@ describe("Tropfen", () => {
 });
 
 describe("Blatt", () => {
-  test("ein Eintrag fällt immer an dieselbe Stelle, auch wenn neue dazukommen", () => {
-    const five = [5, 4, 3, 2, 1].map((index) => drop(index));
-    const before = spotsOf(five, 1.2).at(-1)!;
-    const after = spotsOf([drop(6), ...five], 1.2).at(-1)!;
-    expect([after.x, after.y, after.turn]).toEqual([before.x, before.y, before.turn]);
+  test("dieselben Einträge liegen immer gleich, und keiner verdeckt einen anderen", () => {
+    for (const wide of [1.2, 1.5, 1.9]) {
+      const drops = Array.from({ length: MOST }, (_, index) => drop(index + 1, { energy: (index % 5) + 1 }));
+      const spots = spotsOf(drops, wide);
+      expect(spotsOf(drops, wide)).toEqual(spots);
+      spots.forEach((one, index) => {
+        expect(Math.abs(one.x)).toBeLessThanOrEqual(wide);
+        expect(Math.abs(one.y)).toBeLessThanOrEqual(1);
+        for (const other of spots.slice(index + 1)) expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(0.75 * (one.radius + other.radius));
+      });
+    }
   });
 
-  test("einer allein liegt in der Mitte, die ersten rücken Stück für Stück auseinander", () => {
+  test("einer allein liegt in der Mitte, zwei rücken auseinander", () => {
     const far = (count: number) => { const { x, y } = spotsOf(Array.from({ length: count }, (_, index) => drop(index + 1)), 1.2)[0]!; return Math.hypot(x, y); };
     expect(far(1)).toBe(0);
     expect(far(2)).toBeGreaterThan(0);
-    expect(far(5)).toBeGreaterThan(far(2));
   });
 
   test("viele Tropfen werden kleiner und füllen zusammen gleich viel, einer allein bleibt auf dem Blatt", () => {
     const many = Array.from({ length: 20 }, (_, index) => drop(index + 1));
-    expect(area(many, 1.2)).toBeCloseTo(0.68, 2);
-    expect(area(many.slice(0, 8), 1.2)).toBeCloseTo(0.68, 2);
+    expect(area(many, 1.2)).toBeCloseTo(0.5, 2);
+    expect(area(many.slice(0, 8), 1.2)).toBeCloseTo(0.5, 2);
     expect(spotsOf([drop(1, { energy: 5 })], 1.2)[0]!.radius).toBeLessThan(0.9);
     expect(spotsOf([], 1.2)).toEqual([]);
   });

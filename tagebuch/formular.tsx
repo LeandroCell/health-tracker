@@ -185,7 +185,7 @@ export function EntryForm({ fields, owner, entry, others = [] }: { fields: Field
           )}
         </div>
 
-        <div className={`${styles.card} ${styles.lined}`}>
+        <div className={`${styles.card} ${styles.noted}`}>
           <label htmlFor="note">Notiz</label>
           <textarea id="note" rows={4} placeholder="Was war los?" readOnly={pending} value={form.note} onChange={(event) => change({ note: event.target.value })} />
         </div>
