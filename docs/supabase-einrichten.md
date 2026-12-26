@@ -253,7 +253,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die neuen Wer
 
 ## 19. Lesezugang auf alles (Ergänzung zu 1.12)
 
-**Noch nirgends ausgeführt.** Vor dem Veröffentlichen der App, sonst antwortet der Lesezugang mit einer Störung. Die jetzige App läuft vorher und nachher weiter und gibt bis dahin nichts Zusätzliches heraus. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270106000000_lesezugang_alles.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**Am 26.12.2026 in `health-test` ausgeführt und kontrolliert, in `health-echt` noch nicht.** In `health-test` nicht noch einmal ausführen. Vor dem Veröffentlichen der App, sonst antwortet der Lesezugang mit einer Störung. Die jetzige App läuft vorher und nachher weiter und gibt bis dahin nichts Zusätzliches heraus. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270106000000_lesezugang_alles.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `true`, `false`, `false`:
 
@@ -268,7 +268,7 @@ Neue Tabellen gibt es nicht, die Sicherung bleibt, wie sie ist.
 
 ## 20. Tagesprotokoll und Ziele (5.2)
 
-**Noch nirgends ausgeführt.** Nach der Datei aus Abschnitt 19 und vor dem Veröffentlichen der App, sonst antwortet der Lesezugang mit einer Störung, und die Seite „Ernährung“ lässt sich nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270107000000_tagesprotokoll.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**Am 26.12.2026 in `health-test` ausgeführt und kontrolliert, in `health-echt` noch nicht.** In `health-test` nicht noch einmal ausführen. Nach der Datei aus Abschnitt 19 und vor dem Veröffentlichen der App, sonst antwortet der Lesezugang mit einer Störung, und die Seite „Ernährung“ lässt sich nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270107000000_tagesprotokoll.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `2`, `8`, `true`, `true`, `true`, `false`:
 
