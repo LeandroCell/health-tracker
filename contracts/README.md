@@ -82,13 +82,13 @@ Ab 1.12. Ein eigenes Programm, etwa ein Dashboard, holt damit alle Daten der Per
 - **`sleepSegments`:** Alle Phasen der Nächte, deren Tag des Aufwachens im Zeitraum liegt. Maßgeblich ist die gespeicherte Zeitzone der Phase. Gibt es eine Nacht aus zwei Quellen, stehen beide da.
 - **`weightEntries`:** Gewicht in Kilogramm. `measurements` enthält nur Umfänge in Zentimetern, die sicher selbst gemessen sind. Aus Fotos geschätzte und solche ohne vermerkte Herkunft stehen in `weightDetails`.
 - **`weightGoal`:** Das Zielgewicht, `null` ohne Angabe. Steht es im Tracker auf „automatisch“, folgt es aus der Größe.
-- **`otherDailyMetrics`:** Tageswerte, die nicht in `dailyMetrics` stehen: von der Uhr, wenn ein Handwert gilt, dazu `weight`, falls es eine Uhr geschickt hat.
+- **`otherDailyMetrics`:** Tageswerte, die nicht in `dailyMetrics` stehen: von der Uhr, wenn ein Handwert gilt, und von Garmin neben einem Wert von Apple, dazu `weight`, falls es eine Uhr geschickt hat.
 - **`healthValues`:** Weitere Messwerte aus Health, je Tag und Messwert zusammengefasst. In `values` steht jede Stunde mit Messungen, `hour` 24 ist der ganze Tag. `total` ist nur bei Mengen wie Kalorien sinnvoll, sonst `average`.
 - **`weightDetails`:** Zu jedem Eintrag aus `weightEntries` die Notiz, die übrigen Umfänge mit `origin` (`photo` ist eine Schätzung, `unknown` ohne vermerkte Herkunft), Messlinien und Einschätzung. `weightProfile` enthält Größe, Alter und ob das Ziel automatisch folgt.
 - **`diaryEntries`:** Tagebuch samt Notizen. `day` ist der Tag am Ort des Eintrags. `custom` enthält die eigenen Felder unter ihrer Kennung aus `diaryFields`.
 - **`habits` und `habitChecks`:** Gewohnheiten und ihre Haken im Zeitraum.
 - **`foodLog`:** Gegessenes und Getrunkenes. Die Nährwerte gelten je 100 g oder 100 ml und nicht für `amount`. `day` ist der Tag am Ort des Eintrags.
-- **Unabhängig vom Zeitraum** kommen `habits`, `diaryFields` und `foods` (eigene Lebensmittel) immer vollständig, auch Beendetes und Entferntes. Ebenso `weightProfile`, `weightGoal`, `nutritionGoals` und `settings` (Uhr und Erinnerung).
+- **Unabhängig vom Zeitraum** kommen `habits`, `diaryFields` und `foods` (eigene Lebensmittel) immer vollständig, auch beendete Gewohnheiten und entfernte Tagebuchfelder. Endgültig Gelöschtes fehlt. Ebenso `weightProfile`, `weightGoal`, `nutritionGoals` und `settings` (Uhr und Erinnerung).
 - **Nie enthalten:** Fotos, Schlüssel, E-Mail, Geräte für Mitteilungen, Technisches wie Übertragungen und alles vom anderen Konto.
 - **Größe:** Bei 400 Tagen mit allen Stundenwerten sind es rund 15 MB, bei sieben Tagen unter 0,3 MB. Supabase erlaubt im Gratis-Tarif 5 GB im Monat. Ein Programm holt deshalb nur selten alles und sonst die letzten Tage.
 - **Fehlende Werte** fehlen in der Liste und sind nie 0. Ohne Werte sind die Listen leer.

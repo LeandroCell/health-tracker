@@ -217,6 +217,8 @@ begin
         'assessments', (
           select coalesce(jsonb_agg(jsonb_build_object('region', look -> 'r', 'rating', look -> 's', 'text', look -> 't') order by position), '[]')
           from jsonb_array_elements(case when jsonb_typeof(details -> 'look') = 'array' then details -> 'look' else '[]' end) with ordinality as item (look, position)
+          where coalesce(jsonb_typeof(look -> 'r'), 'null') in ('string', 'null') and coalesce(jsonb_typeof(look -> 's'), 'null') in ('number', 'null')
+            and coalesce(jsonb_typeof(look -> 't'), 'null') in ('string', 'null')
         )
       ) order by day), '[]')
       from public.weight_entries
@@ -229,7 +231,8 @@ begin
       select coalesce(jsonb_agg(jsonb_build_object(
         'id', id, 'occurredAt', to_char(occurred_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'timeZone', time_zone,
         'mood', mood, 'energy', energy, 'stress', stress, 'caffeineMg', caffeine_mg, 'alcoholDrinks', alcohol_drinks,
-        'breathingMinutes', breathing_minutes, 'meditationMinutes', meditation_minutes, 'note', note, 'custom', custom
+        'breathingMinutes', breathing_minutes, 'meditationMinutes', meditation_minutes, 'note', note,
+        'custom', (select coalesce(jsonb_object_agg(key, value), '{}') from jsonb_each(custom) where jsonb_typeof(value) in ('number', 'boolean'))
       ) order by occurred_at, id), '[]')
       from public.entries
       where person_id = v_person
