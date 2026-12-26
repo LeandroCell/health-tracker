@@ -70,6 +70,46 @@ test("ein eigenes Ziel darf eine Nachkommastelle haben", async ({ page }) => {
   await expect(page.getByLabel("Zielgewicht in kg")).toHaveValue("77.7");
 });
 
+test("neue Messung: Vergleich, Plus und Minus, und kein Feld ragt über ein anderes", async ({ page }) => {
+  await signIn(page);
+  await setUp(page);
+  await measure(page, "90", 14);
+  await page.getByRole("button", { name: "Neue Messung" }).click();
+  const weight = dialog(page).getByLabel("Gewicht in kg");
+  await expect(weight).toHaveValue("");
+  await expect(dialog(page).locator("#fH")).toHaveText(/^Zuletzt 90 kg am /);
+  await dialog(page).getByRole("button", { name: "0,1 weniger" }).click();
+  await expect(weight).toHaveValue("89.9");
+  await expect(dialog(page).locator("#fH")).toHaveText(/^−0,1 kg seit dem /);
+  await dialog(page).getByRole("button", { name: "0,1 mehr" }).click();
+  await expect(weight).toHaveValue("90.0");
+  await dialog(page).getByText("Fotos und Umfänge").click();
+  for (const width of [320, 393, 1280]) {
+    await page.setViewportSize({ width, height: 700 });
+    const outside = await dialog(page).evaluate((sheet) => {
+      const edge = sheet.getBoundingClientRect();
+      const boxes = [...sheet.querySelectorAll("input:not([type=file]), button, h2")].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect());
+      return boxes.filter((a, i) => a.left < edge.left || a.right > edge.right || boxes.slice(i + 1).some((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)).length;
+    });
+    expect(outside, `${width} px`).toBe(0);
+  }
+  await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
+  await expect(dialog(page)).toBeHidden();
+});
+
+test("die Skala nennt Start, heute und Ziel", async ({ page }) => {
+  await signIn(page);
+  await setUp(page);
+  await measure(page, "100", 14);
+  const scale = page.locator("#tape");
+  // Am ersten Tag liegen Start und heute aufeinander, dann zählt nur heute.
+  await expect(scale).toContainText("Jetzt100");
+  await expect(scale).not.toContainText("Start");
+  await measure(page, "90", 0);
+  for (const text of ["Start100", "Jetzt90", "Ziel80,5"]) await expect(scale).toContainText(text);
+  await expect(scale).toHaveAttribute("aria-label", "Vom Start mit 100 kg bis zum Ziel mit 80,5 kg. Jetzt 90 kg.");
+});
+
 test("Fotos: hochladen, ansehen, ersetzen und mit der Messung löschen", async ({ page }) => {
   await signIn(page);
   await setUp(page);
@@ -80,8 +120,14 @@ test("Fotos: hochladen, ansehen, ersetzen und mit der Messung löschen", async (
   expect(answer.headers()).toMatchObject({ "content-type": "image/jpeg", "cache-control": "private, no-store" });
 
   await page.getByRole("button", { name: /bearbeiten$/ }).click();
+  // Das Blatt zeigt das gespeicherte Foto und nach der Wahl sofort das neue.
+  const preview = dialog(page).locator("#fI-side");
+  await expect(preview).toBeVisible();
+  const before = await preview.getAttribute("src");
   const second = await makePhoto(page, "#996633");
   await dialog(page).getByLabel("Foto Seite").setInputFiles(file(second));
+  await expect(preview).not.toHaveAttribute("src", before!);
+  await expect.poll(() => preview.evaluate((image: HTMLImageElement) => !image.hidden && image.naturalWidth)).toBe(30);
   await dialog(page).getByRole("button", { name: "Speichern" }).click();
   await expect(dialog(page)).toBeHidden();
   const replaced = (await data(page)).entries[0].photos.side;
