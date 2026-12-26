@@ -28,6 +28,7 @@ export const TABLES = [
   { name: "recipes", order: "id" },
   { name: "recipe_items", order: "recipe_id,id" },
   { name: "shopping_items", order: "id" },
+  { name: "shares", order: "person_id,metric" },
   // Ein Foto ist groß. Die Fotos bleiben verschlüsselt, den Schlüssel hat Justin.
   { name: "weight_photos", order: "id", page: 10 },
 ];

@@ -305,6 +305,25 @@ select (select count(*) from pg_class where oid in ('public.recipes'::regclass, 
 
 Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Rezepte und die Einkaufsliste.
 
+## 22. Freigaben (6.1)
+
+**Noch nirgends ausgeführt. In `health-echt` erst, wenn Justins Angriffstest (6.2) bestanden ist.** Nach der Datei aus Abschnitt 21 und vor dem Veröffentlichen der App, sonst lässt sich die Seite „Freigaben“ nicht laden, und die Sicherung bricht ab. Vorher sichern (`docs/sicherung.md`). Den ganzen Inhalt von `supabase/migrations/20270109000000_freigaben.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `4`, `3`, `true`, `true`, `true`, `false`, `0`:
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.shares'::regclass) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'shares') as anzahl,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'daily_metrics') as tageswerte,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.shopping_items%public.settings%public.shares%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.shares%public.shopping_items%' as loeschen,
+  has_function_privilege('authenticated', 'public.shared_values(date, date)', 'execute') and not has_function_privilege('anon', 'public.shared_values(date, date)', 'execute') as vergleich,
+  has_column_privilege('authenticated', 'public.shares', 'person_id', 'insert') as person,
+  (select count(*) from public.shares) as freigaben;
+```
+
+Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Freigaben.
+
 ## Nach Stufe 0
 
 **Erledigt am 25.12.2026 in `health-echt`.** Justins Schlüssel, die Werte und die Übertragungen aus Stufe 0 gehören jetzt zu Justins Konto. Sie wurden übernommen und nicht gelöscht.

@@ -211,6 +211,7 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   foods: { created_at: "nur Technik" },
   food_log: { created_at: "nur Technik, wann es gegessen wurde, steht in occurred_at" },
   recipe_items: { id: "nur Technik, die Zutat steht in ihrem Rezept", position: "steckt in der Reihenfolge von ingredients" },
+  shares: { metric: "nur Einstellung, was der andere sehen darf", created_at: "nur Technik" },
   reminders: { last_day: "nur Technik: wann zuletzt erinnert wurde" },
 };
 

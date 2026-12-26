@@ -49,6 +49,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
             {downloadFailed && <Notice tone="bad">Das Herunterladen hat nicht geklappt. Versuch es später noch einmal.</Notice>}
             <List>
               <Row name="Zum Tagebuch" badge={{ icon: "book", color: "#b84f14" }} href="/tagebuch" />
+              <Row name="Freigaben" detail="Was das andere Konto sehen darf" badge={{ icon: "person", color: "#5856d6" }} href="/konto/freigaben" />
               <Row name="Daten herunterladen" detail="Alles, was hier über dich gespeichert ist, als Datei" badge={{ icon: "down", color: "#1a7f44" }} href="/konto/export" standalone />
               <Row name="Alle Daten löschen" detail="Mit Rückfrage, dein Konto bleibt" badge={{ icon: "close", color: "#b3001b" }} href="/konto/loeschen" />
             </List>

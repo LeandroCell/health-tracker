@@ -185,6 +185,7 @@ Essen und Trinken schnell erfassen. Läuft gleichzeitig mit Stufe 4.
 Teilen, vergleichen und gegeneinander antreten.
 
 - [ ] **6.1 · Leandro · Freigaben.** Pro Messwert, anfangs aus, jederzeit zurücknehmbar. *Braucht: 4.4, 5.4*
+  - Stand 26.12.2026: vorgezogen und gebaut für Schritte, Schlafdauer, Ruhepuls, HRV und Gewicht, Branch `l/6.1-freigaben`. Trainingswerte aus 4.4 kommen später als weitere Messwerte dazu. `20270109000000_freigaben.sql` ist noch nirgends ausgeführt (`docs/supabase-einrichten.md`, Abschnitt 22). Offen: Aufbau bestätigen (`docs/decisions.md`), SQL in `health-test`, Angriffstest 6.2, Test auf dem iPhone.
 - [ ] **6.2 · Justin · Angriffstest.** Justin versucht, an nicht freigegebene Testdaten zu kommen. *Braucht: 6.1*
 - [ ] **6.3 · Leandro · Vergleich.** Freigegebene Werte nebeneinander. *Braucht: 6.2*
 - [ ] **6.4 · Justin · Challenges.** Bestenliste und gemeinsame Ziele. *Braucht: 6.2*
