@@ -5,6 +5,7 @@ import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState
 import { WhenReady } from "../tagebuch/bereit";
 import { ButtonLink, Empty, Field, Notice, Section } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
+import { Icon } from "../ui/symbole";
 import type { FoodRow } from "./eigene";
 import styles from "./ernaehrung.module.css";
 import { type ItemDraft, MAX_ITEMS, type Recipe, type RecipeErrors, parseRecipe } from "./rezept";
@@ -24,7 +25,10 @@ function SelectField({ label, error, children, ...select }: ComponentProps<"sele
   return (
     <div className={styles.select}>
       <label htmlFor={select.id ?? id}>{label}</label>
-      <select id={id} {...select} aria-invalid={error ? true : undefined} aria-describedby={error && `${id}e`}>{children}</select>
+      <span className={styles.picker}>
+        <select id={id} {...select} aria-invalid={error ? true : undefined} aria-describedby={error && `${id}e`}>{children}</select>
+        <Icon name="next" className={styles.chevron} />
+      </span>
       {error && <p id={`${id}e`} role="alert">{error}</p>}
     </div>
   );
