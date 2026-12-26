@@ -169,14 +169,15 @@ const GIVEN: Record<string, Record<string, [unknown, unknown, name?: string]>> =
   settings: { watch: ["garmin", "apple"] },
   reminders: { remind_at: ["20:00", "21:15", "time"], time_zone: ["Europe/Berlin", "Europe/London"] },
 };
+const allFor = (reason: string, columns: string[]) => Object.fromEntries(columns.map((column) => [column, reason]));
 /** Was der Lesezugang nicht herausgibt, und warum. */
-const LEFT_OUT: Record<string, string | Record<string, string>> = {
-  ingest_keys: "Schlüssel und Prüfsummen",
-  read_keys: "Schlüssel und Prüfsummen",
-  push_devices: "Adressen der Geräte, damit ließen sich Mitteilungen schicken",
-  sync_runs: "nur Technik: wann der Kurzbefehl gesendet hat",
-  health_requests: "nur Technik: wonach der Server den Kurzbefehl gefragt hat",
-  weight_photos: "Fotos bleiben draußen, entschieden von Leandro am 26.12.2026",
+const LEFT_OUT: Record<string, Record<string, string>> = {
+  ingest_keys: allFor("Schlüssel und Prüfsummen", ["key_hash", "created_at", "revoked_at"]),
+  read_keys: allFor("Schlüssel und Prüfsummen", ["key_hash", "created_at", "revoked_at", "last_read_at", "window_start", "window_count"]),
+  push_devices: allFor("Adressen der Geräte, damit ließen sich Mitteilungen schicken", ["id", "endpoint", "created_at"]),
+  sync_runs: allFor("nur Technik: wann der Kurzbefehl gesendet hat", ["id", "received_at", "accepted_count", "rejected_count"]),
+  health_requests: allFor("nur Technik: wonach der Server den Kurzbefehl gefragt hat", ["metric", "day", "asked_at", "answered_at", "misses"]),
+  weight_photos: allFor("Fotos bleiben draußen, entschieden von Leandro am 26.12.2026", ["id", "created_at", "content"]),
   daily_metrics: { time_zone: "der Tag steht schon fest", updated_at: "nur Technik" },
   sleep_segments: { time_zone: "der Tag des Aufwachens steht schon fest", updated_at: "nur Technik" },
   health_values: { updated_at: "nur Technik" },
@@ -188,10 +189,8 @@ const LEFT_OUT: Record<string, string | Record<string, string>> = {
 
 test("jede Tabelle und jede Spalte gehört zum Lesezugang oder fehlt mit Grund", async () => {
   const { rows } = await db.query<{ table: string; column: string }>("select table_name as table, column_name as column from information_schema.columns where table_schema = 'public'");
-  const forgotten = rows.filter(({ table, column }) => {
-    const reason = LEFT_OUT[table];
-    return column !== "person_id" && typeof reason !== "string" && !GIVEN[table]?.[column] && !reason?.[column];
-  }).map(({ table, column }) => `${table}.${column}`);
+  const forgotten = rows.filter(({ table, column }) => column !== "person_id" && !GIVEN[table]?.[column] && !LEFT_OUT[table]?.[column])
+    .map(({ table, column }) => `${table}.${column}`);
   expect(forgotten, "Neu dazugekommen: in read_values, im Vertrag und in GIVEN eintragen, oder in LEFT_OUT mit Grund").toEqual([]);
 });
 
@@ -221,6 +220,20 @@ test("jeder Schlüssel liefert alles von seiner Person und nichts vom anderen", 
         expect(answers[at]!.has(foreign!), `${table}.${column} vom anderen: ${foreign}`).toBe(false);
       }
     }
+  }
+});
+
+test("auch das Gewicht der Uhr und die Angaben zum Wiegen kommen nur von der eigenen Person und aus dem Zeitraum", async () => {
+  for (const [person, more] of [[PERSON_A, 0], [PERSON_B, 1]] as const) {
+    for (const [at, day] of ["2026-01-14", DAY, "2026-01-16"].entries()) {
+      await addMetric(person, "weight", 60 + 10 * more + at, { day, source: "apple" });
+      await addWeight(person, 80, { day, note: `${more}-${day}` });
+    }
+  }
+  for (const [key, value, note] of [[KEY_A, 61, `0-${DAY}`], [KEY_B, 71, `1-${DAY}`]] as const) {
+    const body = await read(DAY, DAY, key);
+    expect(body.otherDailyMetrics).toEqual([{ day: DAY, metric: "weight", source: "apple", value }]);
+    expect(body.weightDetails.map((row: { note: string }) => row.note)).toEqual([note]);
   }
 });
 
@@ -257,6 +270,11 @@ test("Umfänge, Messlinien und Einschätzung: Geschätztes steht getrennt vom Ge
 test("unerwartete Angaben beim Gewicht halten den Abruf nicht auf", async () => {
   await addWeight(PERSON_A, 80.4, { details: { m: "x", src: [], marks: 5, look: { r: "x" } } });
   expect((await read()).weightDetails).toEqual([{ day: DAY, note: null, otherMeasurements: {}, photoLines: {}, assessments: [] }]);
+});
+
+test("Einschätzungen in falscher Form fehlen, die übrigen bleiben", async () => {
+  await addWeight(PERSON_A, 80.4, { details: { look: [{ r: { a: 1 }, s: 1, t: "x" }, { r: "Bauch", s: "viel", t: "x" }, { r: "Arme", s: 2 }] } });
+  expect((await read()).weightDetails[0].assessments).toEqual([{ region: "Arme", rating: 2, text: null }]);
 });
 
 test("verdrängte Tageswerte und das Gewicht der Uhr stehen in otherDailyMetrics", async () => {
@@ -296,6 +314,17 @@ describe("Tagebuch", () => {
   test("eigene Felder stehen mit Kennung und Wert dabei", async () => {
     await addEntry(1, "2026-01-15T07:00:00Z", { custom: { [uuid(5)]: 2.5, [uuid(6)]: false } });
     expect((await read()).diaryEntries[0].custom).toEqual({ [uuid(5)]: 2.5, [uuid(6)]: false });
+  });
+
+  test("eigene Felder in falscher Form fehlen", async () => {
+    await addEntry(1, "2026-01-15T07:00:00Z", { custom: { [uuid(5)]: 2.5, [uuid(6)]: "Text", [uuid(7)]: { a: 1 }, [uuid(8)]: null } });
+    expect((await read()).diaryEntries[0].custom).toEqual({ [uuid(5)]: 2.5 });
+  });
+
+  test("am letzten Tag des Kalenders stört ein Eintrag aus dem Jahr 10000 nicht", async () => {
+    await addEntry(1, "9999-12-31T12:00:00Z");
+    await db.query("insert into entries (person_id, id, occurred_at, time_zone, mood) values ($1, $2, timestamptz '10000-01-01 00:30:00+00', 'Europe/Berlin', 3)", [PERSON_A, uuid(2)]);
+    expect(await ids("9999-12-31")).toEqual([uuid(1)]);
   });
 });
 

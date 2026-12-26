@@ -41,14 +41,15 @@ function isDay(text: string | undefined): text is string {
   return !Number.isNaN(+day) && day.toISOString().slice(0, 10) === text;
 }
 
-/** Der Tag am Ort des Eintrags. Kennt der Server die Zeitzone nicht, gilt UTC. */
+/** Der Tag am Ort des Eintrags, leer ab dem Jahr 10000. Kennt der Server die Zeitzone nicht, gilt UTC. */
 function dayFinder() {
   // Ein Format zu bauen dauert länger als die ganze übrige Arbeit an einem Eintrag, deshalb nur eins je Zeitzone.
   const formats = new Map<string, Intl.DateTimeFormat>();
   return ({ occurredAt, timeZone }: Stored["entries"][number]) => {
     let format = formats.get(timeZone);
     if (!format) formats.set(timeZone, format = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeZone: isTimeZone(timeZone) ? timeZone : "UTC" }));
-    return format.format(new Date(occurredAt));
+    const at = new Date(occurredAt);
+    return Number.isNaN(+at) ? "" : format.format(at);
   };
 }
 
