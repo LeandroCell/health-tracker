@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import styles from "../../../konto/konto.module.css";
 import { requirePerson } from "../../../konto/sitzung";
 import { getEntry, getFields } from "../../../tagebuch/daten";
 import { isId } from "../../../tagebuch/eintrag";
 import { DeleteEntry, EntryForm } from "../../../tagebuch/formular";
+import { Page } from "../../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Eintrag ändern – Health Tracker" };
 
@@ -16,11 +15,9 @@ export default async function EntryPage({ params }: PageProps<"/tagebuch/[id]">)
   const [entry, fields] = await Promise.all([getEntry(id), getFields()]);
   if (!entry) notFound();
   return (
-    <main className={styles.page}>
-      <h1>Eintrag ändern</h1>
-      <p><Link href="/tagebuch">Zurück zum Tagebuch</Link></p>
+    <Page title="Eintrag ändern" back={{ href: "/tagebuch", name: "Tagebuch" }}>
       <EntryForm entry={entry} fields={fields} owner={person.id} />
       <DeleteEntry id={id} />
-    </main>
+    </Page>
   );
 }

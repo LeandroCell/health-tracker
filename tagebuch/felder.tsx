@@ -2,12 +2,13 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Problem, SubmitButton, fieldState } from "../konto/formulare";
-import konto from "../konto/konto.module.css";
+import { fieldState } from "../konto/formulare";
+import { Section } from "../ui/bausteine";
+import { Button } from "../ui/knopf";
 import { addField, removeField } from "./aktionen";
 import { WhenReady } from "./bereit";
 import { type Field } from "./eintrag";
-import styles from "./tagebuch.module.css";
+import styles from "./seite.module.css";
 
 type State = { error?: string; note?: string; removed?: boolean };
 const OFFLINE = "Keine Verbindung. Versuch es gleich noch einmal. Hilft das nicht, lade die Seite neu.";
@@ -49,43 +50,45 @@ export function Fields({ fields }: { fields: Field[] }) {
 
   return (
     <>
-      {fields.length === 0 ? <p>Noch kein eigenes Feld.</p> : (
-        <ul role="list" className={konto.list} aria-label="Eigene Felder">
-          {fields.map(({ id, name, type }) => (
-            <li key={id}>
-              <div>
-                <span>{name}</span>
-                <span className={konto.detail}>{types.find(([key]) => key === type)![1]}</span>
-              </div>
-              <form className={konto.form} action={run} onSubmit={(event) => pending && event.preventDefault()}>
-                <input type="hidden" name="remove" value={id} />
-                <button className={konto.secondary} aria-disabled={pending} aria-label={`${name} entfernen`}>Entfernen</button>
-              </form>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p ref={note} role="status" tabIndex={-1} className={konto.note}>{pending ? "" : state.note}</p>
+      <Section title="Deine Felder">
+        {fields.length === 0 ? <p className={styles.none}>Noch kein eigenes Feld.</p> : (
+          <ul role="list" className={styles.fieldList} aria-label="Eigene Felder">
+            {fields.map(({ id, name, type }) => (
+              <li key={id}>
+                <p>{name}<span>{types.find(([key]) => key === type)![1]}</span></p>
+                <form action={run} onSubmit={(event) => pending && event.preventDefault()}>
+                  <input type="hidden" name="remove" value={id} />
+                  <Button type="submit" look="plain" pending={pending} aria-label={`${name} entfernen`}>Entfernen</Button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p ref={note} role="status" tabIndex={-1} className={styles.saved}>{pending ? "" : state.note}</p>
+      </Section>
 
-      <h2>Neues Feld</h2>
-      <form className={`${konto.form} ${styles.form}`} action={run} noValidate>
-        <WhenReady>
-          <div>
-            <label htmlFor="name">Name</label>
-            <input id="name" autoComplete="off" readOnly={pending} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} {...fieldState(error)} />
-          </div>
-          <div role="group" aria-labelledby="type">
-            <p className={styles.name} id="type">Art</p>
-            <div className={styles.scale}>
-              {types.map(([type, word]) => (
-                <button key={type} type="button" className={form.type === type ? konto.primary : konto.secondary} aria-pressed={form.type === type} onClick={() => !pending && setForm({ ...form, type })}>{word}</button>
-              ))}
+      <Section title="Neues Feld">
+        <form className={styles.form} action={run} noValidate>
+          <WhenReady>
+            <div className={styles.card}>
+              <div className={styles.line}>
+                <label htmlFor="name">Name</label>
+                <div className={styles.wide}><input id="name" autoComplete="off" placeholder="Sauna" readOnly={pending} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} {...fieldState(error)} /></div>
+              </div>
+              <div className={styles.line} role="group" aria-labelledby="type">
+                <p id="type">Art</p>
+                <div className={styles.either}>
+                  {types.map(([type, word]) => (
+                    <button key={type} type="button" aria-pressed={form.type === type} onClick={() => !pending && setForm({ ...form, type })}>{word}</button>
+                  ))}
+                </div>
+              </div>
             </div>
-          </div>
-        </WhenReady>
-        <Problem>{error}</Problem>
-        <SubmitButton pending={pending}>Feld anlegen</SubmitButton>
-      </form>
+          </WhenReady>
+          {error && <p id="problem" role="alert" className={styles.problem}>{error}</p>}
+          <Button type="submit" look="primary" pending={pending}>Feld anlegen</Button>
+        </form>
+      </Section>
     </>
   );
 }
