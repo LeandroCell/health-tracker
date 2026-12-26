@@ -52,12 +52,12 @@ In `health-test`, einmal vor dem Abhaken von 1.9. Das Skript überschreibt nie e
 
 ## Im Ernstfall
 
-- **Einzelne Werte in `health-echt` fehlen:** wie oben zurückspielen, mit `-Ergaenzen` und den Angaben von `health-echt`. Vorhandene Werte bleiben unverändert. Achtung: Absichtlich gelöschte Werte kommen dabei zurück.
+- **Einzelne Werte in `health-echt` fehlen:** wie oben zurückspielen, mit `-Ergaenzen` und den Angaben von `health-echt`. Vorhandene Werte bleiben unverändert. Achtung: Absichtlich gelöschte Werte kommen dabei zurück. Freigaben stehen nicht in der Sicherung, die schaltet jeder selbst wieder ein.
 - **Das ganze Projekt ist weg.** Die Reihenfolge ist wichtig, sonst mischen sich alte und neue Werte:
-  1. Neues Projekt anlegen und alle Tabellen erstellen ([supabase-einrichten.md](supabase-einrichten.md), Schritte 1, 2 und 6 bis 21, nach Schritt 11 zusätzlich `supabase/migrations/20261229000000_gewicht.sql`), aber den Server noch nicht verbinden.
+  1. Neues Projekt anlegen und alle Tabellen erstellen ([supabase-einrichten.md](supabase-einrichten.md), Schritte 1, 2 und 6 bis 21, dazu 22, wenn die Freigaben online sind, nach Schritt 11 zusätzlich `supabase/migrations/20261229000000_gewicht.sql`), aber den Server noch nicht verbinden.
   2. Konten anlegen ([anmeldung-einrichten.md](anmeldung-einrichten.md), Schritte 1 und 2).
   3. Zurückspielen. Das Skript zeigt, welche alte Kennung zu welcher E-Mail gehört.
-  4. Kennungen umstellen, für jede Person und in allen neunzehn Tabellen (`daily_metrics`, `health_values`, `health_requests`, `sleep_segments`, `sync_runs`, `entries`, `entry_fields`, `weight_profile`, `weight_entries`, `weight_photos`, `settings`, `habits`, `foods`, `food_log`, `nutrition_goals`, `recipes`, `shopping_items`, `shares`, `reminders`): `update public.daily_metrics set person_id = '<neu>' where person_id = '<alt>';` Die Haken in `habit_checks` ziehen mit `habits` von selbst um, die Zutaten in `recipe_items` mit `recipes`. `push_devices` nicht umstellen, sondern leeren (`truncate public.push_devices;`): Die Geräte werden neu eingeschaltet.
+  4. Kennungen umstellen, für jede Person und in allen achtzehn Tabellen (`daily_metrics`, `health_values`, `health_requests`, `sleep_segments`, `sync_runs`, `entries`, `entry_fields`, `weight_profile`, `weight_entries`, `weight_photos`, `settings`, `habits`, `foods`, `food_log`, `nutrition_goals`, `recipes`, `shopping_items`, `reminders`): `update public.daily_metrics set person_id = '<neu>' where person_id = '<alt>';` Die Haken in `habit_checks` ziehen mit `habits` von selbst um, die Zutaten in `recipe_items` mit `recipes`. `push_devices` nicht umstellen, sondern leeren (`truncate public.push_devices;`): Die Geräte werden neu eingeschaltet.
   5. Erst jetzt den Server verbinden und neue Schlüssel für den Kurzbefehl und den Lesezugang erzeugen.
 
 ## Löschen

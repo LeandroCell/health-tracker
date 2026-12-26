@@ -307,7 +307,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Rezepte u
 
 ## 22. Freigaben (6.1)
 
-**Noch nirgends ausgeführt. In `health-echt` erst, wenn Justins Angriffstest (6.2) bestanden ist.** Nach der Datei aus Abschnitt 21 und vor dem Veröffentlichen der App, sonst lässt sich die Seite „Freigaben“ nicht laden, und die Sicherung bricht ab. Vorher sichern (`docs/sicherung.md`). Den ganzen Inhalt von `supabase/migrations/20270109000000_freigaben.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+**Noch nirgends ausgeführt. In `health-echt` erst, wenn Justins Angriffstest (6.2) bestanden ist.** Nach der Datei aus Abschnitt 21 und vor dem Veröffentlichen der App, sonst lässt sich die Seite „Freigaben“ nicht laden. Vorher sichern (`docs/sicherung.md`). Den ganzen Inhalt von `supabase/migrations/20270109000000_freigaben.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `4`, `3`, `true`, `true`, `true`, `false`, `0`:
 
@@ -322,7 +322,7 @@ select (select relrowsecurity from pg_class where oid = 'public.shares'::regclas
   (select count(*) from public.shares) as freigaben;
 ```
 
-Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Freigaben.
+Freigaben stehen absichtlich nicht in der Sicherung. Nach dem Zurückspielen in ein leeres Projekt ist alles aus, und jeder schaltet neu ein.
 
 ## Nach Stufe 0
 

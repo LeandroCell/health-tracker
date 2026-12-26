@@ -104,7 +104,7 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
   },
   shares: {
     readable: true,
-    row: (person_id) => ({ person_id, metric: "weight" }), // Die Beispielwerte sind Schritte, die bleiben damit verborgen.
+    row: (person_id) => ({ person_id, metric: "resting_hr" }), // Die Beispielwerte sind Schritte, die bleiben damit verborgen.
     change: "metric = 'steps'",
   },
   sleep_segments: {
@@ -188,7 +188,6 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     recipes: "INSERT SELECT",
     reminders: "INSERT SELECT",
     settings: "INSERT SELECT",
-    shares: "INSERT SELECT",
     shopping_items: "INSERT SELECT",
     sleep_segments: "DELETE INSERT SELECT UPDATE",
     sync_runs: "INSERT SELECT",

@@ -2,7 +2,7 @@ import { type Page, expect, test } from "@playwright/test";
 import { expectReadable, problem, signIn } from "../support/konto";
 
 const PATH = "/konto/freigaben";
-const names = ["Schritte", "Schlafdauer", "Ruhepuls", "HRV der Apple Watch", "HRV der Garmin-Uhr", "Gewicht"];
+const names = ["Schritte", "Schlafdauer", "Ruhepuls", "HRV der Apple Watch", "HRV der Garmin-Uhr"];
 const toggle = (page: Page, name: string) => page.getByRole("list", { name: "Freigaben" }).getByRole("switch", { name });
 const shares = async (page: Page) => ((await (await page.request.get("/konto/export")).json()).daten.shares as { metric: string }[]).map(({ metric }) => metric);
 
@@ -14,14 +14,13 @@ test("anfangs ist alles aus, jeder Schalter speichert sofort und lässt sich zur
   for (const name of names) await expect(toggle(page, name)).not.toBeChecked();
   await toggle(page, "Schritte").click();
   await expect.poll(() => shares(page)).toEqual(["steps"]);
-  await toggle(page, "Gewicht").click();
-  await expect.poll(() => shares(page)).toEqual(["steps", "weight"]);
+  await toggle(page, "Ruhepuls").click();
+  await expect.poll(() => shares(page)).toEqual(["resting_hr", "steps"]);
   await page.reload();
   await expect(toggle(page, "Schritte")).toBeChecked();
-  await expect(toggle(page, "Gewicht")).toBeChecked();
-  await expect(toggle(page, "Ruhepuls")).not.toBeChecked();
+  await expect(toggle(page, "Ruhepuls")).toBeChecked();
   await toggle(page, "Schritte").click();
-  await expect.poll(() => shares(page)).toEqual(["weight"]);
+  await expect.poll(() => shares(page)).toEqual(["resting_hr"]);
   await page.reload();
   await expect(toggle(page, "Schritte")).not.toBeChecked();
 });
@@ -49,6 +48,22 @@ test("ohne Internet springt der Schalter zurück und die Seite erklärt es", asy
   await expect(toggle(page, "Schritte")).not.toBeChecked();
   await context.setOffline(false);
   expect(await shares(page)).toEqual([]);
+});
+
+test("geht nur die Antwort verloren, zeigt der Schalter trotzdem, was gespeichert ist", async ({ page }) => {
+  await signIn(page);
+  await page.goto(PATH);
+  let lost = 0;
+  await page.route(`**${PATH}`, async (route) => {
+    if (route.request().method() !== "POST" || lost > 0) return route.continue();
+    lost++;
+    await route.fetch(); // Der Server speichert noch, aber die App erfährt es nicht.
+    await route.abort();
+  });
+  await toggle(page, "Schritte").click();
+  await expect(problem(page)).toContainText("sieh nach, was freigegeben ist");
+  await expect(toggle(page, "Schritte")).toBeChecked();
+  expect(await shares(page)).toEqual(["steps"]);
 });
 
 test("der andere sieht meine Schalter nicht", async ({ page, browser, baseURL }) => {

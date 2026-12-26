@@ -1,10 +1,11 @@
 -- Aufgabe 6.1: Freigaben je Messwert. Anfangs ist nichts freigegeben, zurücknehmen geht jederzeit.
 -- Ohne bestandenen Angriffstest (6.2) nicht in health-echt ausführen, siehe tasks/todo.md.
 
+-- Das Gewicht fehlt: Was in der App eingetragen ist, steht mit Notizen und Maßen in weight_entries, und eine Regel öffnet immer die ganze Zeile.
 -- Eine Zeile heißt: Diesen Messwert dürfen die anderen Konten der App lesen, alle Tage. Keine Zeile heißt: nicht freigegeben.
 create table public.shares (
   person_id uuid not null default public.current_person(),
-  metric text not null check (metric in ('steps', 'resting_hr', 'hrv_sdnn', 'hrv_garmin', 'sleep_minutes', 'weight')),
+  metric text not null check (metric in ('steps', 'resting_hr', 'hrv_sdnn', 'hrv_garmin', 'sleep_minutes')),
   created_at timestamptz not null default now(),
   primary key (person_id, metric)
 );
@@ -12,8 +13,7 @@ create table public.shares (
 alter table public.shares enable row level security;
 
 revoke all on public.shares from public, anon, authenticated, service_role;
--- Der Server braucht die Tabelle nur für die Sicherung.
-grant select, insert on public.shares to service_role;
+-- Der Server bekommt nichts: Freigaben stehen nicht in der Sicherung, sonst machte das Zurückspielen eine Rücknahme rückgängig.
 grant select, delete, insert (metric) on public.shares to authenticated;
 
 create policy "eigene Zeilen lesen" on public.shares for select to authenticated using (person_id = (select public.current_person()));
@@ -30,13 +30,18 @@ create policy "freigegebene Zeilen beim Vergleich lesen" on public.daily_metrics
     and exists (select from public.shares s where s.person_id = daily_metrics.person_id and s.metric = daily_metrics.metric));
 
 -- Was andere freigegeben haben, ohne eigene Werte. Läuft mit den Rechten der angemeldeten Person.
-create function public.shared_values(p_from date, p_to date) returns table (person_id uuid, metric text, day date, source text, value double precision)
+-- Eine einzige Antwort statt vieler Zeilen: Mehr als 1000 Zeilen schnitte die Data API unbemerkt ab.
+create function public.shared_values(p_from date, p_to date) returns jsonb
 language plpgsql set search_path = '' as $$
+declare
+  v_values jsonb;
 begin
   perform set_config('app.shared', 'on', true);
-  return query select d.person_id, d.metric, d.day, d.source, d.value from public.daily_metrics d
-    where d.person_id <> public.current_person() and d.day between p_from and p_to order by d.person_id, d.metric, d.day, d.source;
+  select coalesce(jsonb_agg(jsonb_build_object('person', d.person_id, 'metric', d.metric, 'day', d.day, 'source', d.source, 'value', d.value)
+    order by d.person_id, d.metric, d.day, d.source), '[]') into v_values
+  from public.daily_metrics d where d.person_id <> public.current_person() and d.day between p_from and p_to;
   perform set_config('app.shared', 'off', true);
+  return v_values;
 end;
 $$;
 revoke execute on function public.shared_values(date, date) from public, anon, service_role;

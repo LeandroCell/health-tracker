@@ -80,7 +80,7 @@ test("jede Tabelle wird nach ihrem Hauptschlüssel gelesen, sonst wäre die Reih
 
 test("sichern und in ein leeres Projekt zurückspielen ergibt genau dieselben Daten", async () => {
   const { file, counts } = await backUp(SOURCE, folder);
-  expect(counts).toEqual({ daily_metrics: 1201, sleep_segments: 1, health_values: 1, health_requests: 1, sync_runs: 1, entries: 1, entry_fields: 1, weight_profile: 1, weight_entries: 1, settings: 1, reminders: 1, habits: 1, habit_checks: 2, foods: 1, food_log: 1, nutrition_goals: 1, recipes: 1, recipe_items: 2, shopping_items: 2, shares: 1, weight_photos: 25 });
+  expect(counts).toEqual({ daily_metrics: 1201, sleep_segments: 1, health_values: 1, health_requests: 1, sync_runs: 1, entries: 1, entry_fields: 1, weight_profile: 1, weight_entries: 1, settings: 1, reminders: 1, habits: 1, habit_checks: 2, foods: 1, food_log: 1, nutrition_goals: 1, recipes: 1, recipe_items: 2, shopping_items: 2, weight_photos: 25 });
   const result = await restore(TARGET, file);
   expect(result).toMatchObject({ source: SOURCE.url, counts });
   expect(await content(target)).toEqual(await content(source));
@@ -114,6 +114,12 @@ test("entsteht während der Sicherung ein Rezept, lässt sich die Datei trotzdem
   const { file } = await backUp(SOURCE, folder);
   vi.stubGlobal("fetch", working);
   expect((await restore(TARGET, file)).counts).toMatchObject({ recipes: 1, recipe_items: 2, shopping_items: 2 });
+});
+
+test("Freigaben bleiben draußen: Zurückspielen darf keine Rücknahme rückgängig machen", async () => {
+  const { file } = await backUp(SOURCE, folder);
+  await restore(TARGET, file);
+  expect((await target.query("select * from shares")).rows).toEqual([]);
 });
 
 test("enthält zu jedem Konto nur Kennung und E-Mail, damit sich Daten wieder zuordnen lassen", async () => {
