@@ -42,6 +42,18 @@ const foods = {
   "2005550004445": [200, { status: "success", product: { product_name: "<img src=x onerror=alert(1)>Kekse", brands: "<b>Marke</b>", nutrition: nutrition("100g", {}) } }],
 };
 
+/** Treffer der Suche nach Namen: nur „Haferkekse“ mit Werten, „Weltkekse“ gibt es erst ohne die Grenze auf Deutschland. */
+function searchFoods(query) {
+  const hit = (code, product_name, brands, nutriments = {}) => ({ code, product_name, brands, nutriments });
+  if (query.includes("Störung")) return [500, {}];
+  if (query.includes("Weltkekse")) return [200, { hits: query.includes("germany") ? [] : [hit("2001234567893", "Weltkekse", ["xx:fernweh"], { "energy-kcal_100g": 452 })] }];
+  if (!/kekse/i.test(query)) return [200, { hits: [] }];
+  return [200, { hits: [
+    hit("2005550004445", "<img src=x onerror=alert(1)>Kekse", ["<b>Marke</b>"]),
+    hit("2001234567893", "Haferkekse", ["xx:musterbäckerei"], { "energy-kcal_100g": 450, proteins_100g: 8, fat_100g: 18, carbohydrates_100g: 62 }),
+  ] }];
+}
+
 const describe = ({ id, email }) => ({ id, email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" });
 
 const server = createServer(async (request, response) => {
@@ -59,6 +71,7 @@ const server = createServer(async (request, response) => {
     const [status, data] = Object.hasOwn(foods, code) ? foods[code] : [404, { status: "failure", result: { id: "product_not_found" } }];
     return send(status, data);
   }
+  if (route === "GET /search") return send(...searchFoods(url.searchParams.get("q")));
   // Nur für Tests: Störung für ein einzelnes Konto ein- und ausschalten. „daten“ stört nur Herunterladen und Löschen, der Name einer Tabelle nur diese. Die Anmeldung geht dann weiter.
   if (route === "POST /stoerung") {
     users.get(body.email).broken = body.broken;

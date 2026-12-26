@@ -4,10 +4,12 @@ import { unstable_rethrow } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { WhenReady } from "../tagebuch/bereit";
 import { Actions, ButtonLink, Empty, Field, List, Loading, Notice, Row, Section, Skeleton } from "../ui/bausteine";
+import { Sheet } from "../ui/blatt";
 import { Button } from "../ui/knopf";
 import { lookUp } from "./aktionen";
 import { parseBarcode } from "./barcode";
 import styles from "./ernaehrung.module.css";
+import { Portion } from "./menge";
 import type { Answer, Food } from "./naehrwerte";
 import { handOver } from "./produkt";
 import { Scanner } from "./scanner";
@@ -66,7 +68,23 @@ const footnote = (
   </span>
 );
 
-/** Barcode scannen oder eintippen, dann Name, Marke und Nährwerte sehen. Eigene Produkte lassen sich gleich eintragen. */
+/** Öffnet dasselbe Blatt für die Menge wie die Suche. */
+function LogBrand({ food, tag, first }: { food: Food; tag?: string; first: string }) {
+  const [done, setDone] = useState<string>();
+  const name = food.name ?? "Produkt ohne Namen";
+  return (
+    <div className={styles.block}>
+      <Actions>
+        <Sheet label="Eintragen" look="primary" icon="plus" title={name}>
+          <Portion pick={{ source: "brand", key: food.code, name, detail: "", unit: food.basis.startsWith("je 100 ml") ? "ml" : "g", nutrients: food.nutrients, amount: 100 }} tag={tag} first={first} onDone={setDone} />
+        </Sheet>
+      </Actions>
+      {done && <Notice tone="good">{done}</Notice>}
+    </div>
+  );
+}
+
+/** Barcode scannen oder eintippen, dann Name, Marke und Nährwerte sehen. Was gefunden wird, lässt sich gleich eintragen. */
 export function FoodLookup({ tag, first }: { tag?: string; first: string }) {
   const [number, setNumber] = useState("");
   const [error, setError] = useState<string>();
@@ -102,7 +120,7 @@ export function FoodLookup({ tag, first }: { tag?: string; first: string }) {
 
   return (
     <>
-      <Section title="Produkt suchen" footnote={licenses}>
+      <Section title="Barcode" footnote={licenses}>
         <WhenReady>
           <div className={styles.stack}>
             <Scanner onCode={(code) => {
@@ -129,8 +147,7 @@ export function FoodLookup({ tag, first }: { tag?: string; first: string }) {
               ? <><p role="status" className={styles.srOnly}>Gefunden: {state.food.name ?? "Produkt ohne Namen"}</p><FoodFacts food={state.food} own={state.source === "own"} />
                 {state.source === "own"
                   ? <LogFood key={state.id} food={state.id} name={state.food.name ?? "Produkt ohne Namen"} unit={state.unit} tag={tag} first={first} />
-                  // Ob Werte von Open Food Facts ins eigene Protokoll dürfen, ist noch offen (Lizenz).
-                  : <div className={styles.block}><Notice tone="info">Eintragen geht vorerst nur mit eigenen Produkten.</Notice></div>}
+                  : <LogBrand key={state.food.code} food={state.food} tag={tag} first={first} />}
               </>
               : state.kind === "failed"
                 ? <Notice tone="bad">{state.error}</Notice>

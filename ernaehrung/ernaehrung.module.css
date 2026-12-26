@@ -575,8 +575,185 @@ li + li > .own {
   padding-right: 0;
 }
 
+/* Suche nach Namen */
+
+.finder {
+  margin-top: 16px;
+}
+
+.finder h2 {
+  font-size: min(1.75rem, 56px);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.022em;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  margin-top: 12px;
+  padding-left: 16px;
+  border: 1px solid var(--control-border);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.search:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.search > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--label-2);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--label);
+  font: inherit;
+  font-size: 1.0625rem;
+  appearance: none;
+}
+
+.search input::placeholder {
+  color: var(--label-2);
+  opacity: 1;
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 54px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--label-2);
+  cursor: pointer;
+}
+
+.search button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.add {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ff9a2e;
+  color: #2b1500;
+}
+
+.add svg {
+  width: 20px;
+  height: 20px;
+}
+
+.searching {
+  margin-top: 16px;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+p.sources.sources {
+  margin-top: 14px;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.sources a {
+  color: var(--accent-text);
+}
+
+/* Blatt für die Menge */
+
+.portion {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.portion .glass {
+  margin-bottom: 0;
+}
+
+.grow {
+  display: grid;
+  place-items: center;
+  height: min(46vw, 190px);
+  margin: 18px 0 6px;
+}
+
+.grow .slice {
+  width: auto;
+  height: 100%;
+  border-width: 11px;
+  aspect-ratio: 1;
+  box-shadow: inset 0 0 0 8px #fff3d6;
+  transform: scale(var(--size));
+  transition: transform 0.35s var(--ease);
+}
+
+.grow .slice[data-empty] {
+  border-color: rgba(191, 221, 228, 0.3);
+  box-shadow: none;
+}
+
+.slider {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: #e07a10;
+  cursor: pointer;
+}
+
+/* Einträge nach Tageszeit */
+
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.part {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin: 0 var(--space) 6px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.part span {
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bar span {
+  .bar span,
+  .grow .slice {
     transition: none;
   }
 }
