@@ -34,25 +34,28 @@ export function queryAs(db: PGlite, role: "anon" | "authenticated" | "service_ro
 }
 
 /** Führt eine Anfrage an die Data API mit den Rechten einer angemeldeten Person aus. Kann nur, was die App benutzt. */
-export async function restAs(db: PGlite, claims: object, method: string, url: URL, body: Record<string, unknown>) {
+export async function restAs(db: PGlite, claims: object, method: string, url: URL, body: Record<string, unknown> | Record<string, unknown>[]) {
   const name = (text: string) => {
     if (!/^[a-z_]+$/.test(text)) throw new Error(`Im Nachbau nicht vorgesehen: ${text}`);
     return text;
   };
   const failed = (error: { code?: string; message: string }) => ({ status: 403, data: { code: error.code, message: error.message } });
+  const params: unknown[] = [];
+  const place = (value: unknown) => `$${params.push(value)}`;
   const call = url.pathname.match(/^\/rest\/v1\/rpc\/(.+)$/)?.[1];
   if (call) {
-    const run = queryAs(db, "authenticated", claims, `select public.${name(call)}() as result`);
+    // Wie bei Supabase: Die Angaben im Text der Anfrage sind benannte Argumente.
+    const args = Object.entries(body).map(([key, value]) => `${name(key)} => ${place(value)}`).join(", ");
+    const run = queryAs(db, "authenticated", claims, `select public.${name(call)}(${args}) as result`, params);
     return run.then(({ rows }) => ({ status: 200, data: (rows[0] as { result: unknown }).result }), failed);
   }
   const table = `public.${name(url.pathname.replace("/rest/v1/", ""))}`;
-  const params: unknown[] = [];
-  const place = (value: unknown) => `$${params.push(value)}`;
   const { select, order, limit, offset } = Object.fromEntries(url.searchParams);
-  // Ein Zeitraum nennt dieselbe Spalte zweimal, mit gte und lte.
-  const filters = [...url.searchParams].filter(([key]) => !["select", "order", "limit", "offset"].includes(key));
+  // Ein Zeitraum nennt dieselbe Spalte zweimal, mit gte und lte. `columns` schickt supabase-js beim Anlegen mehrerer Zeilen.
+  const filters = [...url.searchParams].filter(([key]) => !["select", "order", "limit", "offset", "columns"].includes(key));
   const columns = () => (select ?? "").split(",").map(name).join(", ");
-  const assignments = method === "PATCH" ? Object.entries(body).map(([key, value]) => `${name(key)} = ${place(value)}`).join(", ") : "";
+  const rows = Array.isArray(body) ? body : [body];
+  const assignments = method === "PATCH" ? Object.entries(rows[0]!).map(([key, value]) => `${name(key)} = ${place(value)}`).join(", ") : "";
   const conditions = filters.map(([key, value]) => {
     const list = value.match(/^in\.\((.+)\)$/)?.[1];
     if (list) return `${name(key)} in (${list.split(",").map(place).join(", ")})`;
@@ -67,11 +70,12 @@ export async function restAs(db: PGlite, claims: object, method: string, url: UR
     GET: () => `select ${columns()} from ${table} ${where} ${sorted} ${limit ? `limit ${place(limit)}` : ""} ${offset ? `offset ${place(offset)}` : ""}`,
     PATCH: () => `update ${table} set ${assignments} ${where} returning ${columns()}`,
     DELETE: () => `delete from ${table} ${where} returning ${columns()}`,
-    POST: () => `insert into ${table} (${Object.keys(body).map(name).join(", ")}) values (${Object.values(body).map(place).join(", ")})`,
+    // Mehrere Zeilen in einer Anweisung: Scheitert eine, wird keine gespeichert. Alle nennen dieselben Spalten.
+    POST: () => `insert into ${table} (${Object.keys(rows[0]!).map(name).join(", ")}) values ${rows.map((row) => `(${Object.values(row).map(place).join(", ")})`).join(", ")}`,
   };
   try {
-    const { rows } = await queryAs(db, "authenticated", claims, sql[method]!(), params);
-    return { status: method === "POST" ? 201 : 200, data: rows };
+    const result = await queryAs(db, "authenticated", claims, sql[method]!(), params);
+    return { status: method === "POST" ? 201 : 200, data: result.rows };
   } catch (error) {
     return failed(error as Error);
   }
