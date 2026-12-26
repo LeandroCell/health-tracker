@@ -5,12 +5,17 @@ import { writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
 const [PORT, AUTH] = [3220, 3221];
+const DAY = 864e5;
+const midnight = Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+// Fotografiert wird immer am Abend um 20:40 Uhr (Winterzeit), egal wann das Skript läuft. Dafür geht nur in den beiden Testservern die Uhr anders.
+const evening = midnight + (19 * 60 + 40) * 6e4;
+const clock = `const R=Date,by=${evening - Date.now()},now=()=>R.now()+by;function D(...a){return new.target?Reflect.construct(R,a.length?a:[now()],new.target):new R(now()).toString()}D.prototype=R.prototype;D.parse=R.parse;D.UTC=R.UTC;D.now=now;globalThis.Date=D`;
 const env = {
-  ...process.env, TZ: "UTC", SUPABASE_URL: `http://localhost:${AUTH}`, SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test", SUPABASE_SECRET_KEY: "sb_secret_test",
+  ...process.env, TZ: "UTC", NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(clock)}`, SUPABASE_URL: `http://localhost:${AUTH}`, SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test", SUPABASE_SECRET_KEY: "sb_secret_test",
   FOTO_SCHLUESSEL: Buffer.alloc(32, "test").toString("base64"),
 };
 const servers = [["tests/support/anmeldung-server.mjs", AUTH], ["node_modules/next/dist/bin/next", "start", "--port", PORT]]
-  .map((args) => spawn(process.execPath, args.map(String), { env, stdio: "ignore" }));
+  .map((args) => spawn(process.execPath, args.map(String), { env, stdio: ["ignore", "ignore", "inherit"] }));
 const ready = async (url) => {
   for (let attempt = 0; attempt < 80; attempt++) {
     if (await fetch(url).then((answer) => answer.ok, () => false)) return;
@@ -23,8 +28,6 @@ const ready = async (url) => {
 let seed = 7;
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const around = (middle, spread) => Math.round(middle + (random() - 0.5) * 2 * spread);
-const DAY = 864e5;
-const midnight = Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
 const dayBefore = (ago) => new Date(midnight - ago * DAY).toISOString().slice(0, 10);
 
 /** Eine erfundene Nacht in Zyklen von rund anderthalb Stunden: tief am Anfang, REM am Ende. */
@@ -61,7 +64,13 @@ const weights = Array.from({ length: 15 }, (_, index) => 70 - index * 5).map((ag
 
 /** Zwölf erfundene Wochen je Gewohnheit, Montag zuerst, die letzte ist die laufende. Von Hand gehen nur sieben Tage, deshalb direkt in die Datenbank. */
 const habits = [["Dehnen", "leaf", 3, "1010100 0100100 1010010 1101000 0010101 1010100 1001001 0110100 1010110 1011000 0101010 1010101"], ["Lesen", "book", 5, "0110010 1011000 1101100 0110111 1100110 1111100 1011011 1110110 0111110 1101110 1111100 1101101"]];
-async function fillHabits(email) {
+/** Tage zurück, Uhrzeit, Stimmung, Energie, Stress und was sonst dazugehört. */
+const diary = [
+  [0, "08:40", null, null, null, { caffeine_mg: 90 }], [0, "12:30", 4, 4, 2], [0, "18:10", null, null, null, { breathing_minutes: 5 }], [0, "20:20", 5, 4, 1],
+  [1, "09:10", 3, 3, 3, { caffeine_mg: 160 }], [1, "21:30", 4, 5, 2], [2, "19:00", 1, 1, 5], [3, "13:15", 3, 2, 3], [3, "22:00", 5, 5, 1, { alcohol_drinks: 1 }],
+  [4, "20:15", 4, 4, 1], [5, "18:45", 2, 3, 4], [6, "21:10", 3, 4, 2], [7, "12:00", 2, 2, 3], [8, "20:30", 5, 3, 1], [9, "19:40", 3, 3, 2],
+];
+async function fillByHand(email) {
   const headers = { "content-type": "application/json", apikey: "sb_publishable_test" };
   const post = async (path, body) => {
     const answer = await fetch(`http://localhost:${AUTH}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
@@ -69,6 +78,9 @@ async function fillHabits(email) {
     return answer;
   };
   headers.authorization = `Bearer ${(await (await post("/auth/v1/token?grant_type=password", { email, password: "richtiges-passwort" })).json()).access_token}`;
+  for (const [index, [ago, clock, mood, energy, stress, more]] of diary.entries())
+    // Feste Kennungen, denn aus ihnen ergibt sich der Platz jedes Tropfens. Hell und Dunkel zeigen so dasselbe Bild.
+    await post("/rest/v1/entries", { id: `${(Math.imul(index + 1, 2654435761) >>> 0).toString(16).padStart(8, "0")}-${email.includes("dark") ? "a" : "b"}${String(index).padStart(3, "0")}-4111-8111-${(Math.imul(index + 5, 1597334677) >>> 0).toString(16).padStart(8, "0")}1111`, occurred_at: `${dayBefore(ago)}T${clock}:00+01:00`, time_zone: "Europe/Berlin", custom: {}, mood, energy, stress, caffeine_mg: null, alcohol_drinks: null, breathing_minutes: null, meditation_minutes: null, note: null, ...more });
   const weekday = (new Date(midnight).getUTCDay() + 6) % 7;
   for (const [name, symbol, weekly_goal, weeks] of habits) {
     const id = crypto.randomUUID();
@@ -95,7 +107,7 @@ async function fill(page, email) {
     if (!answer.ok()) throw new Error(await answer.text());
   }
 
-  await fillHabits(email);
+  await fillByHand(email);
   await page.goto("/trends/gewicht");
   await page.getByLabel("Größe in cm").fill("180");
   await page.getByLabel("Alter").fill("30");
@@ -117,6 +129,7 @@ async function shoot(browser, colorScheme) {
   const dark = colorScheme === "dark";
   const context = await browser.newContext({ baseURL: `http://localhost:${PORT}`, viewport: { width: 393, height: 852 }, colorScheme, deviceScaleFactor: 3, reducedMotion: "reduce" });
   const page = await context.newPage();
+  await page.clock.setFixedTime(new Date(evening));
   // Die Leiste liegt über der Seite und stört auf den Bildern.
   const open = async (path, css = "") => {
     await page.goto(path, { waitUntil: "networkidle" });
@@ -141,6 +154,18 @@ async function shoot(browser, colorScheme) {
   shots.today = await screen();
   await page.addStyleTag({ content: "section[aria-labelledby='erholung'] > :first-child, section[aria-labelledby='erholung'] > :nth-last-child(-n+2) { display: none !important }" });
   shots.recovery = await part(page.getByRole("region", { name: "Erholung" }));
+  for (const [name, path] of [["morning", "/morgen"], ["evening", "/abend"]]) {
+    await open(path);
+    await page.locator("canvas[data-drawn]").first().waitFor();
+    shots[name] = data(await page.locator("main [data-part]").first().screenshot({ omitBackground: true }));
+  }
+  await open("/tagebuch", below);
+  await page.locator("canvas[data-drawn]").waitFor();
+  shots.diary = await screen();
+  await page.setViewportSize({ width: 640, height: 900 });
+  await open("/tagebuch", "canvas { border-radius: 0 !important }");
+  shots.drops = data(await page.locator("canvas[data-drawn]").screenshot());
+  await page.setViewportSize({ width: 393, height: 852 });
   await open("/trends/schlaf", below);
   shots.sleep = await screen();
   await page.setViewportSize({ width: 900, height: 1200 });
@@ -150,13 +175,10 @@ async function shoot(browser, colorScheme) {
   await open("/trends/gewicht", "#verlauf { scroll-margin-top: 56px !important }");
   await page.locator("#verlauf").evaluate((element) => element.scrollIntoView({ behavior: "instant" }));
   await page.waitForTimeout(400);
-  shots.weight = await screen();
+  shots.scale = await part(page.locator("#tape"));
   shots.line = await part(page.locator("#verlauf figure svg").first());
   await open("/eintragen/gewohnheiten", "main div[aria-hidden='true'], button[aria-haspopup='dialog'] { display: none !important }");
   shots.rings = await part(page.getByRole("img", { name: /^Dehnen, die letzten/ }).locator(".."));
-  await open("/tagebuch", "form > :not(:first-child), form > * > :nth-child(n+4) { display: none !important }");
-  for (const [scale, place] of [["Stimmung", 3], ["Energie", 3], ["Stress", 1]]) await page.getByRole("group", { name: scale }).getByRole("button").nth(place).click();
-  shots.diary = await part(page.locator("form").filter({ hasText: "Stimmung" }).first());
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await open("/eintragen/atemuebung");
   await page.getByRole("button", { name: "Starten", exact: true }).click();
@@ -187,7 +209,7 @@ const title = ({ dark, shots }) => `<style>${base(dark)}
   .phone img { display: block; width: 100% }
   </style><div class="all">${mark}<h1>Health Tracker</h1><p>Zwei Uhren, eine App.</p>
   ${phone(shots.sleep, 548, "left:34px;top:810px;height:1000px")}
-  ${phone(shots.weight, 548, "right:34px;top:810px;height:1000px")}
+  ${phone(shots.diary, 548, "right:34px;top:810px;height:1000px")}
   ${phone(shots.today, 612, "left:594px;top:650px;height:1160px")}
   </div>`;
 
@@ -197,11 +219,19 @@ const features = ({ dark, shots }) => `<style>${base(dark)}
   .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 36px }
   section { position: relative; overflow: hidden; height: 960px; padding: 68px; border-radius: 80px; background: var(--tile) }
   h2 { font-size: 70px; font-weight: 750; line-height: 1.08; letter-spacing: -0.035em }
-  p { margin-top: 18px; font-size: 50px; line-height: 1.28; letter-spacing: -0.015em; color: var(--second) }
+  p { margin-top: 18px; font-size: 50px; line-height: 1.28; letter-spacing: -0.015em; color: var(--second); text-wrap: balance }
   section { display: flex; flex-direction: column }
   section > img { display: block; width: 100%; margin-top: 44px }
-  .high { height: 1190px }
-  .breath > img { align-self: center; width: 122% }
+  .high { height: 1450px }
+  .high > .scale { margin-bottom: -20px }
+  .high.center > img { margin: auto 0 }
+  .breath { height: auto; display: grid; grid-template-columns: 1fr 720px; align-items: center; padding: 40px 68px }
+  .breath > img { margin: 0 }
+  .day { height: auto; padding-bottom: 44px }
+  .day div { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 48px -24px 0 }
+  .day img, .diary > img { display: block; width: 100%; border-radius: 68px }
+  .diary { height: auto; padding-bottom: 44px }
+  .diary > img { border-radius: 92px; width: calc(100% + 48px); margin: 48px -24px 0 }
   .wide { grid-column: 1 / -1 }
   .night { height: auto; padding: 84px 0 40px; text-align: center; color: #fff; background: radial-gradient(1200px 900px at 50% 0, #3b409c, #1d1d57 55%, #0b0b28) }
   .night p { color: #cfd0f2 }
@@ -213,12 +243,13 @@ const features = ({ dark, shots }) => `<style>${base(dark)}
   h3 { font-size: 54px; font-weight: 700; letter-spacing: -0.03em }
   .steps p { margin-top: 8px; font-size: 46px }
   </style><div class="all"><div class="grid">
+  <section class="wide day"><h2>Morgen und Abend</h2><p>Morgens geht die Sonne über deiner Nacht auf, abends sinkt sie über deinem Tag.</p><div><img src="${shots.morning}"><img src="${shots.evening}"></div></section>
   <section class="wide night"><h2>Schlaf</h2><p>Unter dem Mond taucht die Nacht ab, bis in den Tiefschlaf.</p><img src="${shots.night}"></section>
-  <section class="high"><h2>Erholung</h2><p>Gut, Normal oder Niedrig, immer mit dem Grund dazu</p><img src="${shots.recovery}"></section>
-  <section class="high"><h2>Gewicht</h2><p>Die Linie bleibt ruhig, auch wenn die Waage schwankt</p><img src="${shots.line}"></section>
+  <section class="high center"><h2>Erholung</h2><p>Gut, Normal oder Niedrig, immer mit dem Grund dazu</p><img src="${shots.recovery}"></section>
+  <section class="high"><h2>Gewicht</h2><p>Vom Start bis zum Ziel, mit Prognose</p><img class="scale" src="${shots.scale}"><img src="${shots.line}"></section>
   <section class="wide rings"><div><h2>Gewohnheiten</h2><p>Jeder Haken ist ein Stück, jede Woche ein Ring</p></div><img src="${shots.rings}"></section>
-  <section><h2>Tagebuch</h2><p>Stimmung, Energie, Stress, Koffein und eigene Felder</p><img src="${shots.diary}"></section>
-  <section class="breath"><h2>Atemübung</h2><p>Ruhige Minuten, die danach im Tagebuch stehen</p><img src="${shots.breath}"></section>
+  <section class="wide diary"><h2>Tagebuch</h2><p>Jeder Eintrag ist ein Tropfen: Farbe für Stimmung, Größe für Energie, Wellen für Stress.</p><img src="${shots.drops}"></section>
+  <section class="wide breath"><div><h2>Atemübung</h2><p>Ruhige Minuten, die danach im Tagebuch stehen</p></div><img src="${shots.breath}"></section>
   <section class="wide" style="height:auto"><h2>Kommt von selbst</h2><div class="steps">
     <div>${icon("M8 7V4.500A1.500 1.500 0 0 1 9.500 3h5A1.500 1.500 0 0 1 16 4.500V7M8 17v2.500A1.500 1.500 0 0 0 9.500 21h5a1.500 1.500 0 0 0 1.500-1.500V17M8.500 7h7A2.500 2.500 0 0 1 18 9.500v5a2.500 2.500 0 0 1-2.500 2.500h-7A2.500 2.500 0 0 1 6 14.500v-5A2.500 2.500 0 0 1 8.500 7zM12 10v2.200l1.500 1", "#1b7d92")}<h3>Uhr misst</h3><p>Tag und Nacht</p></div>
     <div>${icon("M12 20V4M5.500 10.500L12 4l6.500 6.500", "#a044b8")}<h3>iPhone sendet</h3><p>beim Öffnen einer App</p></div>
