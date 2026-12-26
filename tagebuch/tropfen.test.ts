@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type Drop, MOST, inkOf, outline, sizeOf, spotsOf, wavesOf } from "./tropfen";
+import { type Drop, MOST, inkOf, layers, outline, sizeOf, spotsOf, wavesOf } from "./tropfen";
 
 const drop = (index: number, values: Partial<Drop> = {}): Drop => ({ id: `${index.toString(16).padStart(8, "0")}-1111-4111-8111-${(index * 7919).toString(16).padStart(12, "0")}`, mood: 4, energy: 3, stress: 1, ...values });
 const area = (drops: Drop[], wide: number) => spotsOf(drops, wide).reduce((sum, { radius }) => sum + Math.PI * radius ** 2, 0) / (4 * wide);
@@ -55,5 +55,20 @@ describe("Blatt", () => {
     const spots = spotsOf(Array.from({ length: 40 }, (_, index) => drop(index + 1)), 1.2);
     expect(spots).toHaveLength(MOST);
     expect(spots[0]!.id).toBe(drop(1).id);
+  });
+});
+
+describe("Was auf dem Blatt liegt", () => {
+  const [draft, saved, old] = [drop(3), drop(2), drop(1)];
+
+  test("der angefangene Eintrag liegt oben, der gespeicherte bleibt auch dann, wenn er nicht auf dieser Seite steht", () => {
+    expect(layers(draft, saved, [old])).toEqual([draft, saved, old]);
+    expect(layers(null, undefined, [old])).toEqual([old]);
+  });
+
+  test("steht der gespeicherte schon in der Liste, liegt er nur einmal da", () => {
+    expect(layers(null, saved, [saved, old])).toEqual([saved, old]);
+    // Beim Ändern gilt, was gerade im Formular steht.
+    expect(layers({ ...old, mood: 1 }, undefined, [saved, old])).toEqual([{ ...old, mood: 1 }, saved]);
   });
 });

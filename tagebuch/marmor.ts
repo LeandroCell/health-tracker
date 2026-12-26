@@ -42,7 +42,8 @@ void main() {
     if (s.z < 0.002) continue;
     vec2 q = p - s.xy;
     float dist = max(length(q), 0.0001);
-    float angle = atan(q.y, q.x) + s.w;
+    // Genau in der Mitte hat ein Winkel keinen Wert.
+    float angle = atan(q.y, abs(q.x) < 0.00001 ? 0.00001 : q.x) + s.w;
     float radius = s.z * (1.0 + deep[i].w * (sin(angle * full[i].w) + 0.35 * sin(angle * (full[i].w + 3.0) - time * 0.5)));
     float t = dist / radius;
     float soft = 1.4 * pixel * min(squeeze, 2.5) / radius;

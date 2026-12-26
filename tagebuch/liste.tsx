@@ -28,7 +28,7 @@ export function EntryList({ entries, fields, now }: { entries: Entry[]; fields: 
             <Mark mood={entry.mood} energy={entry.energy} stress={entry.stress} />
             <div>
               <p className={styles.time}><time dateTime={entry.occurred_at}>{time}</time></p>
-              <p className={styles.facts}>{describeEntry(entry, fields).map((part) => <Fragment key={part}><span>{part}</span> </Fragment>)}</p>
+              <p className={styles.facts}>{describeEntry(entry, fields).map((part, index) => <Fragment key={index}><span>{part}</span> </Fragment>)}</p>
               {entry.note && <p className={styles.note}>{entry.note}</p>}
             </div>
             <Link href={`/tagebuch/${entry.id}`} aria-label={`Eintrag vom ${full} ändern`}><Icon name="pen" /></Link>

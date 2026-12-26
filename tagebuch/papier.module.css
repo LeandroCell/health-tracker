@@ -1,6 +1,6 @@
 .paper {
   position: relative;
-  height: clamp(260px, 82vw, 400px);
+  height: clamp(200px, min(62vw, 60svh), 380px);
   overflow: hidden;
   border-radius: 30px;
   background: #f7f7fb;

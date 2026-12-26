@@ -1,14 +1,14 @@
 /** Jeder Eintrag ist ein Tropfen Tinte: Die Farbe zeigt die Stimmung, die Größe die Energie, die Wellen am Rand den Stress. */
 export type Drop = { id: string; mood: number | null; energy: number | null; stress: number | null };
 
-/** Dunkel, kräftig, hell. Von kalt nach warm, je Stufe auch anders hell. Ohne Stimmung bleibt es Bleistift. */
+/** Dunkel, kräftig, hell. Von kalt nach warm, je Stufe auch anders hell. Kein Rot, das heißt in der App „auffällig“. Ohne Stimmung bleibt es Bleistift. */
 export type Ink = readonly [deep: string, main: string, light: string];
 const inks: Ink[] = [
   ["#1d1466", "#4a37c4", "#b9adff"],
   ["#0a3a86", "#2f7df0", "#b3dcff"],
   ["#04554f", "#0fae9b", "#a9f5df"],
-  ["#a34a00", "#ffa51f", "#ffe7a3"],
-  ["#a8123f", "#ff4f6d", "#ffd0c4"],
+  ["#a65f00", "#ffbe2e", "#fff0b5"],
+  ["#99106a", "#ff5cae", "#ffd3e8"],
 ];
 const pencil: Ink = ["#4a4a54", "#8e8e9a", "#dcdce4"];
 export const inkOf = (mood: number | null) => (mood === null ? pencil : inks[mood - 1]!);
@@ -21,6 +21,10 @@ export const wavesOf = (stress: number | null) => ({ count: 4 + 2 * (stress ?? 1
 
 /** Drei feste Zahlen von 0 bis 1 aus der Kennung. So fällt ein Eintrag immer an dieselbe Stelle. */
 export const numbersOf = (id: string) => [0, 9, 24].map((start) => parseInt(id.slice(start, start + 4), 16) / 0xffff) as [number, number, number];
+
+/** Was auf dem Blatt liegt: der angefangene Eintrag, der gerade gespeicherte, dann alle auf dieser Seite. Jeder nur einmal. */
+export const layers = (draft: Drop | null, saved: Drop | undefined, others: Drop[]) =>
+  [draft, saved, ...others].filter((drop, index, all) => drop && all.findIndex((other) => other?.id === drop.id) === index) as Drop[];
 
 /** So viele Tropfen passen auf das Blatt, der neueste zuerst. */
 export const MOST = 24;

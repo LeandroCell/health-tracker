@@ -41,7 +41,8 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
 
     /** Rechnet einen Schritt weiter. Wahr, solange sich noch etwas bewegt. */
     const move = (now: number) => {
-      const step = Math.min((now - last) / 1000, 0.05);
+      // Der Zeitstempel des Bildes kann vor dem Wecken liegen, rückwärts läuft hier aber nichts.
+      const step = Math.min(Math.max(0, now - last) / 1000, 0.05);
       const ease = calm.matches ? 1 : 1 - Math.exp(-7 * step);
       const flow = calm.matches ? 0 : Math.min(1, Math.max(0, 1 - (now - touched - FLOWS_MS) / CALMS_MS));
       last = now;
@@ -51,7 +52,7 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
         const { goal } = drop;
         const target = order.includes(id) ? goal.radius : 0;
         if (now < drop.from) moving = true;
-        else if (calm.matches) drop.radius = target;
+        else if (calm.matches) Object.assign(drop, { radius: target, speed: 0 });
         else {
           // Eine Feder, damit der Tropfen beim Auftreffen kurz nachgibt.
           drop.speed += ((target - drop.radius) * 90 - drop.speed * 11) * step;
@@ -79,7 +80,7 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
       slow = now - last > 45 ? slow + 1 : 0;
       if (slow > SLOW_FRAMES && budget > FEWEST_PIXELS) {
         [slow, budget] = [0, budget / 2];
-        start();
+        fit();
       }
       const moving = move(now);
       paint();
@@ -105,23 +106,27 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
         const drop = shown.get(goal.id);
         if (drop) drop.goal = goal;
         // Beim Öffnen fallen die Tropfen in der Reihenfolge der Einträge, der älteste zuerst.
-        else shown.set(goal.id, { x: goal.x, y: goal.y, turn: goal.turn, radius: 0, speed: 0, from: isFirst ? now + 150 + (spots.length - 1 - index) * 80 : now, ink: colors(goal), count: goal.waves.count, height: goal.waves.height, goal });
+        else shown.set(goal.id, { x: goal.x, y: goal.y, turn: goal.turn, radius: 0, speed: 0, from: isFirst && !calm.matches ? now + 150 + (spots.length - 1 - index) * 80 : now, ink: colors(goal), count: goal.waves.count, height: goal.waves.height, goal });
       });
       stir();
     };
 
-    const start = () => {
+    const fit = () => {
       const scale = Math.min(devicePixelRatio, 2, Math.sqrt(budget / Math.max(1, canvas.offsetWidth * canvas.offsetHeight)));
       canvas.width = Math.max(1, Math.round(canvas.offsetWidth * scale));
       canvas.height = Math.max(1, Math.round(canvas.offsetHeight * scale));
-      wide = canvas.width / canvas.height;
+      wide = canvas.offsetWidth / Math.max(1, canvas.offsetHeight);
+    };
+
+    const start = () => {
+      paint = null;
+      fit();
       const ready = prepare(canvas, MARBLE);
       setPlain(!ready);
       if (!ready) return;
       const { gl, at } = ready;
       const [spot, deep, full, pale] = [4, 4, 4, 3].map((count) => new Float32Array(MOST * count)) as [Float32Array, Float32Array, Float32Array, Float32Array];
       const places = Object.fromEntries(["size", "time", "spot", "deep", "full", "pale", "paper", "line", "finger"].map((name) => [name, at(name)]));
-      gl.uniform2f(places.size!, canvas.width, canvas.height);
       paint = () => {
         // Was gerade verschwindet, liegt unter allem anderen.
         const ids = [...order, ...[...shown.keys()].filter((id) => !order.includes(id))];
@@ -134,6 +139,8 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
           pale.set(ink.slice(6), index * 3);
         });
         const [paper, line] = papers[dark.matches ? "dark" : "light"].map(toRgb);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniform2f(places.size!, canvas.width, canvas.height);
         gl.uniform1f(places.time!, time);
         gl.uniform4fv(places.spot!, spot);
         gl.uniform4fv(places.deep!, deep);
@@ -148,11 +155,15 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
     };
 
     // Der Finger zieht die Tinte mit. Nach oben und unten scrollt er weiter die Seite.
+    let before: PointerEvent | null = null;
+    const leave = () => (before = null);
     const drag = (event: PointerEvent) => {
+      const from = before?.pointerId === event.pointerId ? before : event;
+      before = event;
       if (calm.matches) return;
       const { left, top, width, height } = canvas.getBoundingClientRect();
       const [x, y] = [(((event.clientX - left) / width) * 2 - 1) * wide, 1 - ((event.clientY - top) / height) * 2];
-      const [dx, dy] = [finger.dx + (event.movementX / width) * 2 * wide, finger.dy - (event.movementY / height) * 2];
+      const [dx, dy] = [finger.dx + ((event.clientX - from.clientX) / width) * 2 * wide, finger.dy - ((event.clientY - from.clientY) / height) * 2];
       const limit = Math.min(1, 0.55 / Math.max(0.001, Math.hypot(dx, dy)));
       Object.assign(finger, { x, y, dx: dx * limit, dy: dy * limit });
       stir();
@@ -169,9 +180,11 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
     });
     let width = canvas.offsetWidth;
     const resized = new ResizeObserver(() => {
-      if (canvas.offsetWidth === width) return;
+      if (canvas.offsetWidth === width || !canvas.offsetWidth) return;
       width = canvas.offsetWidth;
-      start();
+      fit();
+      place();
+      paint?.();
     });
 
     control.current = {
@@ -189,6 +202,7 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
     watcher.observe(canvas);
     resized.observe(canvas);
     canvas.addEventListener("pointermove", drag);
+    canvas.addEventListener("pointerleave", leave);
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", start);
     calm.addEventListener("change", stir);
@@ -200,6 +214,7 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
       watcher.disconnect();
       resized.disconnect();
       canvas.removeEventListener("pointermove", drag);
+      canvas.removeEventListener("pointerleave", leave);
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", start);
       calm.removeEventListener("change", stir);

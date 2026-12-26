@@ -1,7 +1,7 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
+import { type ReactNode, startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Notice } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
@@ -11,7 +11,7 @@ import { type Draft, type Entry, type Field, scales, stepped } from "./eintrag";
 import { Mark } from "./marke";
 import { Paper } from "./papier";
 import styles from "./seite.module.css";
-import type { Drop } from "./tropfen";
+import { type Drop, layers } from "./tropfen";
 import { kinds } from "./uebung";
 import { localTime } from "./zeit";
 
@@ -24,7 +24,7 @@ const drinks = [
   ["Kong Strong 0,33 l", 106], ["Kong Strong 0,5 l", 160], ["Effect 0,33 l", 106],
 ] as const;
 
-type State = { error?: string; saved?: string };
+type State = { error?: string; saved?: Drop };
 type Form = Omit<Draft, "before" | "timeZone">;
 
 /** Die Kennung entsteht hier und bleibt bis zum Erfolg gleich. So legt ein zweiter Versuch nichts doppelt an. */
@@ -48,6 +48,8 @@ function filled(entry: Entry): Form {
   };
 }
 
+const dropOf = ({ id, mood, energy, stress }: Form): Drop => ({ id, mood, energy, stress });
+
 const isBlank = ({ mood, energy, stress, caffeine, alcohol, note, custom }: Form) =>
   mood === null && energy === null && stress === null && !caffeine.trim() && !alcohol.trim() && !note.trim() && Object.values(custom).every((value) => value === "");
 
@@ -65,8 +67,11 @@ export function EntryForm({ fields, owner, entry, others = [] }: { fields: Field
       const draft = { ...form, before: entry?.occurred_at ?? null, timeZone };
       const result = await (entry ? changeEntry(draft) : createEntry(draft));
       if ("error" in result) return result;
-      setForm(empty());
-      return { saved: form.id };
+      // Sofort, denn wer die Seite inzwischen verlassen hat, erlebt den Übergang darunter nicht mehr.
+      if (unfinished?.form.id === form.id) unfinished = undefined;
+      // Als Übergang, damit das Formular erst leer wird, wenn auch die neue Liste da ist. Sonst verschwände der Tropfen kurz.
+      startTransition(() => setForm(empty()));
+      return { saved: dropOf(form) };
     } catch (error) {
       unstable_rethrow(error); // Weiterleitungen sind für Next.js auch Fehler.
       return { error: OFFLINE };
@@ -90,9 +95,18 @@ export function EntryForm({ fields, owner, entry, others = [] }: { fields: Field
       return /^\d*$/.test(before) ? { ...current, caffeine: String(Number(before) + amount) } : current;
     });
 
+  // Beim Tippen liest das Feld selbst vor, was darin steht. Nach Plus und Minus sagt es sonst niemand.
+  const [poured, setPoured] = useState("");
+  const pour = (by: 1 | -1) => {
+    const alcohol = stepped(form.alcohol, by);
+    change({ alcohol });
+    setPoured(alcohol === "1" ? "1 Glas" : `${alcohol} Gläser`);
+  };
+
   // Der neue Tropfen behält seine Kennung. Beim Speichern bleibt er deshalb liegen, wo er beim Ausfüllen gewachsen ist.
-  const drops = isBlank(form) ? others : [{ id: form.id, mood: form.mood, energy: form.energy, stress: form.stress }, ...others.filter(({ id }) => id !== form.id)];
-  const saved = pending ? undefined : state.saved;
+  const blank = !entry && isBlank(form);
+  const drops = layers(blank ? null : dropOf(form), state.saved, others);
+  const saved = pending ? undefined : state.saved?.id;
   const error = pending ? undefined : state.error;
   const sheet = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -109,7 +123,7 @@ export function EntryForm({ fields, owner, entry, others = [] }: { fields: Field
     <form className={styles.form} action={save} noValidate>
       <div ref={sheet} className={styles.sheet}>
         <Paper drops={drops} splash={saved} />
-        <p role="status" className={styles.saved}>{saved && <><Icon name="check" />Gespeichert.</>}</p>
+        <p role="status" className={styles.done}>{saved && blank && <><Icon name="check" />Gespeichert.</>}</p>
       </div>
 
       <WhenReady>
@@ -119,7 +133,7 @@ export function EntryForm({ fields, owner, entry, others = [] }: { fields: Field
               <p className={styles.head} id={`${key}-name`}>{name} <span data-chosen={form[key] ? "" : undefined}>{form[key] && words[form[key] - 1]}</span></p>
               <div className={styles.rail}>
                 {words.map((word, index) => (
-                  <Choice key={word} chosen={form[key] === index + 1} label={`${index + 1}, ${word}`} onChoose={(chosen) => change({ [key]: chosen ? index + 1 : null })}>{mark(key, index + 1)}</Choice>
+                  <Choice key={word} chosen={form[key] === index + 1} label={`${index + 1}, ${word}`} onChoose={(chosen) => change({ [key]: chosen ? index + 1 : null })}>{mark(key, index + 1)}{index + 1}</Choice>
                 ))}
               </div>
               <p className={styles.ends} aria-hidden="true"><span>{words[0]}</span><span>{words[4]}</span></p>
@@ -140,9 +154,10 @@ export function EntryForm({ fields, owner, entry, others = [] }: { fields: Field
 
         <div className={styles.card}>
           <Line name="Alkohol in Gläsern" id="alcohol">
-            <Step name="Ein Glas weniger" icon="minus" onStep={() => change({ alcohol: stepped(form.alcohol, -1) })} />
+            <Step name="Ein Glas weniger" icon="minus" onStep={() => pour(-1)} />
             <input id="alcohol" inputMode="decimal" autoComplete="off" placeholder="0" readOnly={pending} value={form.alcohol} onChange={(event) => change({ alcohol: event.target.value })} />
-            <Step name="Ein Glas mehr" icon="more" onStep={() => change({ alcohol: stepped(form.alcohol, 1) })} />
+            <Step name="Ein Glas mehr" icon="more" onStep={() => pour(1)} />
+            <span className={styles.spoken} aria-live="polite">{poured}</span>
           </Line>
 
           {/* Die Minuten kommen vom Timer. Hier lassen sie sich nur berichtigen. */}

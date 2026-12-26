@@ -35,28 +35,93 @@ test("Gläser zählen mit Plus und Minus, nie unter null", async ({ page }) => {
   await expect(glasses).toHaveValue("0");
 });
 
-test("das Blatt zeichnet die Tropfen und kommt danach zur Ruhe, bei weniger Bewegung steht es gleich still", async ({ page }) => {
+const sheet = (page: Page) => page.getByRole("main").locator("canvas");
+const drawn = (page: Page) => expect(sheet(page)).toHaveAttribute("data-drawn", "");
+
+/** Wie viele Bilder die Seite in einer halben Sekunde bestellt. */
+const framesAsked = (page: Page) =>
+  page.evaluate(async () => {
+    const ask = window.requestAnimationFrame;
+    let count = 0;
+    window.requestAnimationFrame = (draw) => (count++, ask(draw));
+    await new Promise((done) => setTimeout(done, 500));
+    window.requestAnimationFrame = ask;
+    return count;
+  });
+
+test("bei weniger Bewegung steht das Blatt sofort still, auch nach dem Speichern", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openDiary(page);
-  const canvas = page.getByRole("main").locator("canvas");
-  const picture = async () => (await canvas.screenshot()).toString("base64");
-  await expect(canvas).toHaveAttribute("data-drawn", "");
+  await drawn(page);
+  const picture = async () => (await sheet(page).screenshot()).toString("base64");
   const blank = await picture();
   await choice(page, "Stimmung", "5, sehr gut").click();
   await expect.poll(async () => (await picture()) !== blank).toBe(true);
-  const calm = await picture();
-  await page.waitForTimeout(500);
-  expect(await picture()).toBe(calm);
+  await save(page).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await expect.poll(() => framesAsked(page)).toBe(0);
   expect(errors).toEqual([]);
 });
 
-test("ohne Grafikkarte liegen die Tropfen als Bild auf dem Blatt", async ({ page }) => {
+test("nach der letzten Berührung kommt das Wasser zur Ruhe und braucht keinen Strom mehr", async ({ page }) => {
+  await page.clock.install();
+  await openDiary(page);
+  await choice(page, "Stimmung", "4, gut").click();
+  await drawn(page);
+  expect(await framesAsked(page)).toBeGreaterThan(0);
+  await page.clock.fastForward(20_000);
+  await expect.poll(() => framesAsked(page)).toBe(0);
+});
+
+test("ein langsames Gerät zeichnet gröber", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = (draw) => window.setTimeout(() => draw(performance.now()), 70);
+    window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+  });
+  await openDiary(page);
+  await drawn(page);
+  const width = () => sheet(page).evaluate((canvas: HTMLCanvasElement) => canvas.width);
+  const before = await width();
+  await expect.poll(width).toBeLessThan(before);
+});
+
+test("nimmt das System die Grafik weg, zeichnet das Blatt danach weiter", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "nur Chromium kann den Verlust nachstellen");
+  await openDiary(page);
+  await drawn(page);
+  await sheet(page).evaluate((canvas: HTMLCanvasElement) => {
+    const extension = canvas.getContext("webgl")!.getExtension("WEBGL_lose_context")!;
+    canvas.addEventListener("webglcontextlost", () => setTimeout(() => extension.restoreContext(), 700), { once: true });
+    extension.loseContext();
+  });
+  await expect(sheet(page)).not.toHaveAttribute("data-drawn");
+  await drawn(page);
+});
+
+test("ohne Grafikkarte liegen die Tropfen als Bild auf dem Blatt, und beim Speichern verschwindet keiner", async ({ page }) => {
   await page.addInitScript(() => (HTMLCanvasElement.prototype.getContext = () => null));
   await openDiary(page);
   await choice(page, "Stimmung", "5, sehr gut").click();
-  await expect(page.getByRole("main").locator("canvas + svg path")).toHaveCount(1);
+  const drops = page.getByRole("main").locator("canvas + svg path");
+  await expect(drops).toHaveCount(1);
+  const fewest = await drops.first().evaluateHandle((path) => {
+    const seen = { count: 1 };
+    const svg = path.closest("svg")!;
+    new MutationObserver(() => (seen.count = Math.min(seen.count, svg.querySelectorAll("path").length))).observe(svg, { childList: true, subtree: true });
+    return seen;
+  });
+  await save(page).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  await expect(entries(page)).toHaveCount(1);
+  await expect(drops).toHaveCount(1);
+  expect(await fewest.evaluate(({ count }) => count)).toBe(1);
+
+  // Das nächste Formular ist leer, erst mit der ersten Angabe fällt ein neuer Tropfen.
+  await choice(page, "Energie", "2, niedrig").click();
+  await expect(drops).toHaveCount(2);
+  await expect(page.getByText("Gespeichert.")).toBeHidden();
 });
 
 test("Marken rechnen ihr Koffein dazu", async ({ page }) => {
