@@ -65,6 +65,21 @@ test("bei weniger Bewegung steht das Blatt sofort still, auch nach dem Speichern
   expect(errors).toEqual([]);
 });
 
+test("auf langsamen Geräten zeichnet das Blatt nach wenigen Bildern gröber", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { frames: 0 });
+    window.requestAnimationFrame = (draw) => window.setTimeout(() => {
+      const canvas = document.querySelector("main canvas") as HTMLCanvasElement | null;
+      if (canvas && canvas.width * canvas.height > 70_000) (window as unknown as { frames: number }).frames++;
+      draw(performance.now());
+    }, 200);
+  });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openDiary(page);
+  await expect.poll(() => sheet(page).evaluate((canvas: HTMLCanvasElement) => canvas.width * canvas.height)).toBeLessThan(70_000);
+  expect(await page.evaluate(() => (window as unknown as { frames: number }).frames)).toBeLessThan(8);
+});
+
 test("nach der letzten Berührung kommt das Wasser zur Ruhe und braucht keinen Strom mehr", async ({ page }) => {
   await page.clock.install();
   await openDiary(page);
@@ -82,9 +97,8 @@ test("ein langsames Gerät zeichnet gröber", async ({ page }) => {
   });
   await openDiary(page);
   await drawn(page);
-  const width = () => sheet(page).evaluate((canvas: HTMLCanvasElement) => canvas.width);
-  const before = await width();
-  await expect.poll(width).toBeLessThan(before);
+  // Verglichen wird mit der vollen Größe: Bis der Test nachsieht, kann das Blatt schon gröber sein.
+  await expect.poll(() => sheet(page).evaluate((canvas: HTMLCanvasElement) => canvas.width / canvas.offsetWidth)).toBeLessThan(1);
 });
 
 test("nimmt das System die Grafik weg, zeichnet das Blatt danach weiter", async ({ page, browserName }) => {
@@ -421,10 +435,17 @@ test("geht beim Anlegen eines Feldes die Antwort verloren, stimmt die Meldung tr
   await expect(page.getByRole("list", { name: "Eigene Felder" }).getByRole("listitem")).toHaveCount(2);
 });
 
-test("ältere Einträge stehen auf der nächsten Seite", async ({ page }) => {
-  test.slow();
-  await openDiary(page);
-  for (let count = 1; count <= 21; count++) await writeNote(page, `Eintrag Nummer ${count}.`);
+test("ältere Einträge stehen auf der nächsten Seite", async ({ page, request }) => {
+  const email = await openDiary(page);
+  // Direkt in die Datenbank: 20 Einträge über das Formular dauern auf langsamen Rechnern über eine Minute.
+  const headers = { apikey: "sb_publishable_test" };
+  const session = await (await request.post("http://localhost:3211/auth/v1/token?grant_type=password", { headers, data: { email, password: "richtiges-passwort" } })).json();
+  for (let count = 1; count <= 20; count++) {
+    const data = { id: crypto.randomUUID(), occurred_at: new Date(Date.now() - (21 - count) * 60_000).toISOString(), time_zone: "Europe/Berlin", note: `Eintrag Nummer ${count}.` };
+    const answer = await request.post("http://localhost:3211/rest/v1/entries", { headers: { ...headers, authorization: `Bearer ${session.access_token}` }, data });
+    expect(answer.ok(), await answer.text()).toBe(true);
+  }
+  await writeNote(page, "Eintrag Nummer 21.");
   await page.reload();
   await expect(entries(page)).toHaveCount(20);
   await expect(entries(page).first()).toContainText("Nummer 21.");
