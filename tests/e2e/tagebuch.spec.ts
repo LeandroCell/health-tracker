@@ -87,6 +87,23 @@ test("ein langsames Gerät zeichnet gröber", async ({ page }) => {
   await expect.poll(width).toBeLessThan(before);
 });
 
+test("reicht auch die gröbste Stufe nicht, steht das Wasser still und bremst die Seite nicht mehr", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = (draw) => window.setTimeout(() => draw(performance.now()), 70);
+    window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+  });
+  await openDiary(page);
+  await drawn(page);
+  // Von selbst käme es erst nach 13 Sekunden zur Ruhe.
+  await expect.poll(() => framesAsked(page), { timeout: 7_000 }).toBe(0);
+  // Eine Angabe ist trotzdem sofort zu sehen, danach ist wieder Ruhe.
+  const picture = async () => (await sheet(page).screenshot()).toString("base64");
+  const blank = await picture();
+  await choice(page, "Stimmung", "5, sehr gut").click();
+  await expect.poll(async () => (await picture()) !== blank).toBe(true);
+  await expect.poll(() => framesAsked(page), { timeout: 2_000 }).toBe(0);
+});
+
 test("nimmt das System die Grafik weg, zeichnet das Blatt danach weiter", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "nur Chromium kann den Verlust nachstellen");
   await openDiary(page);
