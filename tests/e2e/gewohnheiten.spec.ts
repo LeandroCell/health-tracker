@@ -62,7 +62,7 @@ function answers(page: Page) {
 test("ein neues Konto beginnt mit einem Tipp auf einen Vorschlag", async ({ page, request }) => {
   await open(page, request);
   await shown(page, "Womit fängst du an?");
-  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(4);
   await page.getByRole("button", { name: "Dehnen 3-mal pro Woche" }).click();
   await shown(page, "Dehnen");
   await expect(center(page)).toContainText("Abhaken");

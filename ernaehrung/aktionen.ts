@@ -10,7 +10,7 @@ import { parseBarcode } from "./barcode";
 import { getFoodByCode } from "./daten";
 import { type FoodErrors, type FoodRow, ownFood, parseFood } from "./eigene";
 import type { Answer } from "./naehrwerte";
-import { fetchFood } from "./open-food-facts";
+import { fetchBrands, fetchFood } from "./open-food-facts";
 
 const PAGE = "/eintragen/ernaehrung";
 const GONE = "Das Produkt gibt es nicht mehr.";
@@ -37,6 +37,12 @@ export async function lookUp(input: string): Promise<Answer | { kind: "invalid";
   if (own) return { kind: "found", source: "own", food: ownFood(own), id: own.id, unit: own.unit };
   const result = await fetchFood(parsed.code);
   return result.kind === "found" ? { ...result, source: "off" } : result;
+}
+
+/** Markenprodukte zum Suchwort. Es geht nur im Inhalt der Anfrage an unseren Server, nie in der Adresse. */
+export async function searchBrands(input: unknown) {
+  await requirePerson();
+  return fetchBrands(typeof input === "string" ? input : "");
 }
 
 /** Ändert ein eigenes Produkt. Ohne Treffer gibt es die Kennung nicht, oder sie gehört jemand anderem. */

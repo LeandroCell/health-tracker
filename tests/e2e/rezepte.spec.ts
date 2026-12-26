@@ -6,7 +6,7 @@ const PATH = "/eintragen/ernaehrung";
 const LARGEST = "html { font-size: 51px !important; }";
 
 const day = (page: Page) => page.getByRole("region", { name: "Heute", exact: true });
-const entries = (page: Page) => day(page).getByRole("list", { name: "Einträge" });
+const entries = (page: Page) => day(page).getByRole("group", { name: "Einträge" });
 const total = (page: Page, name: string) => day(page).getByRole("group", { name, exact: true });
 const recipes = (page: Page) => page.getByRole("region", { name: "Rezepte" });
 const own = (page: Page) => page.getByRole("region", { name: "Eigene Produkte" });
@@ -183,6 +183,16 @@ test("eintragen: eine Zeile je Rezept, aufgeklappt die Zutaten, ändern, lösche
   await expect(day(page).getByRole("heading", { name: "Einträge" })).toBeFocused();
   await expect(entries(page).getByRole("listitem")).toHaveCount(1);
   await expect(total(page, "Energie")).toContainText("0 kcal");
+});
+
+test("die Zutaten eines Rezepts stehen nicht einzeln unter „Zuletzt gegessen“", async ({ page }) => {
+  await open(page);
+  await porridge(page);
+  await eat(page, "1");
+  await expect(entries(page)).toContainText("Porridge");
+  await page.goto(PATH);
+  await expect(entries(page)).toContainText("Porridge");
+  await expect(page.getByRole("list", { name: "Zuletzt gegessen" })).toHaveCount(0);
 });
 
 test("Einkaufsliste: hinzufügen, abhaken, Abgehaktes unten und entfernen, ein Rezept auf die Liste", async ({ page }) => {

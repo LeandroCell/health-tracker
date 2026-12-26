@@ -70,6 +70,8 @@ const diary = [
   [1, "09:10", 3, 3, 3, { caffeine_mg: 160 }], [1, "21:30", 4, 5, 2], [2, "19:00", 1, 1, 5], [3, "13:15", 3, 2, 3], [3, "22:00", 5, 5, 1, { alcohol_drinks: 1 }],
   [4, "20:15", 4, 4, 1], [5, "18:45", 2, 3, 4], [6, "21:10", 3, 4, 2], [7, "12:00", 2, 2, 3], [8, "20:30", 5, 3, 1], [9, "19:40", 3, 3, 2],
 ];
+/** Ein erfundener Tag: Uhrzeit, Name, Menge in Gramm, dann je 100 g kcal, Fett, Kohlenhydrate und Eiweiß. */
+const meals = [["08:30", "Haferflocken", 80, 370, 7, 59, 13.5], ["08:30", "Joghurt", 200, 62, 3.5, 4, 3.5], ["12:45", "Reis mit Hähnchen", 450, 145, 3.5, 18, 10.5], ["16:00", "Banane", 120, 89, 0.3, 20, 1.1], ["19:10", "Vollkornbrot mit Käse", 180, 265, 9.5, 31, 12.5]];
 async function fillByHand(email) {
   const headers = { "content-type": "application/json", apikey: "sb_publishable_test" };
   const post = async (path, body) => {
@@ -81,6 +83,11 @@ async function fillByHand(email) {
   for (const [index, [ago, clock, mood, energy, stress, more]] of diary.entries())
     // Feste Kennungen, denn aus ihnen ergibt sich der Platz jedes Tropfens. Hell und Dunkel zeigen so dasselbe Bild.
     await post("/rest/v1/entries", { id: `${(Math.imul(index + 1, 2654435761) >>> 0).toString(16).padStart(8, "0")}-${email.includes("dark") ? "a" : "b"}${String(index).padStart(3, "0")}-4111-8111-${(Math.imul(index + 5, 1597334677) >>> 0).toString(16).padStart(8, "0")}1111`, occurred_at: `${dayBefore(ago)}T${clock}:00+01:00`, time_zone: "Europe/Berlin", custom: {}, mood, energy, stress, caffeine_mg: null, alcohol_drinks: null, breathing_minutes: null, meditation_minutes: null, note: null, ...more });
+  for (const [clock, name, amount, kcal, fat, carbohydrates, protein] of meals)
+    await post("/rest/v1/food_log", { id: crypto.randomUUID(), occurred_at: `${dayBefore(0)}T${clock}:00+01:00`, time_zone: "Europe/Berlin", name, amount, unit: "g", kcal, fat, carbohydrates, protein });
+  for (const clock of ["09:00", "11:30", "14:00", "17:30", "19:00"])
+    await post("/rest/v1/food_log", { id: crypto.randomUUID(), occurred_at: `${dayBefore(0)}T${clock}:00+01:00`, time_zone: "Europe/Berlin", name: "Wasser", amount: 350, unit: "ml", water: true });
+  await post("/rest/v1/nutrition_goals", { kcal: 2200, protein: 120, fat: 70, carbohydrates: 260, water: 2500 });
   const weekday = (new Date(midnight).getUTCDay() + 6) % 7;
   for (const [name, symbol, weekly_goal, weeks] of habits) {
     const id = crypto.randomUUID();
@@ -179,6 +186,19 @@ async function shoot(browser, colorScheme) {
   shots.line = await part(page.locator("#verlauf figure svg").first());
   await open("/eintragen/gewohnheiten", "main div[aria-hidden='true'], button[aria-haspopup='dialog'] { display: none !important }");
   shots.rings = await part(page.getByRole("img", { name: /^Dehnen, die letzten/ }).locator(".."));
+  await open("/eintragen/ernaehrung", "[class*='glass'] [role='group'] { visibility: hidden !important }");
+  await page.locator("canvas[data-drawn]").waitFor();
+  shots.food = data(await page.locator("canvas[data-drawn]").locator("xpath=..").screenshot());
+  // Ein Trainingstag und die Pause nach dem ersten Satz. Am schmalen Bild sitzt der Körper größer.
+  const stage = page.locator("section[class*='stage']").first();
+  await open("/eintragen/training?plan=gym&tag=1", "section[class*='stage'] > a, section[class*='stage'] > fieldset { display: none !important }");
+  shots.body = await part(stage);
+  await open("/eintragen/training/start?plan=gym&tag=1", "[class*='minor'], [class*='burning'], [class*='track'] { display: none !important }");
+  for (const name of ["Los", "Früher fertig", "Pause beenden", "Früher fertig", "Pause beenden", "Satz geschafft"]) await page.getByRole("button", { name, exact: true }).click();
+  await page.getByLabel("Gewicht", { exact: true }).fill("62,5");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(500);
+  shots.rest = await part(stage);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await open("/eintragen/atemuebung");
   await page.getByRole("button", { name: "Starten", exact: true }).click();
@@ -238,6 +258,10 @@ const features = ({ dark, shots }) => `<style>${base(dark)}
   .night > img { margin-top: 0 }
   .rings { height: auto; display: grid; grid-template-columns: 1fr 960px; align-items: center; padding: 20px 30px 20px 68px; background: radial-gradient(760px 700px at 1160px 50%, ${dark ? "#0c5a41" : "#a9e6d0"}, var(--tile)) }
   .rings > img { margin: 0 }
+  .train { height: auto; padding-bottom: 60px; color: #fff; background: radial-gradient(1000px 900px at 24% 42%, #4a2442, #221a33 60%, #15111f) }
+  .train p { color: #cfc8dd }
+  .train div { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; margin: 48px -24px 0 }
+  .train img { display: block; width: 100% }
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 64px }
   .icon { display: grid; place-items: center; width: 132px; height: 132px; margin-bottom: 34px; border-radius: 38px }
   h3 { font-size: 54px; font-weight: 700; letter-spacing: -0.03em }
@@ -247,8 +271,10 @@ const features = ({ dark, shots }) => `<style>${base(dark)}
   <section class="wide night"><h2>Schlaf</h2><p>Unter dem Mond taucht die Nacht ab, bis in den Tiefschlaf.</p><img src="${shots.night}"></section>
   <section class="high center"><h2>Erholung</h2><p>Gut, Normal oder Niedrig, immer mit dem Grund dazu</p><img src="${shots.recovery}"></section>
   <section class="high"><h2>Gewicht</h2><p>Vom Start bis zum Ziel, mit Prognose</p><img class="scale" src="${shots.scale}"><img src="${shots.line}"></section>
+  <section class="wide train"><h2>Training</h2><p>Pläne für Gym und Zuhause. In der Pause steht dein letztes Gewicht schon da.</p><div><img src="${shots.body}"><img src="${shots.rest}"></div></section>
   <section class="wide rings"><div><h2>Gewohnheiten</h2><p>Jeder Haken ist ein Stück, jede Woche ein Ring</p></div><img src="${shots.rings}"></section>
   <section class="wide diary"><h2>Tagebuch</h2><p>Jeder Eintrag ist ein Tropfen: Farbe für Stimmung, Größe für Energie, Wellen für Stress.</p><img src="${shots.drops}"></section>
+  <section class="wide diary"><h2>Ernährung</h2><p>Was du isst und trinkst, füllt die Scheibe deines Tages.</p><img src="${shots.food}"></section>
   <section class="wide breath"><div><h2>Atemübung</h2><p>Ruhige Minuten, die danach im Tagebuch stehen</p></div><img src="${shots.breath}"></section>
   <section class="wide" style="height:auto"><h2>Kommt von selbst</h2><div class="steps">
     <div>${icon("M8 7V4.500A1.500 1.500 0 0 1 9.500 3h5A1.500 1.500 0 0 1 16 4.500V7M8 17v2.500A1.500 1.500 0 0 0 9.500 21h5a1.500 1.500 0 0 0 1.500-1.500V17M8.500 7h7A2.500 2.500 0 0 1 18 9.500v5a2.500 2.500 0 0 1-2.500 2.500h-7A2.500 2.500 0 0 1 6 14.500v-5A2.500 2.500 0 0 1 8.500 7zM12 10v2.200l1.500 1", "#1b7d92")}<h3>Uhr misst</h3><p>Tag und Nacht</p></div>

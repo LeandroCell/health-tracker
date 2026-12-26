@@ -13,10 +13,12 @@ const TOLERANCE = 5 * 60_000;
 
 /** Symbole zur Auswahl. Die Tabelle nimmt nur Kleinbuchstaben. */
 export const symbols = {
-  check: "Haken", drop: "Wasser", leaf: "Blatt", dumbbell: "Hantel", steps: "Schritte", book: "Buch", pen: "Stift",
+  check: "Haken", drop: "Wasser", leaf: "Blatt", dumbbell: "Training", steps: "Schritte", book: "Buch", pen: "Stift",
   phone: "Handy", moon: "Mond", sun: "Sonne", heart: "Herz", wind: "Atem", fork: "Essen", music: "Musik", star: "Stern",
 } as const satisfies Partial<Record<IconName, string>>;
 export type Symbol = keyof typeof symbols;
+/** Gewohnheiten mit diesem Symbol hakt ein Training in der App selbst ab. */
+export const TRAINING: Symbol = "dumbbell";
 export const isSymbol = (value: unknown): value is Symbol => typeof value === "string" && Object.hasOwn(symbols, value);
 
 /** Kennt die App das gespeicherte Symbol nicht, zeigt sie einen Haken. */

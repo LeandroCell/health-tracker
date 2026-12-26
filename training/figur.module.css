@@ -1,0 +1,46 @@
+/* Vorn die gezeichnete Figur, dahinter die einfache für Geräte ohne Grafikkarte. */
+.body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.body[data-pick] {
+  cursor: pointer;
+}
+
+.body canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.body canvas[data-drawn] {
+  opacity: 1;
+}
+
+.body canvas[data-drawn] + svg {
+  visibility: hidden;
+}
+
+.flat {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: #2c2740;
+  stroke: #2c2740;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.flat line {
+  stroke: #453d5c;
+}
+
+.flat line[data-hot] {
+  stroke: #ff7a3d;
+}

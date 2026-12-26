@@ -46,7 +46,7 @@ test("doppelt geschickte Messungen zählen einmal", () => {
 
 describe("Zahlen und Einheiten", () => {
   test.each([
-    ["active_kcal", "12,5", "kcal", 12.5], ["active_kcal", "12.5", "Cal", 12.5], ["active_kcal", "41,84", "kJ", 10], ["active_kcal", "1.234,5", "kcal", 1234.5],
+    ["active_kcal", "12,5", "kcal", 12.5], ["active_kcal", "12.5", "Cal", 12.5], ["active_kcal", "41,84", "kJ", 10], ["active_kcal", "41840", "J", 10], ["active_kcal", "1.234,5", "kcal", 1234.5],
     ["active_kcal", "1,234.5", "kcal", 1234.5], ["active_kcal", "12500", "cal", 12.5],
     ["active_kcal", "1\u202f234,5", "kcal", 1234.5], ["active_kcal", "5,2E-05", "kcal", 0.000052], ["heart_rate", "61 count/min", "count/min", 61],
     ["distance_km", "1500", "m", 1.5], ["distance_km", "1", "mi", 1.609344],

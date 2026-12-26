@@ -253,7 +253,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die neuen Wer
 
 ## 19. Lesezugang auf alles (Ergänzung zu 1.12)
 
-**Am 26.12.2026 in `health-test` ausgeführt und kontrolliert, in `health-echt` noch nicht.** In `health-test` nicht noch einmal ausführen. Vor dem Veröffentlichen der App, sonst antwortet der Lesezugang mit einer Störung. Die jetzige App läuft vorher und nachher weiter und gibt bis dahin nichts Zusätzliches heraus. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270106000000_lesezugang_alles.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**Am 26.12.2026 in `health-test` und `health-echt` ausgeführt und kontrolliert.** Nicht noch einmal ausführen. Vor dem Veröffentlichen der App, sonst antwortet der Lesezugang mit einer Störung. Die jetzige App läuft vorher und nachher weiter und gibt bis dahin nichts Zusätzliches heraus. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270106000000_lesezugang_alles.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `true`, `false`, `false`:
 
@@ -268,7 +268,7 @@ Neue Tabellen gibt es nicht, die Sicherung bleibt, wie sie ist.
 
 ## 20. Tagesprotokoll und Ziele (5.2)
 
-**Am 26.12.2026 in `health-test` ausgeführt und kontrolliert, in `health-echt` noch nicht.** In `health-test` nicht noch einmal ausführen. Nach der Datei aus Abschnitt 19 und vor dem Veröffentlichen der App, sonst antwortet der Lesezugang mit einer Störung, und die Seite „Ernährung“ lässt sich nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270107000000_tagesprotokoll.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**Am 26.12.2026 in `health-test` und `health-echt` ausgeführt und kontrolliert.** Nicht noch einmal ausführen. Nach der Datei aus Abschnitt 19 und vor dem Veröffentlichen der App, sonst antwortet der Lesezugang mit einer Störung, und die Seite „Ernährung“ lässt sich nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270107000000_tagesprotokoll.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `2`, `8`, `true`, `true`, `true`, `false`:
 
@@ -284,7 +284,25 @@ select (select count(*) from pg_class where oid in ('public.food_log'::regclass,
 
 Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin das Tagesprotokoll und die Ziele.
 
-## 21. Rezepte und Einkaufsliste (5.3)
+## 21. Trainings (4.2)
+
+**Am 26.12.2026 in `health-test` und `health-echt` ausgeführt und kontrolliert.** Nicht noch einmal ausführen, nur den letzten Block, siehe unten. Erst nach der Datei aus Abschnitt 20 und vor dem Veröffentlichen der App. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270110000000_trainings.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `3`, `true`, `true`, `false`:
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.workouts'::regclass) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'workouts') as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.food_log%public.workouts%public.nutrition_goals%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.food_log%public.workouts%public.nutrition_goals%' as loeschen,
+  has_column_privilege('authenticated', 'public.workouts', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.workouts', 'name', 'update') as zu_viel;
+```
+
+**Reihenfolge:** Die Datei ergänzt „Herunterladen“ und „Löschen“ und lässt alles andere stehen, auch die Rezepte aus 5.3. Die Dateien zu Rezepten und Freigaben legen beide Funktionen dagegen ganz neu an. Läuft eine davon erst nach dieser Datei, fehlen dort die Trainings. Dann den letzten Block ab `do $do$` noch einmal ausführen und die Kontrolle wiederholen.
+
+Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Trainings.
+
+## 22. Rezepte und Einkaufsliste (5.3)
 
 **Am 26.12.2026 in `health-test` ausgeführt und kontrolliert, in `health-echt` noch nicht.** In `health-test` nicht noch einmal ausführen. Nach der Datei aus Abschnitt 20 und vor dem Veröffentlichen der App, sonst antwortet der Lesezugang mit einer Störung, und die Seite „Ernährung“ lässt sich nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270108000000_rezepte.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
@@ -302,6 +320,8 @@ select (select count(*) from pg_class where oid in ('public.recipes'::regclass, 
     or has_column_privilege('authenticated', 'public.recipe_items', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.recipe_items', 'person_id', 'update')
     or has_column_privilege('authenticated', 'public.shopping_items', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.shopping_items', 'person_id', 'update') as person;
 ```
+
+**In `health-echt` läuft diese Datei nach den Trainings aus Abschnitt 21.** Sie legt „Herunterladen“ und „Löschen“ neu an, deshalb danach den letzten Block von `20270110000000_trainings.sql` ab `do $do$` noch einmal ausführen und beide Kontrollen prüfen.
 
 Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Rezepte und die Einkaufsliste.
 

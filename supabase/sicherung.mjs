@@ -23,6 +23,7 @@ export const TABLES = [
   { name: "habit_checks", order: "person_id,habit_id,day" },
   { name: "foods", order: "id" },
   { name: "food_log", order: "id" },
+  { name: "workouts", order: "id" },
   { name: "nutrition_goals", order: "person_id" },
   // Zutaten verweisen auf Rezepte.
   { name: "recipes", order: "id" },
