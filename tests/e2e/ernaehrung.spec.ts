@@ -61,8 +61,8 @@ async function fakeCamera(page: Page, camera: Camera) {
       kamera.tracks.push(...stream.getTracks());
       return stream;
     };
-    if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = getUserMedia;
-    else Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia } });
+    // Nicht an `navigator.mediaDevices` hängen: WebKit unter Linux räumt das Objekt zwischendurch weg, dann antwortet wieder die echte Kamera.
+    Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia } });
   }, camera);
 }
 
