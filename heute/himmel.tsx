@@ -76,52 +76,70 @@ export function Skyline({ part, horizon: { level, sun, water, path, rest, marks,
   part: "morning" | "evening"; horizon: Horizon; label: string; small?: boolean; children: ReactNode;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const view = useRef({ level, sun });
+  const redraw = useRef<() => void>(undefined);
+
+  // Kommt man in die App zurück, steht die Sonne etwas weiter. Dann ändern sich nur die Zahlen, das Bild bleibt stehen.
+  useEffect(() => {
+    view.current = { level, sun: { x: sun.x, y: sun.y, up: sun.up } };
+    redraw.current?.();
+  }, [level, sun.x, sun.y, sun.up]);
 
   useEffect(() => {
     const canvas = ref.current!;
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
-    let paint: ((now: number) => void) | null = null;
+    const begin = performance.now();
+    let ready: ReturnType<typeof prepare> = null;
     let [frame, visible] = [0, true];
-    const draw = (now: number) => {
-      frame = 0;
-      if (!paint) return;
-      paint(now);
+
+    const paint = (now: number) => {
+      if (!ready) return;
+      const { gl, at } = ready;
+      const { level: horizon, sun: place } = view.current;
+      ["top", "middle", "low", "light", "water"].forEach((name, index) => gl.uniform3fv(at(name), paletteOf(part, place.up)[index]!));
+      gl.uniform2f(at("size"), canvas.width, canvas.height);
+      gl.uniform2f(at("sun"), place.x / 100, 1 - place.y / 100);
+      gl.uniform1f(at("level"), 1 - horizon / 100);
+      gl.uniform1f(at("up"), place.up);
+      // Auf der Karte steht die Schrift näher am Horizont, deshalb wird es dort früher dunkel.
+      gl.uniform1f(at("reach"), small ? 0.52 : 1);
+      gl.uniform1f(at("time"), small || calm.matches ? 20 : 20 + Math.max(0, now - begin) / 1000);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
       canvas.dataset.drawn = "";
-      if (visible && !small && !calm.matches) frame = requestAnimationFrame(draw);
+    };
+    const draw = (now: number) => {
+      paint(now);
+      frame = ready && visible && !small && !calm.matches ? requestAnimationFrame(draw) : 0;
     };
     const wake = () => { frame ||= requestAnimationFrame(draw); };
     const start = () => {
-      const scale = Math.min(devicePixelRatio, 2);
-      [canvas.width, canvas.height] = [Math.round(canvas.offsetWidth * scale), Math.round(canvas.offsetHeight * scale)];
-      const ready = prepare(canvas, FRAGMENT);
-      if (!ready) return;
-      const { gl, at } = ready;
-      const colors = paletteOf(part, sun.up);
-      ["top", "middle", "low", "light", "water"].forEach((name, index) => gl.uniform3fv(at(name), colors[index]!));
-      gl.uniform2f(at("size"), canvas.width, canvas.height);
-      gl.uniform2f(at("sun"), sun.x / 100, 1 - sun.y / 100);
-      gl.uniform1f(at("level"), 1 - level / 100);
-      gl.uniform1f(at("up"), sun.up);
-      // Auf der Karte steht die Schrift näher am Horizont, deshalb wird es dort früher dunkel.
-      gl.uniform1f(at("reach"), small ? 0.52 : 1);
-      const [time, begin] = [at("time"), performance.now()];
-      paint = (now) => {
-        gl.uniform1f(time, calm.matches ? 20 : 20 + Math.max(0, now - begin) / 1000);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-      };
+      ready = prepare(canvas, FRAGMENT);
       wake();
+    };
+    // Eine neue Größe leert die Fläche. Gezeichnet wird deshalb sofort, sonst blitzt der Verlauf darunter auf.
+    const fit = () => {
+      const scale = Math.min(devicePixelRatio, 2);
+      const [width, height] = [Math.round(canvas.offsetWidth * scale), Math.round(canvas.offsetHeight * scale)];
+      if (canvas.width === width && canvas.height === height) return;
+      [canvas.width, canvas.height] = [width, height];
+      ready?.gl.viewport(0, 0, width, height);
+      paint(performance.now());
     };
     // iOS nimmt Apps im Hintergrund die Grafikkarte weg und gibt sie später zurück.
     const lost = (event: Event) => {
       event.preventDefault();
-      paint = null;
+      ready = null;
       delete canvas.dataset.drawn;
     };
     const watcher = new IntersectionObserver((entries) => {
       visible = entries.at(-1)!.isIntersecting;
       if (visible) wake();
     });
-    const resized = new ResizeObserver(start);
+    const resized = new ResizeObserver(fit);
+
+    fit();
+    start();
+    redraw.current = wake;
     resized.observe(canvas);
     watcher.observe(canvas);
     canvas.addEventListener("webglcontextlost", lost);
@@ -129,18 +147,17 @@ export function Skyline({ part, horizon: { level, sun, water, path, rest, marks,
     calm.addEventListener("change", wake);
     return () => {
       cancelAnimationFrame(frame);
-      paint = null;
+      redraw.current = undefined;
       watcher.disconnect();
       resized.disconnect();
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", start);
       calm.removeEventListener("change", wake);
-      const gl = canvas.getContext("webgl");
-      gl?.deleteProgram(gl.getParameter(gl.CURRENT_PROGRAM));
       // Browser erlauben nur wenige Zeichenflächen zugleich.
+      const gl = ready?.gl;
       setTimeout(() => canvas.isConnected || gl?.getExtension("WEBGL_lose_context")?.loseContext());
     };
-  }, [part, level, sun.x, sun.y, sun.up, small]);
+  }, [part, small]);
 
   const place = (x: number, y: number) => ({ left: `${x}%`, top: `${y}%` });
   return (
@@ -162,7 +179,7 @@ export function Skyline({ part, horizon: { level, sun, water, path, rest, marks,
         </svg>
         {sun.up > 0 && <i className={styles.sun} style={place(sun.x, sun.y)} />}
         {!small && dots.map(({ x, y, icon, count }) => <span key={x} className={styles.dot} style={place(x, y)}>{count > 1 ? count : <Icon name={icon} />}</span>)}
-        {!small && marks.map(({ x, text }) => <span key={text + x} className={styles.mark} style={place(x, level)} data-edge={x < 12 ? "start" : x > 88 ? "end" : undefined}>{text}</span>)}
+        {!small && marks.map(({ x, text }) => <span key={text + x} className={styles.mark} style={place(x, level)} data-edge={x < 12 ? "start" : undefined}>{text}</span>)}
       </div>
       <div className={styles.words}>{children}</div>
     </div>

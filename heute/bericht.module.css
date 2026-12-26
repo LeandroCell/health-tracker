@@ -5,7 +5,9 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  height: 430px;
+  /* Wächst mit der Schriftgröße, damit bei großer Schrift nichts abgeschnitten wird. */
+  display: flow-root;
+  min-height: 27rem;
   margin-top: 18px;
   border-radius: 30px;
   background: #1d3a86 linear-gradient(#1d3a86 24%, #6f79d8 38%, #ffb48f 54%, #1a2466 54%, #0e1440);
@@ -18,12 +20,12 @@
 }
 
 .sky[data-part="evening"][data-night] {
+  --dark: #0b0d2e;
   background: #0b0d2e linear-gradient(#0b0d2e 28%, #1d1f57 52%, #3f3a86 78%, #0b0c2c 78%);
 }
 
 .sky[data-small] {
-  background-image: linear-gradient(var(--dark) 52%, transparent 74%);
-  height: 184px;
+  min-height: 11.5rem;
   margin-top: 0;
   border-radius: 26px;
 }
@@ -121,17 +123,37 @@
   transform: translateX(-50%);
 }
 
+/* Über dem Wasser. Das Aufwachen steht links von seiner Stelle, denn rechts davon steigt die Sonne auf. */
 .sky[data-part="morning"] .mark {
-  margin-top: -26px;
+  margin-top: -6px;
   color: #1a1f4d;
+  transform: translate(-20%, -100%);
+}
+
+.sky[data-part="morning"] .mark:last-of-type {
+  transform: translate(calc(-100% - 14px), -100%);
 }
 
 .mark[data-edge="start"] { transform: translateX(-20%); }
-.mark[data-edge="end"] { transform: translateX(-90%); }
 
 .words {
+  text-wrap: balance;
   position: relative;
+  margin-bottom: 13rem;
   padding: 20px 22px;
+}
+
+.sky[data-small] .words {
+  margin-bottom: 4.5rem;
+}
+
+/* Hinter der Schrift bleibt es dunkel, auch wenn sie groß ist oder über mehrere Zeilen läuft. */
+.words::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1rem;
+  z-index: -1;
+  background: linear-gradient(var(--dark) 60%, transparent);
 }
 
 .big {
@@ -188,12 +210,6 @@
 
 .card:active {
   transform: scale(0.98);
-}
-
-.waiting {
-  height: 184px;
-  border-radius: 26px;
-  background: var(--fill, rgb(120 120 128 / 0.16));
 }
 
 .plain {

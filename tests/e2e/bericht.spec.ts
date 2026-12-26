@@ -2,7 +2,7 @@ import { type APIRequestContext, type Page, expect, test } from "@playwright/tes
 import { localDay } from "../../diagramme/zeitraum";
 import { momentOf } from "../../heute/bericht";
 import { shiftDay } from "../../heute/rechnen";
-import { createKey, expectReadable, packet, signIn } from "../support/konto";
+import { createKey, expectReadable, packet, setBroken, signIn } from "../support/konto";
 
 const API = "http://localhost:3211";
 const today = () => localDay(new Date(), "Europe/Berlin");
@@ -80,6 +80,22 @@ test("Morgenbericht mit Nacht, Erholung und dem, was gestern war", async ({ page
   await expect(page.getByRole("region", { name: "Phasen dieser Nacht" })).toBeVisible();
 });
 
+test("solange die letzte Nacht fehlt, steht dort auch keine Erholung von gestern", async ({ page, request }) => {
+  const email = await signIn(page);
+  const key = await createKey(page);
+  const yesterday = shiftDay(today(), -1);
+  const dailyMetrics = Array.from({ length: 21 }, (_, ago) => shiftDay(yesterday, -ago)).flatMap((day) => [{ day, metric: "sleep_minutes", value: 420 }, { day, metric: "resting_hr", value: 55 }]);
+  expect((await request.post("/api/ingest", { data: { ...packet, dailyMetrics, sleepSegments: [] }, headers: { authorization: `Bearer ${key}` } })).status()).toBe(200);
+  // Gestern gab es nur eine Notiz. Daraus wird ein Satz, keine leere Liste.
+  await (await device(request, email)).entry(`${yesterday}T12:00:00Z`, { note: "Nur für mich" });
+  await page.goto("/morgen");
+  await expect(page.getByText("Die letzte Nacht ist noch nicht da.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Letzte Nacht" })).toHaveCount(0);
+  await expect(page.getByText("1 Eintrag. Notizen und eigene Felder stehen im Tagebuch.")).toBeVisible();
+  await expect(rows(page, "Gestern")).toHaveCount(0);
+  await expect(page.getByText("Nur für mich")).toHaveCount(0);
+});
+
 test("Rückblick zeigt nur Einträge seines Tages und nichts vom anderen Konto", async ({ page, request, browser }) => {
   const email = await signIn(page);
   const other = await device(request, email);
@@ -99,6 +115,32 @@ test("Rückblick zeigt nur Einträge seines Tages und nichts vom anderen Konto",
   await stranger.goto("/abend");
   await expect(stranger.getByRole("heading", { level: 3, name: "Noch kein Eintrag" })).toBeVisible();
   await stranger.context().close();
+});
+
+test("fällt nur ein Teil aus, bleibt der Rest stehen", async ({ page, request }) => {
+  const email = await signIn(page);
+  await sendNight(request, await createKey(page));
+  await (await device(request, email)).entry(`${moment().day}T11:00:00Z`, { mood: 5 });
+  await setBroken(request, email, "sleep_segments");
+  await page.goto("/morgen");
+  await expect(page.getByText("Deine Schlafphasen lassen sich gerade nicht laden.")).toBeVisible();
+  await expect(page.getByText("geschlafen, wie sonst")).toBeVisible();
+  await expect(rows(page, "Letzte Nacht")).toHaveText([/Erholung.*Gut/]);
+  await page.goto("/abend");
+  await expect(page.getByText("Deine Schlafphasen lassen sich gerade nicht laden.")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "sehr gut" })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Erholung" })).toContainText("Gut");
+
+  await setBroken(request, email, "entries");
+  await page.goto("/abend");
+  await expect(page.getByText("Dein Tagebuch lässt sich gerade nicht laden.")).toBeVisible();
+  await expect(page.getByText("Noch kein Eintrag")).toHaveCount(0);
+  await page.goto("/morgen");
+  await expect(rows(page, "Letzte Nacht")).toHaveCount(2);
+  await expect(rows(page, "Gestern")).toHaveText([/Schritte.*8\.123/]);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Erholung" })).toContainText("Gut");
 });
 
 test("„Heute“ zeigt die Karte passend zur Tageszeit", async ({ page }) => {
@@ -130,3 +172,28 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
   });
 }
+
+test("bei doppelter Schrift passt der Text ins Bild, und beim Zurückkehren bleibt das Bild stehen", async ({ page, request, browserName }) => {
+  // Das simulierte iPhone hat nicht überall eine Grafikkarte. Dort bleibt der Verlauf darunter.
+  const expectDrawn = async () => { if (browserName === "chromium") await expect(canvas).toHaveAttribute("data-drawn", ""); };
+  await signIn(page);
+  await sendNight(request, await createKey(page));
+  await page.goto("/morgen");
+  const canvas = page.locator("canvas").first();
+  // Die Breite setzt erst die fertig aufgebaute Seite. Vorher tauscht React das vorläufige Bild noch aus.
+  await expect(canvas).toHaveAttribute("width", /\d/);
+  await expectDrawn();
+  await canvas.evaluate((element) => { element.dataset.same = ""; });
+  const refreshed = page.waitForResponse((response) => new URL(response.url()).pathname === "/morgen");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await (await refreshed).finished();
+  await expect(canvas).toHaveAttribute("data-same", "");
+  await expectDrawn();
+
+  await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+  const room = await page.getByText("geschlafen, wie sonst").evaluate((text) => {
+    const sky = text.closest("[data-part]")!.getBoundingClientRect();
+    return sky.bottom - text.getBoundingClientRect().bottom;
+  });
+  expect(room).toBeGreaterThan(100);
+});

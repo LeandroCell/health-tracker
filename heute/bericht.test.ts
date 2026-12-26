@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type DiaryRow, diaryOf, diaryRows, momentOf } from "./bericht";
+import { type DiaryRow, clockText, diaryOf, diaryRows, isNight, momentOf } from "./bericht";
 
 const at = (iso: string) => momentOf(new Date(iso), "Europe/Berlin");
 const row = (occurred_at: string, values: Partial<DiaryRow> = {}): DiaryRow =>
@@ -58,4 +58,15 @@ describe("diaryOf", () => {
     expect(diaryRows(diaryOf([row("2026-01-15T07:00:00Z", { caffeine_mg: 0, alcohol_drinks: 1 })], "2026-01-15")!).map(({ value, detail }) => [value, detail])).toEqual([["0 mg", undefined], ["1 Getränk", undefined]]);
     expect(diaryRows(diaryOf([row("2026-01-15T07:00:00Z")], "2026-01-15")!)).toEqual([]);
   });
+});
+
+test("Uhrzeiten vor Mitternacht und danach", () => {
+  expect([-90, 0, 401, 1470].map(clockText)).toEqual(["22:30", "0:00", "6:41", "0:30"]);
+});
+
+test("Der Tag beginnt nur nach einer Nacht, nicht nach einem Nickerchen oder dem Sofa am Vorabend", () => {
+  // `rise` zählt ab 18 Uhr am Vorabend.
+  expect(isNight({ rise: 780, length: 440 })).toBe(true);
+  expect(isNight({ rise: 1200, length: 60 })).toBe(false);
+  expect(isNight({ rise: 270, length: 200 })).toBe(false);
 });

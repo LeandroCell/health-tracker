@@ -1,5 +1,6 @@
 /** Morgenbericht und Rückblick: welcher Tag gemeint ist und was im Tagebuch dazu steht. Tage sind Texte wie „2026-12-22“. */
 import { localDay } from "../diagramme/zeitraum";
+import type { PhaseNight } from "../schlaf/phasen";
 import { type Entry, scales } from "../tagebuch/eintrag";
 import { localTime } from "../tagebuch/zeit";
 import type { IconName } from "../ui/symbole";
@@ -9,13 +10,21 @@ export type Part = "morning" | "evening";
 /** `now`: Minuten seit Mitternacht des Tages. Nach Mitternacht läuft der Rückblick weiter, dann sind es mehr als 1440. */
 export type Moment = { part: Part | null; day: string; now: number };
 
-const [MORNING, NOON, EVENING, MIDNIGHT] = [4 * 60, 12 * 60, 18 * 60, 24 * 60];
+export const MIDNIGHT = 24 * 60;
+const [MORNING, NOON, EVENING] = [4 * 60, 12 * 60, 18 * 60];
 
 const minutesOf = (instant: Date, timeZone: string) => {
   const [hours, minutes] = localTime(instant, timeZone).slice(11).split(":").map(Number) as [number, number];
   return hours * 60 + minutes;
 };
-export const clockText = (minutes: number) => `${Math.floor(minutes / 60) % 24}:${String(minutes % 60).padStart(2, "0")}`;
+/** Uhrzeit aus Minuten nach Mitternacht. Der Vorabend zählt negativ. */
+export function clockText(minutes: number): string {
+  const clock = ((minutes % MIDNIGHT) + MIDNIGHT) % MIDNIGHT;
+  return `${Math.floor(clock / 60)}:${String(clock % 60).padStart(2, "0")}`;
+}
+
+/** Ab drei Stunden ist es eine Nacht. Wer schon am Vorabend wieder wach war, hat danach wohl ohne Uhr geschlafen. */
+export const isNight = ({ rise, length }: Pick<PhaseNight, "rise" | "length">) => length >= 180 && rise > MIDNIGHT - EVENING;
 
 /** Bis 4 Uhr gehört die Nacht noch zum vergangenen Tag. Mittags zeigt „Heute“ keinen Bericht. */
 export function momentOf(instant: Date, timeZone: string): Moment {

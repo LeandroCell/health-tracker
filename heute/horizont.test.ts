@@ -54,3 +54,12 @@ describe("horizonOf", () => {
 test("Auf der kleinen Karte bleibt der Bogen in der unteren Hälfte, unter der Schrift", () => {
   for (let now = 430; now < 1440; now += 10) expect(horizonOf({ part: "evening", now, night, events: [], small: true }).sun.y).toBeGreaterThan(55);
 });
+
+test("Endet der Schlaf schon vor Mitternacht, stimmen die Uhrzeiten trotzdem", () => {
+  const { marks } = horizonOf({ part: "morning", now: 450, night: { from: -240, to: -90, steps: [{ phase: "core", from: 0, to: 150 }] }, events: [] });
+  expect(marks.map(({ text }) => text)).toEqual(["20:00", "22:30"]);
+});
+
+test("Auch spät am Vormittag bleibt die Sonne unter der Schrift", () => {
+  expect(horizonOf({ part: "morning", now: 719, night: { ...night, to: 290 }, events: [] }).sun.y).toBeGreaterThan(33);
+});
