@@ -35,6 +35,8 @@ void main() {
   vec3 color = vec3(0);
   float open = 1.0;
   float shade = 0.0;
+  // Wie stark das Papier an dieser Stelle zusammengeschoben ist. Je enger, desto weicher zeichnen, sonst flimmert es.
+  float squeeze = 1.0;
   for (int i = 0; i < ${MOST}; i++) {
     vec4 s = spot[i];
     if (s.z < 0.002) continue;
@@ -43,7 +45,7 @@ void main() {
     float angle = atan(q.y, q.x) + s.w;
     float radius = s.z * (1.0 + deep[i].w * (sin(angle * full[i].w) + 0.35 * sin(angle * (full[i].w + 3.0) - time * 0.5)));
     float t = dist / radius;
-    float soft = 1.4 * pixel / radius;
+    float soft = 1.4 * pixel * min(squeeze, 2.5) / radius;
     if (t < 1.0 + soft) {
       // Ringe wie bei Tinte, die mehrmals an dieselbe Stelle tropft. Der Abstand ist bei jedem Tropfen etwas anders.
       float w = t + 0.035 * sin(angle * 2.0 + s.w * 3.0) * (1.0 - t) + 0.05 * sin(s.w * 7.0) * t * (1.0 - t);
@@ -61,14 +63,17 @@ void main() {
     }
     // Der Tropfen liegt obenauf und wirft einen weichen Schatten.
     shade = max(shade, 0.30 * exp(-(dist - radius) * 26.0));
-    p = s.xy + q * sqrt(max(1.0 - 1.0 / (t * t), 0.0));
+    float around = max(t * t - 1.0, 0.02);
+    p = s.xy + q * sqrt(around) / t;
+    squeeze *= t / sqrt(around);
   }
 
   // Das leere Blatt: feine Linien. Sie weichen den Tropfen aus und zeigen, wie sie das Wasser verschieben.
   float wave = length(p - vec2(-0.35, 0.2)) * 15.0 + 0.8 * sin(p.x * 3.0 + p.y * 2.0);
   float thin = abs(fract(wave) - 0.5);
-  float soft = 15.0 * pixel;
-  color += open * mix(line, paper, smoothstep(0.03, 0.03 + soft, thin)) * (1.0 - 0.6 * shade);
+  float soft = 15.0 * pixel * squeeze;
+  float blank = mix(smoothstep(0.03, 0.03 + soft, thin), 0.88, smoothstep(0.12, 0.4, soft));
+  color += open * mix(line, paper, blank) * (1.0 - 0.6 * shade);
 
   gl_FragColor = vec4(color, 1.0);
 }`;

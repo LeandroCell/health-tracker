@@ -8,6 +8,9 @@ import { type Drop, MOST, type Spot, outline, spotsOf } from "./tropfen";
 
 /** Mehr Bildpunkte sieht man bei fließender Tinte nicht, sie kosten nur Akku. */
 const MOST_PIXELS = 700_000;
+const FEWEST_PIXELS = 120_000;
+/** So viele Bilder in Folge dürfen langsamer als 45 Millisekunden sein. Danach zeichnet das Gerät gröber. */
+const SLOW_FRAMES = 8;
 /** So lange bewegt sich das Wasser nach der letzten Berührung, danach kommt es zur Ruhe und braucht keinen Strom mehr. */
 const FLOWS_MS = 9_000;
 const CALMS_MS = 4_000;
@@ -34,7 +37,7 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
     let wanted: Drop[] = [];
     let order: string[] = [];
     let paint: (() => void) | null = null;
-    let [frame, last, time, touched, visible, wide] = [0, 0, 6, performance.now(), true, 1];
+    let [frame, last, time, touched, visible, wide, budget, slow] = [0, 0, 6, performance.now(), true, 1, MOST_PIXELS, 0];
 
     /** Rechnet einen Schritt weiter. Wahr, solange sich noch etwas bewegt. */
     const move = (now: number) => {
@@ -54,12 +57,14 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
           drop.speed += ((target - drop.radius) * 90 - drop.speed * 11) * step;
           drop.radius = Math.max(0, drop.radius + drop.speed * step);
         }
+        drop.x += (goal.x - drop.x) * ease;
+        drop.y += (goal.y - drop.y) * ease;
         colors(goal).forEach((value, index) => (drop.ink[index]! += (value - drop.ink[index]!) * ease));
         // Der Rand schließt sich nur mit ganzen Wellen. Deshalb glättet er sich, bevor er die Zahl wechselt.
         const height = drop.count === goal.waves.count ? goal.waves.height : 0;
         drop.height += (height - drop.height) * ease;
         if (drop.height < 0.003) drop.count = goal.waves.count;
-        if (Math.abs(target - drop.radius) + Math.abs(drop.speed) + Math.abs(goal.waves.height - drop.height) > 0.002) moving = true;
+        if (Math.abs(target - drop.radius) + Math.abs(drop.speed) + Math.hypot(goal.x - drop.x, goal.y - drop.y) + Math.abs(goal.waves.height - drop.height) > 0.002) moving = true;
         else if (!target) shown.delete(id);
       }
       const back = Math.exp(-2.4 * step);
@@ -71,6 +76,11 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
     const draw = (now: number) => {
       frame = 0;
       if (!paint) return;
+      slow = now - last > 45 ? slow + 1 : 0;
+      if (slow > SLOW_FRAMES && budget > FEWEST_PIXELS) {
+        [slow, budget] = [0, budget / 2];
+        start();
+      }
       const moving = move(now);
       paint();
       canvas.dataset.drawn = "";
@@ -78,7 +88,7 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
     };
     const wake = () => {
       if (frame) return;
-      last = performance.now();
+      [last, slow] = [performance.now(), 0];
       frame = requestAnimationFrame(draw);
     };
     const stir = () => {
@@ -93,7 +103,7 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
       const isFirst = shown.size === 0;
       spots.forEach((goal, index) => {
         const drop = shown.get(goal.id);
-        if (drop) Object.assign(drop, { goal, x: goal.x, y: goal.y });
+        if (drop) drop.goal = goal;
         // Beim Öffnen fallen die Tropfen in der Reihenfolge der Einträge, der älteste zuerst.
         else shown.set(goal.id, { x: goal.x, y: goal.y, turn: goal.turn, radius: 0, speed: 0, from: isFirst ? now + 150 + (spots.length - 1 - index) * 80 : now, ink: colors(goal), count: goal.waves.count, height: goal.waves.height, goal });
       });
@@ -101,7 +111,7 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
     };
 
     const start = () => {
-      const scale = Math.min(devicePixelRatio, 2, Math.sqrt(MOST_PIXELS / Math.max(1, canvas.offsetWidth * canvas.offsetHeight)));
+      const scale = Math.min(devicePixelRatio, 2, Math.sqrt(budget / Math.max(1, canvas.offsetWidth * canvas.offsetHeight)));
       canvas.width = Math.max(1, Math.round(canvas.offsetWidth * scale));
       canvas.height = Math.max(1, Math.round(canvas.offsetHeight * scale));
       wide = canvas.width / canvas.height;

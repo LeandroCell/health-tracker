@@ -14,7 +14,7 @@ export default async function DiaryPage({ searchParams }: PageProps<"/tagebuch">
   const [fields, entries] = await Promise.all([getFields(), getEntries(page)]);
   const shown = entries.slice(0, PAGE);
   return (
-    <Page title="Tagebuch" back={{ href: "/eintragen", name: "Eintragen" }} intro="Jeder Eintrag ist ein Tropfen Tinte: Die Farbe zeigt deine Stimmung, die Größe deine Energie, die Wellen am Rand deinen Stress. Nichts ist Pflicht.">
+    <Page title="Tagebuch" back={{ href: "/eintragen", name: "Eintragen" }} intro="Jeder Eintrag ist ein Tropfen Tinte. Farbe für Stimmung, Größe für Energie, Wellen für Stress. Nichts ist Pflicht.">
       <EntryForm fields={fields} owner={id} others={shown.map(({ id, mood, energy, stress }) => ({ id, mood, energy, stress }))} />
       <div id="eintraege">
         <Section title="Letzte Einträge">

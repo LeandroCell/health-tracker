@@ -32,9 +32,11 @@ export function spotsOf(drops: Drop[], wide: number): Spot[] {
   const shown = drops.slice(0, MOST);
   const area = shown.reduce((sum, { energy }) => sum + sizeOf(energy) ** 2, 0) * Math.PI;
   const scale = Math.min(0.62, Math.sqrt((0.68 * 4 * wide) / Math.max(area, 0.01)));
+  // Einer allein liegt in der Mitte. Ab fünf hat jeder seinen festen Platz.
+  const apart = Math.min(1, (shown.length - 1) / 4);
   return shown.map(({ id, mood, energy, stress }) => {
     const [x, y, turn] = numbersOf(id);
-    return { id, x: (x * 1.5 - 0.75) * wide, y: y * 1.4 - 0.7, radius: scale * sizeOf(energy), turn: turn * 2 * Math.PI, ink: inkOf(mood), waves: wavesOf(stress) };
+    return { id, x: apart * (x * 1.5 - 0.75) * wide, y: apart * (y * 1.4 - 0.7), radius: scale * sizeOf(energy), turn: turn * 2 * Math.PI, ink: inkOf(mood), waves: wavesOf(stress) };
   });
 }
 

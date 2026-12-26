@@ -23,6 +23,11 @@
   font-weight: 600;
 }
 
+.saved:empty {
+  min-height: 0;
+  padding: 0;
+}
+
 .saved svg {
   flex: none;
   width: 20px;
@@ -60,9 +65,10 @@
 
 .rail {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(44px, 64px));
+  justify-content: space-between;
   gap: 2px;
-  margin: 8px -6px 0;
+  margin: 8px -4px 0;
 }
 
 .rail button {
@@ -132,7 +138,7 @@
 
 .line label,
 .line > p {
-  flex: 1 1 8rem;
+  flex: 1 1 6.5rem;
   min-width: 0;
   font-size: 1.0625rem;
   font-weight: 600;
@@ -143,6 +149,10 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.line input:not(:only-child) {
+  width: 4.4rem;
 }
 
 .line > .wide {
@@ -377,12 +387,13 @@
 }
 
 .facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
   padding-top: 2px;
   color: var(--label-2);
   font-size: 0.9375rem;
+}
+
+.facts span:not(:last-child)::after {
+  content: " ·";
 }
 
 .note {

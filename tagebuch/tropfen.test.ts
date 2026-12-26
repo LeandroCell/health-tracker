@@ -30,9 +30,17 @@ describe("Tropfen", () => {
 
 describe("Blatt", () => {
   test("ein Eintrag fällt immer an dieselbe Stelle, auch wenn neue dazukommen", () => {
-    const [before] = spotsOf([drop(1)], 1.2);
-    const after = spotsOf([drop(3), drop(2), drop(1)], 1.2).at(-1)!;
-    expect([after.x, after.y, after.turn]).toEqual([before!.x, before!.y, before!.turn]);
+    const five = [5, 4, 3, 2, 1].map((index) => drop(index));
+    const before = spotsOf(five, 1.2).at(-1)!;
+    const after = spotsOf([drop(6), ...five], 1.2).at(-1)!;
+    expect([after.x, after.y, after.turn]).toEqual([before.x, before.y, before.turn]);
+  });
+
+  test("einer allein liegt in der Mitte, die ersten rücken Stück für Stück auseinander", () => {
+    const far = (count: number) => { const { x, y } = spotsOf(Array.from({ length: count }, (_, index) => drop(index + 1)), 1.2)[0]!; return Math.hypot(x, y); };
+    expect(far(1)).toBe(0);
+    expect(far(2)).toBeGreaterThan(0);
+    expect(far(5)).toBeGreaterThan(far(2));
   });
 
   test("viele Tropfen werden kleiner und füllen zusammen gleich viel, einer allein bleibt auf dem Blatt", () => {

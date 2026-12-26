@@ -35,8 +35,7 @@ test("Gläser zählen mit Plus und Minus, nie unter null", async ({ page }) => {
   await expect(glasses).toHaveValue("0");
 });
 
-test("das Blatt zeichnet die Tropfen und kommt danach zur Ruhe, bei weniger Bewegung steht es gleich still", async ({ page, browserName }) => {
-  test.skip(browserName === "webkit", "WebKit in Playwright unter Windows hat keine Grafikkarte");
+test("das Blatt zeichnet die Tropfen und kommt danach zur Ruhe, bei weniger Bewegung steht es gleich still", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
