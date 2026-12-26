@@ -1,0 +1,38 @@
+.stack {
+  display: grid;
+  gap: 12px;
+}
+
+.stack h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 10px 0 0;
+}
+
+.pair > div {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.pair dt,
+.days {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.pair dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.days {
+  margin: 8px 0 0;
+}
