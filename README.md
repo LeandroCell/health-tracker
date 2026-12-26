@@ -24,7 +24,7 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 - **Training:** Fertige Pläne für Gym und Zuhause, für Muskelaufbau oder Abnehmen, mit gut 100 Übungen zum Vormachen. Eine Uhr führt durch Sätze und Pausen. In der Pause trägst du Gewicht und Wiederholungen ein, die Werte vom letzten Mal stehen schon da. Das geht auch ohne Internet, und danach hakt sich deine Gewohnheit selbst ab.
 - **Tagebuch:** Jeder Eintrag ist ein leuchtender Tropfen. Die Farbe zeigt die Stimmung, die Größe die Energie, die Wellen den Stress. Dazu Koffein per Tipp, auch für Energydrinks, Alkohol, Notizen und eigene Felder.
 - **Atemübung:** Ruhige Minuten mit Timer, die danach im Tagebuch stehen.
-- **Ernährung:** Barcode scannen oder eintippen, Menge wählen, fertig. Energie, Eiweiß, Fett, Kohlenhydrate und Wasser füllen die Scheibe des Tages, auf Wunsch mit eigenen Zielen. Fehlende Produkte legst du selbst an.
+- **Ernährung:** Nach Namen suchen, von Haferflocken bis Skyr: 7.140 amtliche Grundlebensmittel und rund 446.500 Produkte aus Deutschland von Open Food Facts. Vertippt macht nichts, „filadelfia“ findet Philadelphia. Menge schieben, eintragen, fertig. Energie, Eiweiß, Fett, Kohlenhydrate und Wasser füllen die Scheibe des Tages, auf Wunsch mit eigenen Zielen. Barcode scannen geht auch, Fehlendes legst du selbst an.
 
 ### Im Hintergrund
 

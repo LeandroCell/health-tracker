@@ -5,6 +5,7 @@ import { useId, useRef, useState, useTransition } from "react";
 import { send, useToday } from "../gewohnheiten/haken";
 import { shiftDay } from "../heute/rechnen";
 import { WhenReady } from "../tagebuch/bereit";
+import { localTime } from "../tagebuch/zeit";
 import { Actions, ButtonLink, Field, List, Notice } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
@@ -13,6 +14,7 @@ import { type DayTotal, type Goals, compare, macroShares, onDay, parseAmount, po
 import { changeAmount, deleteLog, logFood, logWater } from "./protokoll-aktionen";
 import type { LogEntry } from "./protokoll-daten";
 import { Slice, SmallSlice } from "./scheibe";
+import { DAY_PARTS, type DayPart, dayPart } from "./suchen";
 import { NumberLine } from "./zeile";
 
 export const PAGE = "/eintragen/ernaehrung";
@@ -110,7 +112,7 @@ export function DayView({ entries, goals, tag, first }: { entries: LogEntry[]; g
  * Kennung für einen Eintrag. Nach einem Fehler behält dieselbe Eingabe ihre Kennung: Kam der erste Versuch doch an, bleibt es ein Eintrag.
  * Eine andere Eingabe ist immer ein neuer Eintrag. Mit der alten Kennung ginge sie still verloren.
  */
-function useAttempt() {
+export function useAttempt() {
   const last = useRef<{ input: string; id: string }>(undefined);
   return {
     idFor(input: string) {
@@ -180,15 +182,27 @@ function Entries({ entries }: { entries: LogEntry[] }) {
       {entries.length === 0
         ? <p className={styles.hint}>Noch nichts eingetragen.</p>
         : (
-          <List label="Einträge">
-            {entries.map((entry) => (
-              <EntryRow key={entry.id} entry={entry} open={open === entry.id} onToggle={(now) => setOpen(now ? entry.id : undefined)} onDeleted={() => {
-                setGone(`„${entry.name}“ gelöscht.`);
-                // Der Eintrag verschwindet, der Fokus bleibt in der Nähe.
-                heading.current?.focus();
-              }} />
-            ))}
-          </List>
+          <div className={styles.parts} role="group" aria-label="Einträge">
+            {(Object.keys(DAY_PARTS) as DayPart[]).map((part) => {
+              const shown = entries.filter(({ occurredAt, timeZone }) => dayPart(localTime(new Date(occurredAt), timeZone)) === part);
+              if (!shown.length) return null;
+              const { kcal } = sumDay(shown.filter(({ water }) => !water).map(({ nutrients, amount }) => portion(nutrients, amount)));
+              return (
+                <div key={part}>
+                  <h4 className={styles.part}>{DAY_PARTS[part].name}{kcal.value !== null && <span>{kcal.missing > 0 && "mindestens "}{format(kcal.value)} kcal</span>}</h4>
+                  <List label={DAY_PARTS[part].name}>
+                    {shown.map((entry) => (
+                      <EntryRow key={entry.id} entry={entry} open={open === entry.id} onToggle={(now) => setOpen(now ? entry.id : undefined)} onDeleted={() => {
+                        setGone(`„${entry.name}“ gelöscht.`);
+                        // Der Eintrag verschwindet, der Fokus bleibt in der Nähe.
+                        heading.current?.focus();
+                      }} />
+                    ))}
+                  </List>
+                </div>
+              );
+            })}
+          </div>
         )}
     </div>
   );

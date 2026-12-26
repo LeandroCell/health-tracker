@@ -6,6 +6,8 @@ Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für
 
 Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Stand“, ist sie gebaut, und die Abnahme fehlt noch. Die Roadmap im README zählt beides als gebaut.
 
+**Achtung, Leandro:** Justin hat die Ernährung (`ernaehrung/`, 5.1 und 5.2) am 26.12.2026 großflächig umgebaut. Lies `docs/uebergabe-ernaehrung.md`, bevor du dort weiterarbeitest oder `main` in 5.3, 5.4, 6.1, 6.3 oder 3.1 holst.
+
 **Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.5, 1.7, 1.8, 1.12, 1.13, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 4.2, 5.1 und 5.2. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: Puls von der Watch in 4.2, danach der Rest von 4.1. Als Nächstes für Leandro: 5.3, dazu 1.11, sobald die Uhr da ist.
 
 ## Stufe 0: Techniktest
@@ -172,8 +174,9 @@ Essen und Trinken schnell erfassen. Läuft gleichzeitig mit Stufe 4.
 
 - [ ] **5.1 · Leandro · Lebensmittel und Barcode.** Scan über Open Food Facts, fehlende Produkte selbst anlegen. *Braucht: 3.5*
   - Stand 25.12.2026: Vorgezogen, Scannen, Eintippen, Nährwerte und eigene Produkte sind gebaut und automatisch getestet. Geschätzte Werte von Open Food Facts zeigt die App nicht. Leandro hat es in der Vorschau getestet, die Tabelle steht in beiden Projekten. Gefundene Produkte merkt sich die App noch nicht, dafür fehlt die Entscheidung zur Lizenz (ODbL).
+  - Stand 26.12.2026: Justin hat die Suche nach Namen ergänzt: 7.140 amtliche Grundlebensmittel, auch offline, und Marken aus Open Food Facts. Treffer und Barcode-Funde lassen sich mit Menge und Tageszeit eintragen, zuletzt Gegessenes steht oben. Keine neue Tabelle. Offen: Prüfung durch Leandro (Lizenz, siehe `docs/decisions.md`) und Test auf dem iPhone.
 - [ ] **5.2 · Leandro · Tagesprotokoll.** Kalorien, Makros und Wasser mit eigenen Zielen. *Braucht: 5.1*
-  - Stand 25.12.2026: Vorgezogen, die Seite mit Essen, Wasser, Tagessumme und eigenen Zielen ist gebaut, automatisch getestet und geprüft. Funde von Open Food Facts lassen sich noch nicht eintragen, dafür fehlt die Entscheidung zur Lizenz (ODbL).
+  - Stand 25.12.2026: Vorgezogen, die Seite mit Essen, Wasser, Tagessumme und eigenen Zielen ist gebaut, automatisch getestet und geprüft. Funde von Open Food Facts lassen sich seit dem 26.12.2026 eintragen, Leandro prüft noch die Lizenz (ODbL).
   - Stand 26.12.2026: Gestaltung an Startseite, Schlaf und Tagebuch angepasst, der Tag erscheint als Zitrusscheibe im Wasserglas. Herunterladen, Löschen und Lesezugang kennen das Tagesprotokoll. `20270107000000_tagesprotokoll.sql` ist in `health-test` und `health-echt` ausgeführt und kontrolliert (`docs/supabase-einrichten.md`, Abschnitt 20). Offen: Test auf dem iPhone, Prüfung durch Justin.
 - [ ] **5.3 · Leandro · Rezepte.** Eigene Rezepte, Vorlagen und Einkaufsliste. *Braucht: 5.2*
 - [ ] **5.4 · Leandro · Koffein-Verlauf.** Geschätzte Restmenge bis zur Schlafenszeit. *Braucht: 5.2, 3.1*
