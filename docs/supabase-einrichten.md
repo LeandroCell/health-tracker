@@ -284,6 +284,22 @@ select (select count(*) from pg_class where oid in ('public.food_log'::regclass,
 
 Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin das Tagesprotokoll und die Ziele.
 
+## 21. Trainings (4.2)
+
+**Noch nicht ausgeführt.** Erst nach der Datei aus Abschnitt 20 und vor dem Veröffentlichen der App. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270109000000_trainings.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `3`, `true`, `true`, `false`:
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.workouts'::regclass) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'workouts') as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.food_log%public.workouts%public.nutrition_goals%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.food_log%public.workouts%public.nutrition_goals%' as loeschen,
+  has_column_privilege('authenticated', 'public.workouts', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.workouts', 'name', 'update') as zu_viel;
+```
+
+Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Trainings.
+
 ## Nach Stufe 0
 
 **Erledigt am 25.12.2026 in `health-echt`.** Justins Schlüssel, die Werte und die Übertragungen aus Stufe 0 gehören jetzt zu Justins Konto. Sie wurden übernommen und nicht gelöscht.

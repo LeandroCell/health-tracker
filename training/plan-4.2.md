@@ -33,7 +33,7 @@
 
 Ein übersprungener Satz wird nicht gespeichert. Ein Training ohne einen einzigen Satz auch nicht.
 
-## Aufgabe 1: Tabelle (Justin schlägt vor, Leandro prüft und führt aus)
+## Aufgabe 1: Tabelle (Justin baut und führt aus, entschieden von Justin am 26.12.2026)
 
 **Dateien:** `supabase/migrations/20270109000000_trainings.sql`, `supabase/sicherung.mjs`, `konto/lesezugang.ts`, `contracts/`, `docs/`, `tests/unit/{zugriffsrechte,lesezugang,sicherung}.test.ts`
 
@@ -59,8 +59,8 @@ create index workouts_person_time on public.workouts (person_id, started_at desc
 
 Rechte und Regeln wie bei `food_log`: Jede Person liest, legt an und löscht nur eigene Zeilen. Ändern ist nicht erlaubt. `export_my_data()`, `delete_my_data()` und die Sicherung kennen die Tabelle.
 
-- [ ] Leandro stimmt Tabelle, Lesezugang und Änderung an `contracts/` zu
-- [ ] Tests: fremdes Training unsichtbar und unlöschbar, Person lässt sich nicht mitschicken, dieselbe Kennung zweimal ergibt eine Zeile, jede Grenze aus „Regeln“, Herunterladen, Löschen und Sicherung enthalten Trainings
+- [ ] Lesezugang und `contracts/` bleiben unverändert, bis beide zustimmen. `tests/unit/lesezugang.test.ts` führt die Tabelle so lange als bewusst ausgenommen
+- [x] Tests: fremdes Training unsichtbar und unlöschbar, Person lässt sich nicht mitschicken, dieselbe Kennung zweimal ergibt eine Zeile, jede Grenze aus „Regeln“, Herunterladen, Löschen und Sicherung enthalten Trainings
 - [ ] Sicherung machen, dann in `health-test`, später in `health-echt` ausführen, bevor die Seite online geht
 
 ## Aufgabe 2: Speichern und Warteschlange (Justin)
