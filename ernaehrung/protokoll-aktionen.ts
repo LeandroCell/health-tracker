@@ -2,15 +2,14 @@
 
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { localDay } from "../diagramme/zeitraum";
 import { explain } from "../konto/fehler";
 import { getAuthClient, requirePerson } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
 import { isId } from "../tagebuch/eintrag";
-import { isTimeZone, toInstant } from "../tagebuch/zeit";
+import { isTimeZone } from "../tagebuch/zeit";
 import { getFood } from "./daten";
 import { type GoalKey, parseAmount, parseGoals } from "./protokoll";
-import { isDay } from "./protokoll-daten";
+import { when } from "./protokoll-daten";
 
 const PAGE = "/eintragen/ernaehrung";
 const RELOAD = "Lade die Seite neu und versuch es noch einmal.";
@@ -19,16 +18,6 @@ const GONE = "Den Eintrag gibt es nicht mehr.";
 const DUPLICATE = "23505";
 
 type Result = { error: string } | { done: true };
-
-/** Für heute gilt jetzt. Für frühere Tage 12 Uhr am Ort der Person: So bleibt der Eintrag auch bei einer Zeitumstellung am richtigen Tag. */
-function when(day: unknown, timeZone: string): string | { error: string } {
-  const now = new Date();
-  const today = localDay(now, timeZone);
-  if (day === undefined || day === today) return now.toISOString();
-  if (!isDay(day) || day < "2000-01-02") return { error: RELOAD };
-  if (day > today) return { error: "Dieser Tag hat noch nicht begonnen." };
-  return toInstant(`${day}T12:00`, timeZone)!.toISOString();
-}
 
 /** Die Kennung kommt aus dem Browser und bleibt bis zum Erfolg gleich. So legt ein zweites Senden nichts doppelt an. */
 async function insert(row: { id: string } & Record<string, unknown>): Promise<Result> {

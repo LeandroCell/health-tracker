@@ -14,7 +14,7 @@ type Stored = {
   metrics: StoredValue[]; otherMetrics: StoredValue[]; segments: object[]; weights: object[]; goal: number | null;
   healthValues: object[]; weightDetails: object[]; weightProfile: object | null;
   entries: Timed[]; diaryFields: object[]; foodLog: Timed[]; nutritionGoals: object | null;
-  habits: object[]; habitChecks: object[]; foods: object[]; settings: object;
+  habits: object[]; habitChecks: object[]; foods: object[]; recipes: object[]; shoppingItems: object[]; settings: object;
 };
 
 /** Prüfsumme zum Leseschlüssel im Kopf der Anfrage, oder null. Der Schlüssel für den Kurzbefehl beginnt mit „ht_“ und gilt hier nicht. */
@@ -59,7 +59,7 @@ export async function readValues(keyHash: string, { from, to }: Period) {
   const stored = await callDatabase<Stored | { limited: true } | null>("read_values", { p_key_hash: keyHash, p_from: from, p_to: to });
   if (!stored) return null;
   if ("limited" in stored) return "limited";
-  const { metrics, otherMetrics, segments, weights, goal, entries, healthValues, weightDetails, weightProfile, diaryFields, habits, habitChecks, foods, foodLog, nutritionGoals, settings } = stored;
+  const { metrics, otherMetrics, segments, weights, goal, entries, healthValues, weightDetails, weightProfile, diaryFields, habits, habitChecks, foods, foodLog, nutritionGoals, recipes, shoppingItems, settings } = stored;
   const names = [...new Set(metrics.map(({ metric }) => metric))];
   const byDay = (a: StoredValue, b: StoredValue) => a.day.localeCompare(b.day) || a.metric.localeCompare(b.metric);
   const dayOf = dayFinder();
@@ -72,6 +72,6 @@ export async function readValues(keyHash: string, { from, to }: Period) {
     otherDailyMetrics: [...metrics.filter((row) => !chosen.has(row)), ...otherMetrics].sort(byDay),
     healthValues, weightDetails, weightProfile,
     diaryEntries: inPeriod(entries), diaryFields, habits, habitChecks,
-    foods, foodLog: inPeriod(foodLog), nutritionGoals, settings,
+    foods, foodLog: inPeriod(foodLog), nutritionGoals, recipes, shoppingItems, settings,
   };
 }

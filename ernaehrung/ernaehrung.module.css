@@ -580,3 +580,151 @@ li + li > .own {
     transition: none;
   }
 }
+
+/* Rezepte: Portionen eintragen, die Zutaten eines eingetragenen Rezepts, das Formular. */
+
+.use {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* „Auf die Einkaufsliste“ braucht die Breite, sonst bricht das Wort. */
+.use .buttons button {
+  flex: 1 1 15rem;
+}
+
+.ingredients {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lines fieldset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  border: 0;
+}
+
+.lines fieldset > div {
+  align-self: stretch;
+}
+
+.lineHead {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* Wie die Felder aus ui/bausteine, nur als Auswahl. */
+.select label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.picker {
+  position: relative;
+  display: block;
+}
+
+.picker .chevron {
+  position: absolute;
+  top: calc(50% - 9px);
+  right: 14px;
+  transform: rotate(90deg);
+  pointer-events: none;
+}
+
+.select select {
+  appearance: none; /* Safari zeichnet sonst seinen eigenen Rahmen darunter. */
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 44px 10px 14px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--label);
+  font: inherit;
+}
+
+.select select[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
+.select p,
+.problem {
+  padding-top: 6px;
+  color: var(--bad);
+  font-size: 0.9375rem;
+}
+
+/* Einkaufsliste */
+
+.listed {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.listed h2 {
+  font-size: min(1.375rem, 48px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+
+.listed h2:focus {
+  outline: none;
+}
+
+.shopping {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+  list-style: none;
+}
+
+.shopping li + li .check {
+  border-top: 1px solid var(--line);
+}
+
+/* Die ganze Zeile ist die Tippfläche. */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 10px var(--space);
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.check[data-done] .entryName {
+  color: var(--label-2);
+  text-decoration: line-through;
+}
