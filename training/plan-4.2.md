@@ -102,8 +102,8 @@ export function lastSets(workouts: Workout[], exercise: string): DoneSet[]; // d
 
 **Zuerst klären, mit einem Test auf Justins iPhone.** Davon hängt der Rest ab:
 
-- [ ] Startet die Aktion „Training starten“ vom iPhone aus das Training auf der Watch? Laut einer Beschreibung der Aktion ja, für iOS 27 nicht bestätigt
-- [ ] Gibt es eine Automation für das Ende eines Trainings, die ohne Nachfrage läuft?
+- [x] Startet die Aktion „Training starten“ vom iPhone aus das Training auf der Watch? Ja, von Justin am 26.12.2026 getestet
+- [x] Gibt es eine Automation für das Ende eines Trainings, die ohne Nachfrage läuft? Ja, „Ist beendet“. **Start und Automation bleiben getrennte Kurzbefehle:** Hängt die Startaktion an der Automation, startet nach jedem Ende sofort ein neues Training
 - [ ] Wie lange nach dem Ende stehen Puls und Kalorien vollständig in Health auf dem iPhone?
 
 **Danach:**
