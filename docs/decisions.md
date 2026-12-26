@@ -59,6 +59,7 @@
 | Gewählte Uhr ändert nur Hinweise | Im Konto lässt sich Apple Watch oder Garmin wählen, ohne Auswahl bleibt alles wie vorher. Werte, Übertragungen und aktive Schlüssel verschwinden nie wegen der Auswahl. Sie steht in der Tabelle `settings` mit einer Zeile je Person, damit sie auf jedem Gerät gilt | entschieden von Leandro, 25.12.2026 |
 | Empfang nimmt Teilmengen an | Ein unmöglicher Wert blockiert nicht die übrigen. Er wird abgelehnt und in der Antwort genannt | Entwurf |
 | Person kommt aus dem Schlüssel | Das Datenpaket nennt keine Person, so kann niemand unter fremdem Namen senden | Entwurf |
+| Ein Platz für alle Messwerte | `health_values` ersetzt das geplante `hourly_metrics`: ein Messwert je Stunde und je Tag. Neue Messwerte brauchen so keine Migration. Einzelne Messungen speichern wir nicht, sie würden die 500 MB von Supabase in wenigen Jahren füllen | entschieden von Justin, 26.12.2026, Leandro prüft |
 | Import über eine eigene Adresse | Alte Health-Daten kommen über `/api/import`, nicht über den Empfang: Die Person kommt dort aus der Anmeldung, ein Schlüssel ist nicht nötig. Der Server schreibt mit `SUPABASE_SECRET_KEY`, weil angemeldete Personen Messwerte nur lesen dürfen. Ein Paket hat bis zu 2.000 Werte, damit die Bremse der Firewall reicht | Vorschlag, Leandro prüft |
 
 ## Weg einer Änderung (0.7)

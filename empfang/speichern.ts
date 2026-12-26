@@ -1,6 +1,7 @@
 // Bricht den Build ab, falls diese Datei je in den Browser gelangen würde.
 import "server-only";
-import type { SavedRow } from "./faellig";
+import type { AskedRow, SavedRow } from "./faellig";
+import type { HourValue } from "./messwerte";
 import type { DailyMetric, SleepSegment } from "./pruefen";
 
 /** Fehler mit selbst geschriebenem Text. Nur solche Texte dürfen ins Protokoll. */
@@ -42,6 +43,22 @@ export async function readPhaseStarts(person: string, from: string) {
   const query = new URLSearchParams({ select: "start_at", person_id: `eq.${person}`, source: "eq.apple", start_at: `gte.${from}` });
   const rows: { start_at: string }[] = await request(`sleep_segments?${query}`);
   return rows.map(({ start_at }) => start_at);
+}
+
+/** Wonach der Server die Person gefragt hat, das Neueste zuerst. Mehr Zeilen liefert Supabase nicht auf einmal, sie reichen für Monate. */
+export function readAsked(person: string): Promise<AskedRow[]> {
+  const query = new URLSearchParams({ select: "metric,day,asked_at,answered_at", person_id: `eq.${person}`, order: "asked_at.desc", limit: "1000" });
+  return request(`health_requests?${query}`);
+}
+
+/** Vermerkt die Frage. Falsch, wenn der Schlüssel inzwischen gesperrt ist. */
+export function saveAsked(keyHash: string, day: string, metrics: string[]) {
+  return callDatabase<boolean>("ask_health_values", { p_key_hash: keyHash, p_day: day, p_metrics: metrics });
+}
+
+/** Ersetzt einen Tag eines Messwerts. Kennung der Übertragung, oder null, wenn der Schlüssel inzwischen gesperrt ist. */
+export function saveHours(keyHash: string, timeZone: string, metric: string, day: string, unit: string, hours: HourValue[]) {
+  return callDatabase<string | null>("save_health_values", { p_key_hash: keyHash, p_time_zone: timeZone, p_metric: metric, p_day: day, p_unit: unit, p_hours: hours });
 }
 
 export const callDatabase = <Result>(name: string, args: object): Promise<Result> =>

@@ -16,8 +16,12 @@ export const fail = (status: number, code: string, message: string) => reply(sta
 export const unauthorized = () => fail(401, "UNAUTHORIZED", "Schlüssel fehlt oder ist ungültig.");
 
 /** Fremde Fehlertexte können Werte oder den Schlüssel der Datenbank enthalten, deshalb nur ihre Art. */
-export function broken(error: unknown) {
+export function logError(error: unknown) {
   console.error("Empfang:", error instanceof StorageError ? error.message : error instanceof Error ? error.name : "unbekannter Fehler");
+}
+
+export function broken(error: unknown) {
+  logError(error);
   return fail(500, "INTERNAL_ERROR", "Serverfehler. Bitte später noch einmal senden.");
 }
 

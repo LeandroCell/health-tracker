@@ -104,7 +104,7 @@ export function tableFetch(db: PGlite, secretKey: string, users: object[]): type
   };
 }
 
-/** Nimmt Aufrufe des Servers wie Supabase entgegen: POST /rest/v1/rpc/<Funktion>, Tageswerte mit Überschreiben, die letzten Übertragungen, welche Tage da sind und wann Schlafphasen begonnen haben. */
+/** Nimmt Aufrufe des Servers wie Supabase entgegen: POST /rest/v1/rpc/<Funktion>, Tageswerte mit Überschreiben, die letzten Übertragungen, welche Tage da sind, wann Schlafphasen begonnen haben und wonach schon gefragt wurde. */
 export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
   return async (input, init) => {
     const { pathname, searchParams } = new URL(String(input));
@@ -114,7 +114,8 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
     const saved = pathname === "/rest/v1/daily_metrics" && reads;
     const phases = pathname === "/rest/v1/sleep_segments" && reads;
     const nights = pathname === "/rest/v1/sleep_segments" && init?.method === "POST";
-    if (!counts && !saved && !phases && !nights && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
+    const asked = pathname === "/rest/v1/health_requests" && reads;
+    if (!counts && !asked && !saved && !phases && !nights && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
     const headers = new Headers(init?.headers);
     // Die neuen Schlüssel (sb_secret_…) gehören laut Supabase nur in „apikey“.
     if (headers.get("apikey") !== secretKey || headers.has("authorization")) return new Response(null, { status: 401 });
@@ -124,6 +125,13 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
       return db.transaction(async (tx) => {
         await tx.exec("set local role service_role");
         const { rows } = await tx.query("select id from public.sync_runs where person_id = $1 and received_at >= $2 limit $3", [value("person_id", "eq"), value("received_at", "gte"), searchParams.get("limit")]);
+        return Response.json(rows);
+      });
+    }
+    if (asked) {
+      return db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        const { rows } = await tx.query("select metric, day::text, asked_at, answered_at from public.health_requests where person_id = $1 order by asked_at desc limit $2", [searchParams.get("person_id")!.replace("eq.", ""), searchParams.get("limit")]);
         return Response.json(rows);
       });
     }
