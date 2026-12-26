@@ -6,6 +6,8 @@ Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für
 
 Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Stand“, ist sie gebaut, und die Abnahme fehlt noch. Die Roadmap im README zählt beides als gebaut.
 
+**Achtung, Leandro:** Justin hat die Ernährung (`ernaehrung/`, 5.1 und 5.2) am 26.12.2026 großflächig umgebaut. Lies `docs/uebergabe-ernaehrung.md`, bevor du dort weiterarbeitest oder `main` in 5.3, 5.4, 6.1, 6.3 oder 3.1 holst.
+
 **Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.5, 1.7, 1.8, 1.12, 1.13, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 4.2, 5.1 und 5.2. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: Puls von der Watch in 4.2, danach der Rest von 4.1. Als Nächstes für Leandro: 5.3, dazu 1.11, sobald die Uhr da ist.
 
 ## Stufe 0: Techniktest
