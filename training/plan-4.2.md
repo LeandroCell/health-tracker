@@ -9,7 +9,7 @@
 - **Eine Tabelle statt mehrerer.** Ein Training wird am Ende in einem Zug gespeichert, die Sätze stehen als Liste darin. So kann kein halbes Training entstehen, und zweimal senden ergibt eine Zeile. Den Namen `workouts` nennt `contracts/README.md` schon.
 - **Erst auf dem Gerät, dann auf dem Server.** Ohne Internet wartet das Training auf dem Gerät und geht später von selbst raus.
 - **Eigene Pläne und Übungen aus 4.1 (Aufgaben 3 bis 6) kommen danach.** Gespeicherte Trainings bringen mehr, und 4.3 braucht sie.
-- **Trainings von der Uhr sind nicht dabei.** Sie kommen mit 4.4 in dieselbe Tabelle und brauchen dann eine Spalte für die Quelle.
+- **Puls und Eintrag in Apple Health kommen von der Apple Watch** (Aufgabe 5, Wunsch von Justin vom 26.12.2026). Eine Webseite darf auf dem iPhone weder den Puls lesen noch in Health schreiben. Trainings, die nur auf der Uhr liefen, bleiben bei 4.4.
 
 ## So fühlt es sich an
 
@@ -96,7 +96,25 @@ export function lastSets(workouts: Workout[], exercise: string): DoneSet[]; // d
 - [ ] Browser-Tests: leeres Konto, Training erscheint nach dem Beenden, ohne Netz später, Zeitumstellung, löschen mit Nachfrage. Das Konto des anderen sieht nichts. Ohne die Tabelle bleibt der Plan nutzbar
 - [ ] Umsetzen, Bilder ansehen, grün, Commit
 
-## Aufgabe 5: Abschluss (Justin)
+## Aufgabe 5: Puls von der Apple Watch (Justin, Leandro prüft die Spalte)
+
+**Ablauf:** „Training starten“ öffnet einen Kurzbefehl. Er startet auf der Watch „Traditionelles Krafttraining“. Die Watch misst den Puls durchgehend und legt das Training in Apple Health ab. Nach dem Ende schickt ein zweiter Kurzbefehl den Puls dieses Zeitraums an den Empfang, die App zeigt die Kurve zu den Sätzen. Gemessene Kalorien ersetzen die geschätzten.
+
+**Zuerst klären, mit einem Test auf Justins iPhone.** Davon hängt der Rest ab:
+
+- [ ] Startet die Aktion „Training starten“ vom iPhone aus das Training auf der Watch? Laut einer Beschreibung der Aktion ja, für iOS 27 nicht bestätigt
+- [ ] Gibt es eine Automation für das Ende eines Trainings, die ohne Nachfrage läuft?
+- [ ] Wie lange nach dem Ende stehen Puls und Kalorien vollständig in Health auf dem iPhone?
+
+**Danach:**
+
+- [ ] Vorschlag für den Puls: Spalte `pulse jsonb` in `workouts`, höchstens ein Wert je fünf Sekunden, nur der Server schreibt sie. Zugeordnet wird über die Zeit
+- [ ] Tests: Puls kommt vor dem Training an, danach, doppelt, mit Lücken, ohne passendes Training, vom anderen Konto
+- [ ] Ohne Watch oder ohne Kurzbefehl läuft das Training wie bisher, mit geschätzten Kalorien
+
+**Grenze:** Der Puls erscheint nach dem Training in der App, währenddessen auf der Watch. Live in der App ginge nur mit einer eigenen iPhone- oder Uhren-App oder über den Server eines fremden Anbieters. Beides schließt `SPEC.md` bisher aus oder müsste neu besprochen werden.
+
+## Aufgabe 6: Abschluss (Justin)
 
 - [ ] Volle Prüfung, `tasks/todo.md`, README und Bilder nachziehen
 - [ ] Pull Request, Leandro prüft, Test auf dem iPhone mit einem echten Training
@@ -112,5 +130,6 @@ export function lastSets(workouts: Workout[], exercise: string): DoneSet[]; // d
 ## Nicht dabei
 
 - Bestleistungen, geschätztes Maximum und Verlauf je Übung: 4.3
-- Trainings von der Apple Watch und Puls: 4.4
+- Trainings, die nur auf der Apple Watch liefen: 4.4
+- Live-Puls in der App
 - Aufwärmsätze, Supersätze und Gewichtsscheiben-Rechner: Ideen für `SPEC.md` unter „Später“
