@@ -68,3 +68,12 @@ export function parseGoals(input: unknown): { goals: Goals } | { errors: Partial
 export function compare(value: number | null, goal: number | null) {
   return value === null || goal === null ? null : { share: value / goal, left: goal - value };
 }
+
+export type Shares = { protein: number; fat: number; carbohydrates: number };
+
+/** Anteile nach Gramm, fürs Bild. Unbekanntes hat keinen Anteil, geschätzt wird nichts. */
+export function macroShares({ protein, fat, carbohydrates }: Pick<Nutrients, keyof Shares>): Shares | null {
+  const [p, f, c] = [protein ?? 0, fat ?? 0, carbohydrates ?? 0];
+  const sum = p + f + c;
+  return sum > 0 ? { protein: p / sum, fat: f / sum, carbohydrates: c / sum } : null;
+}

@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { send, useToday } from "../gewohnheiten/haken";
 import { shiftDay } from "../heute/rechnen";
 import { WhenReady } from "../tagebuch/bereit";
-import { Actions, ButtonLink, Card, Field, List, Notice, Section } from "../ui/bausteine";
+import { Actions, ButtonLink, Field, List, Notice } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
 import styles from "./ernaehrung.module.css";
-import { type DayTotal, type Goals, compare, onDay, parseAmount, portion, sumDay } from "./protokoll";
+import { type DayTotal, type Goals, compare, macroShares, onDay, parseAmount, portion, sumDay } from "./protokoll";
 import { changeAmount, deleteLog, logFood, logWater } from "./protokoll-aktionen";
 import type { LogEntry } from "./protokoll-daten";
+import { Slice, SmallSlice } from "./scheibe";
+import { NumberLine } from "./zeile";
 
 export const PAGE = "/eintragen/ernaehrung";
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -34,7 +36,7 @@ function dayName(day: string, today: string) {
 const without = (count: number) => `${count} ${count === 1 ? "Eintrag" : "Einträge"} ohne Angabe`;
 
 /** Summe zum Ziel. Fehlen bei Einträgen Angaben, ist die Summe nur eine Untergrenze. Über dem Ziel bleibt der Balken voll, die Zahl stimmt. */
-function Total({ name, unit, total, goal, large }: { name: string; unit: string; total: DayTotal; goal: number | null; large?: boolean }) {
+function Total({ name, unit, total, goal, look }: { name: string; unit: string; total: DayTotal; goal: number | null; look: "energy" | "protein" | "fat" | "carbs" | "water" }) {
   // Ohne Einträge ist die Summe 0. Fehlt die Angabe bei allen, ist sie unbekannt.
   const value = total.value ?? (total.missing ? null : 0);
   // Wasser so genau, wie es eingetippt wird. Gramm unter 10 mit einer Stelle, sonst ganz.
@@ -43,7 +45,7 @@ function Total({ name, unit, total, goal, large }: { name: string; unit: string;
   const least = total.missing > 0 && number !== null;
   const share = compare(value, goal)?.share;
   return (
-    <div className={styles.total} data-large={large || undefined} role="group" aria-label={name}>
+    <div className={styles.total} data-look={look} role="group" aria-label={name}>
       <span className={styles.totalName}>{name}</span>
       <span className={styles.totalValue}>
         {number === null ? "keine Angabe" : <>{least && <small>mindestens </small>}<strong>{number}</strong><small>{rest}</small></>}
@@ -59,8 +61,12 @@ function Total({ name, unit, total, goal, large }: { name: string; unit: string;
   );
 }
 
+/** So viele ml füllen das Glas im Bild, wenn es kein Ziel gibt. Nur ein Maßstab, keine Empfehlung. */
+const GLASS = 3000;
+
 /** Der Tag mit Summen, Wasser und Einträgen. `first` ist heute in Berlin, bis der Browser übernimmt. */
 export function DayView({ entries, goals, tag, first }: { entries: LogEntry[]; goals: Goals; tag?: string; first: string }) {
+  const id = useId();
   const { today, day } = useDay(tag, first);
   const shown = onDay(entries, day);
   const totals = sumDay(shown.filter(({ water }) => !water).map(({ nutrients, amount }) => portion(nutrients, amount)));
@@ -68,27 +74,32 @@ export function DayView({ entries, goals, tag, first }: { entries: LogEntry[]; g
   const water = shown.filter(({ water }) => water).reduce((sum, { amount }) => sum + Math.round(amount * 10), 0) / 10;
   const next = shiftDay(day, 1);
   const later = day < today;
+  const grams = (key: "protein" | "fat" | "carbohydrates") => totals[key].value;
   return (
-    <Section title={dayName(day, today)}>
-      <nav className={styles.days} aria-label="Tage">
-        <Link href={`${PAGE}?tag=${shiftDay(day, -1)}`}><Icon name="back" />Voriger Tag</Link>
+    <section className={styles.day} aria-labelledby={id}>
+      <header className={styles.dayHead}>
+        <Link href={`${PAGE}?tag=${shiftDay(day, -1)}`} aria-label="Voriger Tag"><Icon name="back" /></Link>
+        <h2 id={id}>{dayName(day, today)}</h2>
         {/* Am letzten Tag bleibt der Link stehen und führt zum selben Tag. Verschwände er, ginge der Tastatur die Stelle verloren. */}
-        <Link href={later && next !== today ? `${PAGE}?tag=${next}` : PAGE} aria-disabled={later ? undefined : true}>Nächster Tag<Icon name="next" /></Link>
-      </nav>
-      <Card>
-        <Total large name="Energie" unit="kcal" total={totals.kcal} goal={goals.kcal} />
+        <Link href={later && next !== today ? `${PAGE}?tag=${next}` : PAGE} aria-label="Nächster Tag" aria-disabled={later ? undefined : true}><Icon name="next" /></Link>
+      </header>
+      <div className={styles.glass}>
+        <Slice shares={macroShares({ protein: grams("protein"), fat: grams("fat"), carbohydrates: grams("carbohydrates") })}
+          // Ohne Ziel gibt es kein Teilstück, dann ist die Schale ganz.
+          energy={compare(totals.kcal.value ?? 0, goals.kcal)?.share ?? (totals.kcal.value ? 1 : 0)}
+          level={Math.min(water / (goals.water ?? GLASS), 1)} />
+        <Total look="energy" name="Energie" unit="kcal" total={totals.kcal} goal={goals.kcal} />
         <div className={styles.totals}>
-          <Total name="Eiweiß" unit="g" total={totals.protein} goal={goals.protein} />
-          <Total name="Fett" unit="g" total={totals.fat} goal={goals.fat} />
-          <Total name="Kohlenhydrate" unit="g" total={totals.carbohydrates} goal={goals.carbohydrates} />
-          <Total name="Wasser" unit="ml" total={{ value: water, missing: 0 }} goal={goals.water} />
+          <Total look="protein" name="Eiweiß" unit="g" total={totals.protein} goal={goals.protein} />
+          <Total look="fat" name="Fett" unit="g" total={totals.fat} goal={goals.fat} />
+          <Total look="carbs" name="Kohlenhydrate" unit="g" total={totals.carbohydrates} goal={goals.carbohydrates} />
         </div>
-      </Card>
+      </div>
       {/* key: Meldungen vom vorigen Tag bleiben nicht stehen. */}
-      <Water key={`w${day}`} day={day} />
+      <Water key={`w${day}`} day={day} drunk={water} goal={goals.water} />
       <Entries key={`e${day}`} entries={shown} />
       <Actions><ButtonLink href={`${PAGE}/ziele`}>Ziele festlegen</ButtonLink></Actions>
-    </Section>
+    </section>
   );
 }
 
@@ -107,7 +118,7 @@ function useAttempt() {
   };
 }
 
-function Water({ day }: { day: string }) {
+function Water({ day, drunk, goal }: { day: string; drunk: number; goal: number | null }) {
   const attempt = useAttempt();
   const [amount, setAmount] = useState("");
   const [which, setWhich] = useState<string>();
@@ -133,19 +144,20 @@ function Water({ day }: { day: string }) {
     });
   };
   return (
-    <div className={styles.block}>
+    <div className={styles.card}>
+      <Total look="water" name="Wasser" unit="ml" total={{ value: drunk, missing: 0 }} goal={goal} />
       {/* Bis die Antwort da ist, sind alle Knöpfe gesperrt: Ein zweiter Eintrag bekäme sonst dieselbe Kennung. */}
-      <h3 className={styles.subhead}>Wasser</h3>
       <WhenReady>
         <div className={styles.buttons}>
           {["250", "500"].map((ml) => <Button key={ml} icon="drop" pending={pending && which === ml} aria-disabled={pending} onClick={() => !pending && add(ml, false)}>{ml} ml</Button>)}
         </div>
-        <form className={styles.form} noValidate onSubmit={(event) => {
+        <form noValidate onSubmit={(event) => {
           event.preventDefault();
           if (!pending) add(amount, true);
         }}>
-          <Field label="Eigene Menge in ml" value={amount} error={error} inputMode="decimal" autoComplete="off" onChange={(event) => setAmount(event.target.value)} />
-          <Button type="submit" pending={pending && which === "own"} aria-disabled={pending}>Eintragen</Button>
+          <NumberLine label="Eigene Menge in ml" value={amount} error={error} inputMode="decimal" onChange={(event) => setAmount(event.target.value)}>
+            <Button type="submit" pending={pending && which === "own"} aria-disabled={pending}>Eintragen</Button>
+          </NumberLine>
         </form>
       </WhenReady>
       {failed && <Notice tone="bad">{failed}</Notice>}
@@ -215,7 +227,8 @@ function EntryRow({ entry, open, onToggle, onDeleted }: { entry: LogEntry; open:
         setError(undefined);
         onToggle(!open);
       }}>
-        <span><span className={styles.entryName}>{name}</span><span className={styles.entryDetail}>{detail}</span></span>
+        {water ? <span className={styles.drop}><Icon name="drop" /></span> : <SmallSlice shares={macroShares(nutrients)} />}
+        <span className={styles.entryText}><span className={styles.entryName}>{name}</span><span className={styles.entryDetail}>{detail}</span></span>
         <Icon name="next" className={styles.chevron} />
       </button>
       {open && (

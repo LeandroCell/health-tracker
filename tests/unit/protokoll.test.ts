@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Nutrients } from "../../ernaehrung/naehrwerte";
-import { compare, onDay, parseAmount, parseGoals, portion, sumDay } from "../../ernaehrung/protokoll";
+import { compare, macroShares, onDay, parseAmount, parseGoals, portion, sumDay } from "../../ernaehrung/protokoll";
 
 // Erfundene Werte.
 const none: Nutrients = { kcal: null, fat: null, saturatedFat: null, carbohydrates: null, sugars: null, fiber: null, protein: null, salt: null };
@@ -173,5 +173,22 @@ describe("compare", () => {
 
   test("0 ist ein Wert", () => {
     expect(compare(0, 2000)).toEqual({ share: 0, left: 2000 });
+  });
+});
+
+describe("macroShares", () => {
+  const none = { kcal: null, fat: null, saturatedFat: null, carbohydrates: null, sugars: null, fiber: null, protein: null, salt: null };
+
+  test("teilt nach Gramm auf", () => {
+    expect(macroShares({ protein: 25, fat: 15, carbohydrates: 60 })).toEqual({ protein: 0.25, fat: 0.15, carbohydrates: 0.6 });
+  });
+
+  test("Unbekanntes wird nicht geschätzt und bekommt keinen Anteil", () => {
+    expect(macroShares({ ...none, protein: 5, carbohydrates: 15 })).toEqual({ protein: 0.25, fat: 0, carbohydrates: 0.75 });
+  });
+
+  test("ohne bekannte Gramm gibt es keine Aufteilung", () => {
+    expect(macroShares(none)).toBeNull();
+    expect(macroShares({ protein: 0, fat: 0, carbohydrates: 0 })).toBeNull();
   });
 });

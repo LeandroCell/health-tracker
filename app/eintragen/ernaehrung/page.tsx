@@ -19,10 +19,10 @@ export default async function NutritionPage({ searchParams }: PageProps<"/eintra
   const tag = isDay(wanted) && wanted <= shiftDay(first, 1) && wanted >= "2000-01-02" ? wanted : undefined;
   const [entries, goals, foods] = await Promise.all([getLog(tag ?? first), getGoals(), getFoods()]);
   return (
-    <Page title="Ernährung" back={{ href: "/eintragen", name: "Eintragen" }} intro="Trag ein, was du isst und trinkst. Scanne dazu den Barcode einer Packung oder wähl ein eigenes Produkt.">
+    <Page title="Ernährung" back={{ href: "/eintragen", name: "Eintragen" }} intro="Die Schale zeigt Energie, die Frucht Eiweiß, Fett und Kohlenhydrate, der Pegel Wasser.">
       <DayView entries={entries} goals={goals} tag={tag} first={first} />
-      <FoodLookup tag={tag} first={first} />
       <OwnFoods foods={foods} tag={tag} first={first} />
+      <FoodLookup tag={tag} first={first} />
     </Page>
   );
 }

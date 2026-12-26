@@ -81,51 +81,137 @@
   align-self: stretch;
 }
 
-/* Tagesprotokoll */
+/* Tagesprotokoll. Die Farben der Frucht stehen auch in scheibe.tsx. */
 
-.days {
+.day,
+.card,
+.slice {
+  --protein: #ff5c78;
+  --fat: #ffd433;
+  --carbs: #ff8a1a;
+  --water: #2f9fc4;
+}
+
+.day {
+  margin-top: 16px;
+}
+
+.dayHead {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 16px;
-  margin: -4px 0 8px;
-}
-
-.days a {
-  display: inline-flex;
   align-items: center;
-  gap: 2px;
-  min-height: 44px;
-  color: var(--accent-text);
-  text-decoration: none;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.days a[aria-disabled="true"] {
-  color: var(--label-2);
+.dayHead h2 {
+  min-width: 0;
+  font-size: min(1.375rem, 48px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  text-align: center;
 }
 
-.days svg {
-  flex: none;
-  width: 1.25em;
-  height: 1.25em;
-}
-
-.totals {
+.dayHead a {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
-  gap: var(--space);
-  margin-top: 20px;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.dayHead a[aria-disabled="true"] {
+  background: none;
+  color: var(--label-2);
+  opacity: 0.45;
+}
+
+.dayHead svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Das Glas: oben die Scheibe im Wasser, darunter die Zahlen. */
+
+.glass {
+  --soft: #bfdde4;
+  position: relative;
+  margin: 12px calc(10px - var(--gutter)) 14px;
+  padding: 0 16px 24px;
+  overflow: hidden;
+  border-radius: 38px;
+  background-color: #0a2a36;
+  background-image: linear-gradient(#10414f, #0a2a36 58%, #071f29);
+  color: #ffffff;
+}
+
+.scene {
+  position: relative;
+  height: min(72vw, 360px);
+  margin: 0 -16px -10px;
+}
+
+.scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.scene canvas[data-drawn] {
+  opacity: 1;
+}
+
+.scene canvas[data-drawn] + .slice {
+  display: none;
+}
+
+/* Eine Scheibe ohne Grafikkarte: außen Schale, dann der helle Rand, innen die Frucht. */
+.slice {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 3px solid #f07d12;
+  border-radius: 50%;
+  background-origin: border-box;
+  box-shadow: inset 0 0 0 2px #fff3d6;
+}
+
+.slice[data-empty] {
+  border-color: var(--control-border);
+  box-shadow: none;
+}
+
+.scene .slice {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: 81%;
+  margin: auto;
+  border-width: 12px;
+  aspect-ratio: 1;
+  box-shadow: inset 0 0 0 10px #fff3d6;
+}
+
+.scene .slice[data-empty] {
+  border-color: rgba(191, 221, 228, 0.3);
+  box-shadow: none;
 }
 
 .total {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
 .totalName {
-  color: var(--label-2);
+  color: var(--soft, var(--label-2));
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -135,40 +221,228 @@
 }
 
 .totalValue strong {
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
-.total[data-large] .totalValue strong {
-  font-size: min(2.125rem, 64px);
-  letter-spacing: -0.02em;
+.totalValue small,
+.totalNote {
+  color: var(--soft, var(--label-2));
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
-.totalValue small {
-  color: var(--label-2);
-  font-size: 0.9375rem;
+.total[data-look="energy"] {
+  align-items: center;
+  text-align: center;
+}
+
+.total[data-look="energy"] .totalName,
+.total[data-look="energy"] small {
+  font-size: 1.0625rem;
   font-weight: 600;
 }
 
-.totalNote {
-  color: var(--label-2);
-  font-size: 0.8125rem;
+.total[data-look="energy"] strong {
+  font-size: min(4.5rem, 19vw, 104px);
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+  margin-right: 0.04em;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.1rem), 1fr));
+  gap: 16px 10px;
+  margin-top: 22px;
+}
+
+.total[data-look="protein"] {
+  --own: var(--protein);
+}
+
+.total[data-look="fat"] {
+  --own: var(--fat);
+}
+
+.total[data-look="carbs"] {
+  --own: var(--carbs);
+}
+
+.total[data-look="energy"] {
+  --own: #ffffff;
+}
+
+.total[data-look="water"] {
+  --own: var(--water);
+}
+
+.glass .totals .totalName {
+  font-size: 0.875rem;
+}
+
+.glass .totals .totalName::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--own);
+  content: "";
 }
 
 .bar {
-  height: 8px;
-  margin: 4px 0 2px;
+  width: 100%;
+  height: 6px;
+  margin: 6px 0 2px;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: 3px;
   background: var(--fill);
+}
+
+.glass .bar {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.total[data-look="energy"] .bar {
+  max-width: 220px;
 }
 
 .bar span {
   display: block;
   height: 100%;
-  border-radius: 4px;
-  background: var(--accent);
+  border-radius: 3px;
+  background: var(--own);
   transform-origin: left;
+  transition: transform 0.6s var(--ease);
+}
+
+.card {
+  min-width: 0;
+  padding: 18px var(--space);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.total[data-look="water"] {
+  flex-flow: row wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.total[data-look="water"] .totalName {
+  color: var(--label);
+  font-size: 1.0625rem;
+}
+
+.card .buttons {
+  flex-direction: row;
+  margin-top: 14px;
+}
+
+.card fieldset {
+  gap: 14px;
+}
+
+.card .buttons button {
+  flex: 1 1 7rem;
+}
+
+/* Name links, Zahl rechts, wie im Tagebuch */
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  min-height: 48px;
+}
+
+.card form .line,
+.line + .line {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.line + .line {
+  margin-top: 14px;
+}
+
+.line label {
+  flex: 1 1 5.5rem;
+  min-width: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.line label i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 10px;
+  border-radius: 50%;
+}
+
+/* Ein Ring wie die Schale der Scheibe. */
+.line i[data-look="energy"] {
+  border: 3px solid #f07d12;
+}
+
+.line i[data-look="protein"] {
+  background: var(--protein);
+}
+
+.line i[data-look="fat"] {
+  background: var(--fat);
+}
+
+.line i[data-look="carbs"] {
+  background: var(--carbs);
+}
+
+.line i[data-look="water"] {
+  background: var(--water);
+}
+
+.line > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.line input {
+  width: 4.6rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--fill);
+  color: var(--label);
+  font: inherit;
+  font-size: 1.375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.line input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2px var(--bad);
+}
+
+.line p {
+  flex: 1 1 100%;
+  color: var(--bad);
+  font-size: 0.9375rem;
 }
 
 .block {
@@ -217,9 +491,25 @@
   cursor: pointer;
 }
 
-.entry > span {
+.entryText {
   flex: 1 1 0;
   min-width: 0;
+}
+
+.drop {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--water);
+  color: #ffffff;
+}
+
+.drop svg {
+  width: 20px;
+  height: 20px;
 }
 
 .entryName {
@@ -276,4 +566,10 @@ li + li > .own {
 
 .own > .entry {
   padding-right: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar span {
+    transition: none;
+  }
 }

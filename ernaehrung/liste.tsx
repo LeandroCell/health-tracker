@@ -6,6 +6,8 @@ import { Actions, ButtonLink, Empty, List, Section } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import type { FoodRow } from "./eigene";
 import styles from "./ernaehrung.module.css";
+import { macroShares } from "./protokoll";
+import { SmallSlice } from "./scheibe";
 import { LogFood } from "./tag";
 
 const NEW_FOOD = "/eintragen/ernaehrung/produkt";
@@ -22,7 +24,8 @@ function OwnFood({ food, open, onToggle, tag, first }: { food: FoodRow; open: bo
     <li>
       <div className={styles.own}>
         <Link className={styles.entry} href={`${NEW_FOOD}/${food.id}`} aria-labelledby={`${id}n`} aria-describedby={text && `${id}d`}>
-          <span>
+          <SmallSlice shares={macroShares(food)} />
+          <span className={styles.entryText}>
             <span className={styles.entryName} id={`${id}n`}>{food.name}</span>
             {text && <span className={styles.entryDetail} id={`${id}d`}>{text}</span>}
           </span>

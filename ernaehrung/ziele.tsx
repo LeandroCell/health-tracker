@@ -3,18 +3,19 @@
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { WhenReady } from "../tagebuch/bereit";
-import { Field, Notice, Section } from "../ui/bausteine";
+import { Notice, Section } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import styles from "./ernaehrung.module.css";
 import { type GoalKey, type Goals, parseGoals } from "./protokoll";
 import { saveGoals } from "./protokoll-aktionen";
+import { NumberLine } from "./zeile";
 
-const fields: { key: GoalKey; label: string }[] = [
-  { key: "kcal", label: "Energie in kcal" },
-  { key: "protein", label: "Eiweiß in g" },
-  { key: "fat", label: "Fett in g" },
-  { key: "carbohydrates", label: "Kohlenhydrate in g" },
-  { key: "water", label: "Wasser in ml" },
+const fields: { key: GoalKey; label: string; look: string }[] = [
+  { key: "kcal", label: "Energie in kcal", look: "energy" },
+  { key: "protein", label: "Eiweiß in g", look: "protein" },
+  { key: "fat", label: "Fett in g", look: "fat" },
+  { key: "carbohydrates", label: "Kohlenhydrate in g", look: "carbs" },
+  { key: "water", label: "Wasser in ml", look: "water" },
 ];
 
 /** Fünf freiwillige Tagesziele. Die App schlägt keine Werte vor. */
@@ -52,10 +53,12 @@ export function GoalsForm({ goals }: { goals: Goals }) {
     }}>
       <Section title="Pro Tag">
         <WhenReady>
-          {fields.map(({ key, label }) => (
-            <Field key={key} label={label} value={draft[key]} error={errors[key]} readOnly={pending} inputMode="numeric" autoComplete="off"
+          <div className={styles.card}>
+          {fields.map(({ key, label, look }) => (
+            <NumberLine key={key} label={<><i data-look={look} />{label}</>} value={draft[key]} error={errors[key]} readOnly={pending} inputMode="numeric"
               onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))} />
           ))}
+          </div>
         </WhenReady>
       </Section>
       <div className={styles.submit}>
