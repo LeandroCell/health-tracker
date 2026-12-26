@@ -137,13 +137,14 @@ export function Slice({ shares, energy, level }: Props) {
     const canvas = ref.current!;
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
     let paint: ((now: number) => void) | null = null;
-    let resize = () => {};
+    let resize = () => false;
     let shown: number[] | null = null;
     let frame = 0;
     let before = 0;
     let visible = true;
 
     const draw = (now: number) => {
+      cancelAnimationFrame(frame);
       frame = 0;
       if (!paint) return;
       const seconds = before ? Math.min((now - before) / 1000, 0.05) : 0;
@@ -152,10 +153,19 @@ export function Slice({ shares, energy, level }: Props) {
       // Beim Öffnen steigt nur der Pegel und die Schale wächst, die Frucht ist schon da.
       shown ??= [...goal.slice(0, 4), 0, 0];
       const step = calm.matches ? 1 : 1 - Math.exp(-3.4 * seconds);
-      for (let at = 0; at < LENGTH; at++) shown[at]! += (goal[at]! - shown[at]!) * step;
+      let settled = true;
+      for (let at = 0; at < LENGTH; at++) {
+        const left = goal[at]! - shown[at]!;
+        if (Math.abs(left) < 0.001) shown[at] = goal[at]!;
+        else {
+          shown[at]! += left * step;
+          settled &&= step === 1;
+        }
+      }
       paint(calm.matches ? 0 : now / 1000 % 3600);
       canvas.dataset.drawn = "";
-      if (visible && !calm.matches) frame = requestAnimationFrame(draw);
+      // Nur Wasser bewegt sich weiter. Ohne kostet das Bild danach keinen Strom.
+      if (visible && !(settled && (calm.matches || goal[5] === 0))) frame = requestAnimationFrame(draw);
       else before = 0;
     };
     wake.current = () => {
@@ -168,11 +178,16 @@ export function Slice({ shares, energy, level }: Props) {
       const [size, share, full, energy, level, time] = ["size", "share", "full", "energy", "level", "time"].map(at);
       resize = () => {
         const sharp = Math.min(devicePixelRatio, 2);
-        canvas.width = Math.round(canvas.offsetWidth * sharp);
-        canvas.height = Math.round(canvas.offsetHeight * sharp);
+        const [width, height] = [Math.round(canvas.offsetWidth * sharp), Math.round(canvas.offsetHeight * sharp)];
+        if (canvas.width === width && canvas.height === height) return false;
+        canvas.width = width;
+        canvas.height = height;
         gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.uniform2f(size!, canvas.width, canvas.height);
+        gl.uniform2f(size!, width, height);
+        return true;
       };
+      // Nach einem Verlust ist die Größe gleich, die Angabe im Programm aber weg.
+      canvas.width = 0;
       resize();
       paint = (now) => {
         const [p, f, c, whole, peel, height] = shown!;
@@ -196,9 +211,8 @@ export function Slice({ shares, energy, level }: Props) {
       if (visible) wake.current();
     });
     const measure = new ResizeObserver(() => {
-      if (!paint) return;
-      resize();
-      wake.current();
+      // Eine neue Größe leert die Fläche. Bis zum nächsten Bild bliebe sie sonst leer.
+      if (paint && resize() && shown) draw(performance.now());
     });
     const settle = () => wake.current();
 
@@ -217,6 +231,8 @@ export function Slice({ shares, energy, level }: Props) {
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", start);
       calm.removeEventListener("change", settle);
+      // Browser erlauben nur wenige Zeichenflächen zugleich.
+      setTimeout(() => canvas.isConnected || canvas.getContext("webgl")?.getExtension("WEBGL_lose_context")?.loseContext());
     };
   }, []);
 

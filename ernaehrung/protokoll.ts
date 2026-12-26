@@ -71,9 +71,9 @@ export function compare(value: number | null, goal: number | null) {
 
 export type Shares = { protein: number; fat: number; carbohydrates: number };
 
-/** Anteile nach Gramm, fürs Bild. Unbekanntes hat keinen Anteil, geschätzt wird nichts. */
+/** Anteile nach Gramm, fürs Bild. Fehlt eine Angabe, gibt es keine Aufteilung: Unbekannt sähe sonst aus wie 0. */
 export function macroShares({ protein, fat, carbohydrates }: Pick<Nutrients, keyof Shares>): Shares | null {
-  const [p, f, c] = [protein ?? 0, fat ?? 0, carbohydrates ?? 0];
-  const sum = p + f + c;
-  return sum > 0 ? { protein: p / sum, fat: f / sum, carbohydrates: c / sum } : null;
+  if (protein === null || fat === null || carbohydrates === null) return null;
+  const sum = protein + fat + carbohydrates;
+  return sum > 0 ? { protein: protein / sum, fat: fat / sum, carbohydrates: carbohydrates / sum } : null;
 }

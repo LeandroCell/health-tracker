@@ -340,11 +340,13 @@ describe("Tagebuch", () => {
 });
 
 test("Gegessenes zählt zum Tag an seinem Ort", async () => {
-  const log = (id: number, occurred_at: string) => add("food_log", { person_id: PERSON_A, id: uuid(id), occurred_at, time_zone: "Europe/Berlin", name: "Reis", amount: 100 });
+  const log = (id: number, occurred_at: string, time_zone = "Europe/Berlin") => add("food_log", { person_id: PERSON_A, id: uuid(id), occurred_at, time_zone, name: "Reis", amount: 100 });
   await log(1, "2026-01-14T22:59:00Z"); // 23:59 Uhr am 14.
   await log(2, "2026-01-14T23:00:00Z"); // 0 Uhr am 15.
   await log(3, "2026-01-15T23:00:00Z"); // 0 Uhr am 16.
-  expect((await read()).foodLog.map(({ id }: { id: string }) => id)).toEqual([uuid(2)]);
+  await log(4, "2026-01-14T10:00:00Z", "Pacific/Kiritimati"); // 14 Stunden voraus: der 15.
+  await log(5, "2026-01-16T11:59:00Z", "Etc/GMT+12"); // 12 Stunden zurück: noch der 15.
+  expect((await read()).foodLog.map(({ id }: { id: string }) => id)).toEqual([uuid(4), uuid(2), uuid(5)]);
 });
 
 test("Gewohnheiten, Felder und Lebensmittel kommen immer alle, Haken nur aus dem Zeitraum", async () => {

@@ -134,6 +134,13 @@
   height: 22px;
 }
 
+/* Als p, sonst gewinnt der Abstand 0 der Seite. */
+p.scale.scale {
+  margin-top: 10px;
+  color: var(--label-2);
+  font-size: 0.875rem;
+}
+
 /* Das Glas: oben die Scheibe im Wasser, darunter die Zahlen. */
 
 .glass {
@@ -503,7 +510,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--water);
+  background: #1d7592;
   color: #ffffff;
 }
 

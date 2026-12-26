@@ -183,8 +183,9 @@ describe("macroShares", () => {
     expect(macroShares({ protein: 25, fat: 15, carbohydrates: 60 })).toEqual({ protein: 0.25, fat: 0.15, carbohydrates: 0.6 });
   });
 
-  test("Unbekanntes wird nicht geschätzt und bekommt keinen Anteil", () => {
-    expect(macroShares({ ...none, protein: 5, carbohydrates: 15 })).toEqual({ protein: 0.25, fat: 0, carbohydrates: 0.75 });
+  test("fehlt eine Angabe, gibt es keine Aufteilung: Sonst sähe unbekannt aus wie 0", () => {
+    expect(macroShares({ ...none, protein: 5, carbohydrates: 15 })).toBeNull();
+    expect(macroShares({ protein: 5, fat: 0, carbohydrates: 15 })).toEqual({ protein: 0.25, fat: 0, carbohydrates: 0.75 });
   });
 
   test("ohne bekannte Gramm gibt es keine Aufteilung", () => {
