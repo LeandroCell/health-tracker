@@ -286,7 +286,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin das Tagesprot
 
 ## 21. Rezepte und Einkaufsliste (5.3)
 
-**Noch nirgends ausgeführt.** Nach der Datei aus Abschnitt 20 und vor dem Veröffentlichen der App, sonst antwortet der Lesezugang mit einer Störung, und die Seite „Ernährung“ lässt sich nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270108000000_rezepte.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**Am 26.12.2026 in `health-test` ausgeführt und kontrolliert, in `health-echt` noch nicht.** In `health-test` nicht noch einmal ausführen. Nach der Datei aus Abschnitt 20 und vor dem Veröffentlichen der App, sonst antwortet der Lesezugang mit einer Störung, und die Seite „Ernährung“ lässt sich nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270108000000_rezepte.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `3`, `12`, `true`, `true`, `true`, `true`, `true`, `false`:
 
