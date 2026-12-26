@@ -118,7 +118,9 @@ describe("Texte", () => {
   });
 
   test("die Anteile der Scheibe kommen aus allen Zutaten, Unbekanntes zählt nicht", () => {
-    expect(recipeShares([{ amount: 100, nutrients: { ...none, protein: 10 } }, { amount: 200, nutrients: { ...none, fat: 5, carbohydrates: 10 } }])).toEqual({ protein: 0.25, fat: 0.25, carbohydrates: 0.5 });
+    expect(recipeShares([{ amount: 100, nutrients: { ...none, protein: 10, fat: 0, carbohydrates: 0 } }, { amount: 200, nutrients: { ...none, protein: 0, fat: 5, carbohydrates: 10 } }])).toEqual({ protein: 0.25, fat: 0.25, carbohydrates: 0.5 });
+    // Fehlt einer Zutat nur eine Angabe, wäre die Aufteilung falsch.
+    expect(recipeShares([{ amount: 100, nutrients: oats }, { amount: 200, nutrients: { ...milk, fat: null } }])).toBeNull();
     expect(recipeShares([{ amount: 2, nutrients: none }])).toBeNull();
   });
 });

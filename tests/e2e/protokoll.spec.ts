@@ -253,3 +253,51 @@ test("geht die Antwort verloren: dieselbe Menge bleibt ein Eintrag, eine andere 
   await expect(total(page, "Wasser")).toContainText("1.000 ml");
   await expect(entries(page).getByRole("listitem")).toHaveCount(3);
 });
+
+const canvas = (page: Page) => page.getByRole("main").locator("canvas");
+const plainSlice = (page: Page) => page.getByRole("main").locator("canvas + span");
+
+test("die Scheibe wird gezeichnet, auch nachdem das System die Grafik weggenommen hat", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "nur Chromium kann den Verlust nachstellen");
+  await open(page);
+  await expect(canvas(page)).toHaveAttribute("data-drawn");
+  await expect(plainSlice(page)).toBeHidden();
+  await canvas(page).evaluate((element: HTMLCanvasElement) => {
+    const extension = element.getContext("webgl")!.getExtension("WEBGL_lose_context")!;
+    element.addEventListener("webglcontextlost", () => setTimeout(() => extension.restoreContext(), 700), { once: true });
+    extension.loseContext();
+  });
+  await expect(canvas(page)).not.toHaveAttribute("data-drawn");
+  await expect(plainSlice(page)).toBeVisible();
+  await expect(canvas(page)).toHaveAttribute("data-drawn");
+});
+
+test("bei reduzierter Bewegung steht das Bild still und folgt trotzdem neuen Werten", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "das simulierte iPhone hat hier keine Grafikkarte");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    const draw = WebGLRenderingContext.prototype.drawArrays;
+    const seen = window as unknown as { drawn: number };
+    seen.drawn = 0;
+    WebGLRenderingContext.prototype.drawArrays = function (...values) {
+      seen.drawn++;
+      return draw.apply(this, values);
+    };
+  });
+  const drawn = () => page.evaluate(() => (window as unknown as { drawn: number }).drawn);
+  await open(page);
+  await expect(canvas(page)).toHaveAttribute("data-drawn");
+  await page.waitForTimeout(500);
+  const before = await drawn();
+  await page.waitForTimeout(500);
+  expect(await drawn()).toBe(before);
+  await water(page, "500");
+  await expect.poll(drawn).toBeGreaterThan(before);
+});
+
+test("ohne Grafikkarte steht eine einfache Scheibe da", async ({ page }) => {
+  await page.addInitScript(() => (HTMLCanvasElement.prototype.getContext = () => null));
+  await open(page);
+  await expect(plainSlice(page)).toBeVisible();
+  await expect(canvas(page)).not.toHaveAttribute("data-drawn");
+});

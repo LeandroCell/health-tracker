@@ -1,7 +1,7 @@
 import { isId } from "../tagebuch/eintrag";
 import { MAX_TEXT, toAmount } from "./eigene";
 import { type Nutrients, cleanText } from "./naehrwerte";
-import { type DayTotal, macroShares, parseAmount, portion, sumDay } from "./protokoll";
+import { type DayTotal, type Shares, macroShares, parseAmount, portion, sumDay } from "./protokoll";
 
 // Grenzen wie in der Tabelle und in save_recipe.
 export const MAX_ITEMS = 40;
@@ -94,8 +94,10 @@ export const countText = (count: number) => `${count} ${count === 1 ? "Zutat" : 
 export const totalsOf = (items: { amount: number; nutrients: Nutrients }[]) => sumDay(items.map(({ nutrients, amount }) => portion(nutrients, amount)));
 
 export function recipeShares(items: { amount: number; nutrients: Nutrients }[]) {
-  const { protein, fat, carbohydrates } = totalsOf(items);
-  return macroShares({ protein: protein.value, fat: fat.value, carbohydrates: carbohydrates.value });
+  const totals = totalsOf(items);
+  // Fehlt etwas bei einer Zutat, wäre die Summe nur eine Untergrenze und die Aufteilung falsch.
+  const known = (key: keyof Shares) => (totals[key].missing ? null : totals[key].value);
+  return macroShares({ protein: known("protein"), fat: known("fat"), carbohydrates: known("carbohydrates") });
 }
 
 /** Etwa „2 Zutaten, 320 kcal je Portion“. */

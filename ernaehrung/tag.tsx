@@ -76,6 +76,8 @@ export function DayView({ entries, goals, tag, first }: { entries: LogEntry[]; g
   const water = shown.filter(({ water }) => water).reduce((sum, { amount }) => sum + Math.round(amount * 10), 0) / 10;
   const next = shiftDay(day, 1);
   const later = day < today;
+  // Ohne Ziel sähe ein volles Bild sonst aus wie ein erreichtes.
+  const scale = [goals.kcal === null && "Ohne Energieziel ist die Schale immer ganz.", goals.water === null && `Ohne Wasserziel fasst das Glas ${format(GLASS)} ml.`].filter(Boolean).join(" ");
   const grams = (key: "protein" | "fat" | "carbohydrates") => totals[key].value;
   return (
     <section className={styles.day} aria-labelledby={id}>
@@ -101,6 +103,7 @@ export function DayView({ entries, goals, tag, first }: { entries: LogEntry[]; g
       <Water key={`w${day}`} day={day} drunk={water} goal={goals.water} />
       <Entries key={`e${day}`} entries={shown} />
       <Actions><ButtonLink href={`${PAGE}/ziele`}>Ziele festlegen</ButtonLink></Actions>
+      {scale && <p className={styles.scale}>{scale}</p>}
     </section>
   );
 }
