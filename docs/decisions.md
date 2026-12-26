@@ -51,7 +51,7 @@
 | Eigene Sicherung | Wöchentlich, verschlüsselt, auf Leandros PC. Der Gratis-Tarif von Supabase enthält keine automatischen Sicherungen | Vorschlag |
 | Kein Datum in der Roadmap | Tempo noch unbekannt, Schätzung nach Stufe 1 | Vorschlag |
 | Ordner `contracts/` statt `shared/` | Gleicher Zweck wie `shared` im Vorschlag, Aufbau wie in unserem Projekt `chess-coach` | Entwurf |
-| Bremse im Empfang | Höchstens 60 gespeicherte Übertragungen pro Person in 10 Minuten, danach Antwort 429. Ein Lauf des Kurzbefehls braucht zwei. Gezählt wird in `sync_runs`, dafür ändert sich keine Tabelle | entschieden von Justin, 25.12.2026 |
+| Bremse im Empfang | Höchstens 60 gespeicherte Übertragungen pro Person in 10 Minuten, danach Antwort 429. Ein Lauf des Kurzbefehls braucht höchstens vier. Gezählt wird in `sync_runs`, dafür ändert sich keine Tabelle | entschieden von Justin, 25.12.2026 |
 | Ein Kurzbefehl für alles | „Health senden 5“ kennt alle 166 Messwerte, die Kurzbefehle lesen können, und schickt die, die der Server verlangt. Neue Auswertungen brauchen danach nur eine Änderung am Server. Trainings, EKG, Gemütszustand, Medikamente und Zeit bei Tageslicht liest die Aktion von Apple nicht, sie kommen nur über den Health-Export | Wunsch von Justin, 25.12.2026, Leandro muss dem Vertrag zustimmen |
 | Phasen einer Nacht | Überschneiden sich Phasen, gilt die genauere, und wach zählt nur, wo nichts schläft. So ergeben Tief, REM und Kern zusammen genau die Schlafdauer. Nach mehr als zwei Stunden Pause beginnt ein anderer Schlaf, etwa am Mittag. Er zählt zur Dauer, verschiebt aber nicht die Einschlafzeit | entschieden von Justin, 25.12.2026 |
 | Lesezugang mit eigenem Schlüssel | Ein gestohlener Leseschlüssel soll nichts schreiben und der Schlüssel im Kurzbefehl nichts lesen können. Deshalb eine eigene Tabelle `read_keys` und ein anderer Anfang (`hr_`). Die Bremse zählt je Schlüssel in festen Abschnitten von zehn Minuten, ein Protokoll jedes Abrufs wäre mehr als nötig | entschieden von beiden, 25.12.2026 |
@@ -59,6 +59,7 @@
 | Gewählte Uhr ändert nur Hinweise | Im Konto lässt sich Apple Watch oder Garmin wählen, ohne Auswahl bleibt alles wie vorher. Werte, Übertragungen und aktive Schlüssel verschwinden nie wegen der Auswahl. Sie steht in der Tabelle `settings` mit einer Zeile je Person, damit sie auf jedem Gerät gilt | entschieden von Leandro, 25.12.2026 |
 | Empfang nimmt Teilmengen an | Ein unmöglicher Wert blockiert nicht die übrigen. Er wird abgelehnt und in der Antwort genannt | Entwurf |
 | Person kommt aus dem Schlüssel | Das Datenpaket nennt keine Person, so kann niemand unter fremdem Namen senden | Entwurf |
+| Ein Platz für alle Messwerte | `health_values` ersetzt das geplante `hourly_metrics`: ein Messwert je Stunde und je Tag. Neue Messwerte brauchen so keine Migration. Einzelne Messungen speichern wir nicht, sie würden die 500 MB von Supabase in wenigen Jahren füllen | entschieden von Justin, 26.12.2026, Leandro prüft |
 | Import über eine eigene Adresse | Alte Health-Daten kommen über `/api/import`, nicht über den Empfang: Die Person kommt dort aus der Anmeldung, ein Schlüssel ist nicht nötig. Der Server schreibt mit `SUPABASE_SECRET_KEY`, weil angemeldete Personen Messwerte nur lesen dürfen. Ein Paket hat bis zu 2.000 Werte, damit die Bremse der Firewall reicht | Vorschlag, Leandro prüft |
 
 ## Weg einer Änderung (0.7)

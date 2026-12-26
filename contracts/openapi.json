@@ -57,7 +57,7 @@
       "get": {
         "operationId": "nextTask",
         "summary": "Sagt dem Kurzbefehl, welchen Tag er als Nächstes schicken soll",
-        "description": "Ändert nichts und nennt keine Messwerte.",
+        "description": "Nennt keine Messwerte. Der Server merkt sich nur, wonach er unter read gefragt hat.",
         "security": [{ "ingestKey": [] }],
         "parameters": [
           { "name": "timeZone", "in": "query", "required": true, "schema": { "type": "string" }, "description": "IANA-Name, etwa Europe/Berlin." },
@@ -83,7 +83,7 @@
         "requestBody": { "required": true, "content": { "text/plain": { "schema": { "type": "string", "maxLength": 1000000 } } } },
         "responses": {
           "200": {
-            "description": "Angenommen. acceptedCount ist 0, wenn es nichts zu speichern gab oder der Messwert noch keine Tabelle hat.",
+            "description": "Angenommen. acceptedCount ist 0, wenn es nichts zu speichern gab, etwa keine Messung, eine unbekannte Einheit oder ein Messwert, den der Server nicht kennt.",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SamplesResponse" } } }
           },
           "401": { "$ref": "#/components/responses/Error" },

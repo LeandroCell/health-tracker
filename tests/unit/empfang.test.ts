@@ -31,7 +31,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 beforeEach(async () => {
-  await db.exec("reset role; truncate ingest_keys, sync_runs, daily_metrics, sleep_segments");
+  await db.exec("reset role; truncate ingest_keys, sync_runs, daily_metrics, sleep_segments, health_values, health_requests");
   await db.query("insert into ingest_keys (key_hash, person_id) values ($1, $2), ($3, $4)", [hash(KEY_A), PERSON_A, hash(KEY_B), PERSON_B]);
   vi.stubEnv("SUPABASE_URL", "https://test.supabase.co");
   vi.stubEnv("SUPABASE_SECRET_KEY", "test-secret");
@@ -520,7 +520,7 @@ describe("verlangte Messungen", () => {
   test.each([
     ["kein Schlaf an dem Tag", packet([])],
     ["nur im Bett", packet([lastNight[0]!])],
-    ["Messwert ohne Tabelle", packet([row("2026-01-16T08:00:00+01:00", "2026-01-16T08:00:00+01:00", "61")], { type: "Heart Rate" })],
+    ["Messwert ohne Tabelle", packet([row("2026-01-16T08:00:00+01:00", "2026-01-16T08:00:00+01:00", "5")], { type: "Blood Glucose" })],
     ["Messwert, den es noch nicht gibt", packet([], { type: "Ganz neu" })],
   ])("nichts zu speichern ist kein Fehler: %s", async (_, body) => {
     const response = await post(body);
@@ -568,6 +568,156 @@ describe("verlangte Messungen", () => {
     await post(packet(lastNight));
     expect(await ask()).toMatchObject({ readDaysAgo: 1 });
     await post(packet([row("2026-01-14T23:00:00+01:00", "2026-01-15T06:00:00+01:00", "Kern")], { day: "2026-01-15" }));
+    expect(await ask()).toMatchObject({ daysAgo: null, read: ["Heart Rate"] });
+  });
+});
+
+describe("alle Messwerte", () => {
+  const ask = async (key = KEY_A) => {
+    const response = await GET(new Request("https://app.test/api/ingest/next?timeZone=Europe/Berlin&version=5", { headers: { authorization: `Bearer ${key}` } }));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(matches("NextTask", body)).toBe(true);
+    // Die Datenbank rechnet mit der echten Uhr, die Tests mit einer gestellten.
+    await db.query("update health_requests set asked_at = $1 where asked_at > '2026-06-01'", [new Date().toISOString()]);
+    return body;
+  };
+  const answer = async (type: string, rows: string[], { key = KEY_A, day = "2026-01-15" } = {}) => {
+    const response = await POST_SAMPLES(new Request("https://app.test/api/ingest/health", {
+      method: "POST", headers: { authorization: `Bearer ${key}` }, body: `type: ${type}\nday: ${day}\ntimeZone: Europe/Berlin\nas: rows\n\n${rows.join("\n")}`,
+    }));
+    await db.query("update health_requests set answered_at = $1 where answered_at > '2026-06-01'", [new Date(Date.now() + 1).toISOString()]);
+    return response;
+  };
+  const row = (time: string, value: string, unit = "count/min") => [`2026-01-15T${time}:00+01:00`, `2026-01-15T${time}:00+01:00`, value, unit, "Uhr von Test"].join("\t");
+  const stored = async (person = PERSON_A) => (await db.query<{ row: string }>(
+    "select concat_ws(' ', metric, day, hour, samples, average, unit) as row from health_values where person_id = $1 order by metric, day, hour", [person])).rows.map((item) => item.row);
+  /** Schritte und Schlaf der Woche sind da, es fehlt also nichts Wichtigeres. */
+  const weekIsComplete = async (key = KEY_A) => {
+    const days = Array.from({ length: 8 }, (_, index) => `2026-01-${String(16 - index).padStart(2, "0")}`);
+    await send({ ...night(...days.map((day): Phase => [`${day}T00:00:00Z`, `${day}T05:00:00Z`, "core"])), dailyMetrics: days.slice(1).map((day) => ({ day, metric: "steps", value: 5000 })) }, key);
+    await db.query("update daily_metrics set updated_at = $1", [new Date().toISOString()]);
+  };
+
+  test("fragt erst, wenn nichts Wichtigeres fehlt, und merkt sich die Frage", async () => {
+    expect((await ask()).read).toEqual(["Sleep"]);
+    expect(await count("health_requests")).toBe(0);
+    await weekIsComplete();
+    expect(await ask()).toEqual({ daysAgo: null, read: ["Heart Rate"], readDaysAgo: 1, readAs: "columns" });
+    expect(await count("health_requests")).toBe(1);
+  });
+
+  test("fragen, antworten, speichern, nächste Frage", async () => {
+    await weekIsComplete();
+    await ask();
+    const response = await answer("Heart Rate", [row("07:10", "55"), row("07:50", "65"), row("18:00", "150")]);
+    const body = await response.json();
+    expect(matches("SamplesResponse", body)).toBe(true);
+    expect([response.status, body]).toEqual([200, { acceptedCount: 2, rejected: [] }]);
+    expect(await stored()).toEqual(["heart_rate 2026-01-15 7 2 60 count/min", "heart_rate 2026-01-15 18 1 150 count/min", "heart_rate 2026-01-15 24 3 90 count/min"]);
+    expect(await stored(PERSON_B)).toEqual([]);
+    expect(await ask()).toEqual({ daysAgo: null, read: ["Heart Rate", "Active Calories"], readDaysAgo: 2, readAs: "columns" });
+  });
+
+  test("auch „nichts gemessen“ ist eine Antwort", async () => {
+    await weekIsComplete();
+    await ask();
+    expect(await (await answer("Heart Rate", [])).json()).toEqual({ acceptedCount: 0, rejected: [] });
+    // Der nächste Tag darf gleich drankommen. Bekannt ist der Messwert damit noch nicht.
+    expect(await ask()).toMatchObject({ read: ["Heart Rate"], readDaysAgo: 2 });
+    expect(await count("sync_runs")).toBe(1);
+  });
+
+  test("in Spalten, so wie der Server es verlangt", async () => {
+    const cells = [row("07:10", "55"), row("07:50", "65")].map((line) => line.split("\t"));
+    const body = [0, 1, 2, 3, 4].map((column) => `\n---\n${cells.map((line) => line[column]).join("\n")}`).join("");
+    const response = await POST_SAMPLES(new Request("https://app.test/api/ingest/health", {
+      method: "POST", headers: { authorization: `Bearer ${KEY_A}` }, body: `type: Heart Rate\nday: 2026-01-15\ntimeZone: Europe/Berlin\nas: columns\n\n${body}`,
+    }));
+    expect(await response.json()).toEqual({ acceptedCount: 1, rejected: [] });
+    expect(await stored()).toEqual(["heart_rate 2026-01-15 7 2 60 count/min", "heart_rate 2026-01-15 24 2 60 count/min"]);
+  });
+
+  test.each([
+    ["unlesbare Zahl", [row("07:10", "55"), row("08:10", "geheim")], "Empfang: Heart Rate mit 1 unlesbaren Zahlen"],
+    ["zum Teil unbekannte Einheit", [row("07:10", "55"), row("08:10", "55", "Takte")], "Empfang: Heart Rate mit unbekannter Einheit „Takte“"],
+  ])("ein unvollständiger Tag ersetzt keinen vollständigen: %s", async (_, rows, message) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await answer("Heart Rate", [row("07:10", "50"), row("08:10", "50")]);
+    const before = await stored();
+    expect(await (await answer("Heart Rate", rows)).json()).toEqual({ acceptedCount: 0, rejected: [] });
+    expect(await stored()).toEqual(before);
+    expect(log.mock.calls).toEqual([[message]]);
+  });
+
+  test("ein alter Tag ganz ohne Schritte hält die Messwerte nicht auf", async () => {
+    await weekIsComplete();
+    await db.exec("delete from daily_metrics where day = '2026-01-12'");
+    const turns = [await ask()];
+    vi.setSystemTime(Date.now() + 60_000);
+    turns.push(await ask());
+    expect(turns).toEqual(expect.arrayContaining([
+      { daysAgo: 4, read: ["Sleep"], readDaysAgo: 4, readAs: "rows" },
+      { daysAgo: 4, read: ["Heart Rate"], readDaysAgo: 1, readAs: "columns" },
+    ]));
+  });
+
+  test("kurz vor der Bremse fragt der Server nichts Zusätzliches, damit Schritte und Schlaf durchkommen", async () => {
+    await weekIsComplete();
+    await db.query("insert into sync_runs (person_id, accepted_count, rejected_count, received_at) select $1, 1, 0, $2::timestamptz from generate_series(1, 40)", [PERSON_A, new Date().toISOString()]);
     expect(await ask()).toEqual({ daysAgo: null });
+  });
+
+  test("eine unbekannte Einheit speichert nichts, gilt nicht als Antwort und steht ohne Werte im Protokoll", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await weekIsComplete();
+    await ask();
+    expect(await (await answer("Heart Rate", [row("07:10", "55", "Takte")])).json()).toEqual({ acceptedCount: 0, rejected: [] });
+    expect(await stored()).toEqual([]);
+    expect((await db.query("select answered_at from health_requests")).rows).toEqual([{ answered_at: null }]);
+    expect(log.mock.calls).toEqual([["Empfang: Heart Rate mit unbekannter Einheit „Takte“"]]);
+  });
+
+  test("lange oder seltsame Einheiten kommen nicht ins Protokoll", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await answer("Heart Rate", [row("07:10", "55", "geheim <b>12345</b> und noch viel mehr Text")]);
+    expect(String(log.mock.calls)).not.toContain("geheim");
+  });
+
+  test.each([["heute, der Tag ist noch nicht vorbei", "2026-01-16"], ["morgen", "2026-01-17"], ["lange her", "2025-12-01"], ["vor der ersten Uhr", "1999-01-01"]])("andere Tage bleiben, wie sie sind: %s", async (_, day) => {
+    const response = await answer("Heart Rate", [row("07:10", "55").replaceAll("2026-01-15", day)], { day });
+    expect([response.status, await response.json()]).toEqual([200, { acceptedCount: 0, rejected: [] }]);
+    expect([await count("health_values"), await count("health_requests")]).toEqual([0, 0]);
+  });
+
+  test("fehlen die Tabellen noch, läuft der Kurzbefehl weiter wie bisher", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await weekIsComplete();
+    const real = supabaseFetch(db, "test-secret");
+    for (const missing of ["health_requests", "ask_health_values"]) {
+      vi.stubGlobal("fetch", (async (input, init) => (String(input).includes(missing) ? new Response("kaputt", { status: 404 }) : real(input, init))) as typeof fetch);
+      expect(await ask()).toEqual({ daysAgo: null });
+    }
+  });
+
+  test("der alte Kurzbefehl wird nicht gefragt, jede Person hat ihre eigenen Fragen", async () => {
+    await weekIsComplete();
+    await weekIsComplete(KEY_B);
+    const old = await GET(new Request("https://app.test/api/ingest/next?timeZone=Europe/Berlin", { headers: { authorization: `Bearer ${KEY_A}` } }));
+    expect(await old.json()).toEqual({ daysAgo: null });
+    await ask();
+    await answer("Heart Rate", [row("07:10", "55")]);
+    expect((await ask(KEY_B)).read).toEqual(["Heart Rate"]);
+    expect(await stored(PERSON_B)).toEqual([]);
+  });
+
+  test("Schlüssel während der Übertragung gesperrt: nichts gespeichert", async () => {
+    const real = supabaseFetch(db, "test-secret");
+    vi.stubGlobal("fetch", (async (input, init) => {
+      if (String(input).includes("save_health_values")) await db.exec("update ingest_keys set revoked_at = now()");
+      return real(input, init);
+    }) as typeof fetch);
+    await expectError(await answer("Heart Rate", [row("07:10", "55")]), 401, "UNAUTHORIZED");
+    expect(await stored()).toEqual([]);
   });
 });

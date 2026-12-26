@@ -233,6 +233,24 @@ select (select relrowsecurity from pg_class where oid = 'public.foods'::regclass
 
 Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die eigenen Lebensmittel.
 
+## 18. Alle Messwerte (1.5, Teil 3)
+
+**In `health-test` und `health-echt` am 26.12.2026 ausgeführt, nicht noch einmal ausführen.** In einem neuen Projekt vor dem Veröffentlichen der App. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270105000000_alle_werte.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `4`, `true`, `true`, `true`, `false`, `false`:
+
+```sql
+select (select count(*) from pg_class where oid in ('public.health_values'::regclass, 'public.health_requests'::regclass) and relrowsecurity) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename in ('health_values', 'health_requests')) as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.health_values%public.foods%public.settings%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.health_values%public.foods%public.settings%' as loeschen,
+  has_function_privilege('service_role', 'public.save_health_values(text, text, text, date, text, jsonb)', 'execute') as server,
+  has_function_privilege('authenticated', 'public.save_health_values(text, text, text, date, text, jsonb)', 'execute') as konto,
+  has_table_privilege('anon', 'public.health_values', 'select') as offen;
+```
+
+Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die neuen Werte.
+
 ## Nach Stufe 0
 
 **Erledigt am 25.12.2026 in `health-echt`.** Justins Schlüssel, die Werte und die Übertragungen aus Stufe 0 gehören jetzt zu Justins Konto. Sie wurden übernommen und nicht gelöscht.
