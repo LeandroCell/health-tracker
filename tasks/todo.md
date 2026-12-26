@@ -132,6 +132,7 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
 Alles erfassen, was die Watch nicht messen kann.
 
 - [x] **3.1 · Leandro · Schnelle Eingabe.** Stimmung, Energie, Stress, Koffein, Alkohol, Notiz und eigene Felder. *Braucht: 2.2*
+  - Stand 26.12.2026: Ist auch die gröbste Stufe zu langsam, steht das Wasser still und zeichnet nur noch bei Änderungen (Branch `l/3.1-langsame-geraete`). Anlass war der Test „Eintrag anlegen, ändern und löschen“, der auf GitHub ohne Grafikkarte bis zu 30 Sekunden brauchte. Ob er dort jetzt schneller ist, zeigt erst der nächste Pull Request.
   - Erledigt am 23.12.2026, vorgezogen: Justin hat den Tabellen zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet. Die wöchentliche Sicherung enthält das Tagebuch. Die Kachel unter „Eintragen“ führt dorthin.
 - [ ] **3.2 · Justin · Gewohnheiten und Ziele.** Serien, Wochenziele und Meilensteine. *Braucht: 2.5*
   - Stand 25.12.2026: Vorgezogen, bevor 2.5 abgenommen ist. Die Seite mit Jahresringen, Serien und Meilensteinen und der Abschnitt „Heute abhaken“ sind gebaut und getestet. Leandro hat die Tabellen geprüft, die SQL-Datei ist in `health-test` ausgeführt, dort nicht noch einmal ausführen. Auf Justins iPhone in der Vorschau getestet: Haken bleiben nach dem Neuladen da. Die Tabellen stehen auch in `health-echt`, die Kontrollabfrage stimmt. Seit dem 25.12.2026 online. Offen: in der echten App ansehen.
