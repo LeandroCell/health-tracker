@@ -286,7 +286,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin das Tagesprot
 
 ## 21. Trainings (4.2)
 
-**Noch nicht ausgeführt.** Erst nach der Datei aus Abschnitt 20 und vor dem Veröffentlichen der App. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270110000000_trainings.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**In `health-test` am 26.12.2026 ausgeführt, die Kontrolle stimmt. In `health-echt` noch offen.** Erst nach der Datei aus Abschnitt 20 und vor dem Veröffentlichen der App. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270110000000_trainings.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `3`, `true`, `true`, `false`:
 
