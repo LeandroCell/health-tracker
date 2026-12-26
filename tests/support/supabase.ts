@@ -131,7 +131,7 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
     if (asked) {
       return db.transaction(async (tx) => {
         await tx.exec("set local role service_role");
-        const { rows } = await tx.query("select metric, day::text, asked_at, answered_at from public.health_requests where person_id = $1 order by asked_at desc limit $2", [searchParams.get("person_id")!.replace("eq.", ""), searchParams.get("limit")]);
+        const { rows } = await tx.query("select metric, day::text, asked_at, answered_at, misses from public.health_requests where person_id = $1 order by asked_at desc limit $2", [searchParams.get("person_id")!.replace("eq.", ""), searchParams.get("limit")]);
         return Response.json(rows);
       });
     }

@@ -22,7 +22,7 @@ beforeEach(async () => {
 
 const asServer = async <T>(sql: string, params: unknown[]) => (await queryAs(db, "service_role", null, sql, params)).rows as T[];
 const save = async (hours: Hour[], { key = KEYS[PERSON_A]!, metric = "heart_rate", day = DAY, unit = "count/min" } = {}) =>
-  (await asServer<{ run: string | null }>(
+  (await asServer<{ run: boolean }>(
     "select save_health_values(p_key_hash => $1, p_time_zone => 'Europe/Berlin', p_metric => $2, p_day => $3, p_unit => $4, p_hours => $5) as run",
     [key, metric, day, unit, JSON.stringify(hours)]))[0]!.run;
 const ask = async (metrics: string[], { key = KEYS[PERSON_A]!, day = DAY } = {}) =>
@@ -30,7 +30,7 @@ const ask = async (metrics: string[], { key = KEYS[PERSON_A]!, day = DAY } = {})
 const stored = async (person = PERSON_A) => (await db.query<{ row: string }>(
   `select concat_ws(' ', metric, day, hour, source, samples, total, minimum, average, maximum) as row from health_values where person_id = $1 order by metric, day, source, hour`, [person])).rows.map(({ row }) => row);
 const requests = async (person = PERSON_A) => (await db.query<{ row: string }>(
-  "select concat_ws(' ', metric, day, (answered_at is not null)::text) as row from health_requests where person_id = $1 order by metric, day", [person])).rows.map(({ row }) => row);
+  "select concat_ws(' ', metric, day, (answered_at is not null)::text, misses) as row from health_requests where person_id = $1 order by metric, day", [person])).rows.map(({ row }) => row);
 
 const PULSE: Hour[] = [
   { hour: 7, samples: 2, total: 120, minimum: 55, maximum: 65 },
@@ -39,7 +39,7 @@ const PULSE: Hour[] = [
 const SAVED = ["heart_rate 2026-01-15 7 apple 2 120 55 60 65", "heart_rate 2026-01-15 18 apple 1 150 150 150 150", "heart_rate 2026-01-15 24 apple 3 270 55 90 150"];
 
 test("speichert die Stunden und rechnet den Tag daraus", async () => {
-  expect(await save(PULSE)).toMatch(/^[0-9a-f-]{36}$/);
+  expect(await save(PULSE)).toBe(true);
   expect(await stored()).toEqual(SAVED);
   expect((await db.query("select accepted_count from sync_runs")).rows).toEqual([{ accepted_count: 2 }]);
 });
@@ -56,9 +56,11 @@ test("eine leere Antwort löscht nichts und gilt trotzdem als Antwort", async ()
   await save(PULSE);
   await ask(["heart_rate"]);
   await db.exec("update health_requests set answered_at = null");
-  expect(await save([])).toMatch(/^[0-9a-f-]{36}$/);
+  expect(await save([])).toBe(true);
   expect(await stored()).toEqual(SAVED);
-  expect(await requests()).toEqual(["heart_rate 2026-01-15 true"]);
+  expect(await requests()).toEqual(["heart_rate 2026-01-15 true 1"]);
+  // Unter „Zuletzt angekommen“ stünde sonst „0 Werte“.
+  expect((await db.query("select accepted_count from sync_runs")).rows).toEqual([{ accepted_count: 2 }]);
 });
 
 test("andere Tage, Messwerte, Quellen und Personen bleiben unberührt", async () => {
@@ -76,18 +78,24 @@ test("andere Tage, Messwerte, Quellen und Personen bleiben unberührt", async ()
   ]);
 });
 
-test("fragen merkt sich Messwert und Tag, noch einmal fragen behält die Antwort", async () => {
+test("fragen merkt sich Messwert und Tag und zählt, wie oft nichts kam", async () => {
   expect(await ask(["heart_rate", "vo2max"])).toBe(true);
-  expect(await requests()).toEqual(["heart_rate 2026-01-15 false", "vo2max 2026-01-15 false"]);
+  expect(await requests()).toEqual(["heart_rate 2026-01-15 false 1", "vo2max 2026-01-15 false 1"]);
+  await ask(["vo2max"]);
   await save(PULSE);
+  expect(await requests()).toEqual(["heart_rate 2026-01-15 true 0", "vo2max 2026-01-15 false 2"]);
+  // Noch einmal fragen behält die frühere Antwort. Eine leere Antwort zählt weiter mit.
   await ask(["heart_rate"]);
-  expect(await requests()).toEqual(["heart_rate 2026-01-15 true", "vo2max 2026-01-15 false"]);
+  await save([]);
+  expect(await requests()).toEqual(["heart_rate 2026-01-15 true 1", "vo2max 2026-01-15 false 2"]);
+  await save(PULSE);
+  expect(await requests()).toEqual(["heart_rate 2026-01-15 true 0", "vo2max 2026-01-15 false 2"]);
   expect(await requests(PERSON_B)).toEqual([]);
 });
 
 test("ein gesperrter Schlüssel fragt und speichert nichts", async () => {
   await db.exec("update ingest_keys set revoked_at = now()");
-  expect(await save(PULSE)).toBeNull();
+  expect(await save(PULSE)).toBe(false);
   expect(await ask(["heart_rate"])).toBe(false);
   expect([await stored(), await requests()]).toEqual([[], []]);
 });
@@ -111,7 +119,7 @@ test("Herunterladen enthält beides, Löschen entfernt beides, das andere Konto 
   expect(data.health_values![0]).not.toHaveProperty("person_id");
   await queryAs(db, "authenticated", claims, "select delete_my_data()");
   expect([await stored(), await requests()]).toEqual([[], []]);
-  expect([await stored(PERSON_B), await requests(PERSON_B)]).toEqual([SAVED, ["heart_rate 2026-01-15 true", "vo2max 2026-01-15 false"]]);
+  expect([await stored(PERSON_B), await requests(PERSON_B)]).toEqual([SAVED, ["heart_rate 2026-01-15 true 0", "vo2max 2026-01-15 false 1"]]);
 });
 
 test("die Kontrollabfrage aus der Anleitung liefert, was dort steht", async () => {

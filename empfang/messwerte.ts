@@ -48,20 +48,28 @@ export const healthMetrics: HealthMetric[] = [
   { metric: "walking_heart_rate", type: "Walking Heart Rate Average", unit: "count/min", sum: false, min: 20, max: 300 },
 ];
 
-/** „72,5“, „72.5“, „1.234,5“ und „1,234.5“. Ein einzelnes Zeichen trennt immer die Nachkommastellen, Tausender schreibt iOS hier nicht. */
-function toNumber(text: string) {
+/**
+ * „72,5“, „72.5“, „1.234,5“, „1,234.5“, „1 234,5“ und „5,2E-05“, auch mit der Einheit dahinter. Alles andere ist NaN.
+ * Ein einzelnes Komma oder ein einzelner Punkt trennt immer die Nachkommastellen, Tausender schreibt iOS hier nicht.
+ */
+function toNumber(written: string, unit: string) {
+  const text = (unit && written.endsWith(unit) ? written.slice(0, -unit.length) : written).trim().replace(/(?<=\d)\s(?=\d{3}(\D|$))/g, "");
   const decimal = Math.max(text.lastIndexOf(","), text.lastIndexOf("."));
   const plain = decimal < 0 ? text : `${text.slice(0, decimal).replaceAll(text[decimal] === "," ? "." : ",", "")}.${text.slice(decimal + 1)}`;
-  return /^\d+(\.\d+)?$/.test(plain) ? Number(plain) : NaN;
+  return /^-?\d+(\.\d+)?(e[+-]?\d+)?$/i.test(plain) ? Number(plain) : NaN;
 }
 
 export type HourValue = { hour: number; samples: number; total: number; minimum: number; maximum: number };
 
-/** Rechnet die Messungen eines Tages je Stunde zusammen. Maßgeblich ist, wann eine Messung am Ort begann. */
-export function hoursOf({ unit, sum, min, max }: HealthMetric, { day, timeZone, samples }: Samples): { hours: HourValue[]; unknownUnits: string[] } {
+/**
+ * Rechnet die Messungen eines Tages je Stunde zusammen. Maßgeblich ist, wann eine Messung am Ort begann.
+ * Bei unbekannten Einheiten oder unlesbaren Zahlen fehlt etwas. Dann darf das Ergebnis keinen gespeicherten Tag ersetzen.
+ */
+export function hoursOf({ unit, sum, min, max }: HealthMetric, { day, timeZone, samples }: Samples): { hours: HourValue[]; unknownUnits: string[]; unreadable: number } {
   const clock = new Intl.DateTimeFormat("sv-SE", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
   const unknown = new Set<string>();
   const seen = new Set<string>();
+  let unreadable = 0;
   const usable = samples.flatMap((sample) => {
     const [start, end] = [Date.parse(sample.start), Date.parse(sample.end)];
     const [date, hour] = clock.format(start).split(" ");
@@ -70,7 +78,9 @@ export function hoursOf({ unit, sum, min, max }: HealthMetric, { day, timeZone, 
     seen.add(key);
     const convert = converter(unit, sample.unit);
     if (!convert) unknown.add(sample.unit);
-    const value = convert ? convert(toNumber(sample.value)) : NaN;
+    const number = toNumber(sample.value, sample.unit);
+    if (Number.isNaN(number)) unreadable++;
+    const value = convert ? convert(number) : NaN;
     // Eine Summe von 0 sagt nichts aus, „nicht gemessen“ sieht genauso aus.
     return value >= min && value <= max && value > 0 ? [{ start, end, hour: Number(hour), value, watch: /watch/i.test(sample.source) }] : [];
   }).sort((a, b) => a.start - b.start);
@@ -82,5 +92,5 @@ export function hoursOf({ unit, sum, min, max }: HealthMetric, { day, timeZone, 
       ? { hour, samples: before.samples + 1, total: before.total + value, minimum: Math.min(before.minimum, value), maximum: Math.max(before.maximum, value) }
       : { hour, samples: 1, total: value, minimum: value, maximum: value });
   }
-  return { hours: [...hours.values()].sort((a, b) => a.hour - b.hour), unknownUnits: [...unknown] };
+  return { hours: [...hours.values()].sort((a, b) => a.hour - b.hour), unknownUnits: [...unknown], unreadable };
 }

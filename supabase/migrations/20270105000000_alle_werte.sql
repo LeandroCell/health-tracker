@@ -24,12 +24,14 @@ create table public.health_values (
 );
 
 -- Wonach der Server den Kurzbefehl gefragt hat. Kam nie eine Antwort, gibt es den Messwert in Health vermutlich nicht.
+-- misses: So oft kam seit den letzten Messungen nichts, also gar keine Antwort oder eine leere. 0 heißt: Messungen sind da.
 create table public.health_requests (
   person_id uuid not null,
   metric text not null check (metric ~ '^[a-z][a-z0-9_]{0,59}$'),
   day date not null,
   asked_at timestamptz not null default now(),
   answered_at timestamptz,
+  misses integer not null default 0 check (misses >= 0),
   primary key (person_id, metric, day)
 );
 
@@ -59,30 +61,30 @@ begin
   if v_person is null then
     return false;
   end if;
-  insert into public.health_requests (person_id, metric, day)
-  select distinct v_person, metric, p_day from unnest(p_metrics) as metric order by metric
-  on conflict (person_id, metric, day) do update set asked_at = now();
+  insert into public.health_requests as asked (person_id, metric, day, misses)
+  select distinct v_person, metric, p_day, 1 from unnest(p_metrics) as metric order by metric
+  on conflict (person_id, metric, day) do update set asked_at = now(), misses = asked.misses + 1;
   return true;
 end;
 $$;
 
 -- Ersetzt einen Tag eines Messwerts. p_hours: [{ hour, samples, total, minimum, maximum }], jede Stunde höchstens einmal.
--- Den ganzen Tag rechnet die Datenbank daraus. Leere Listen löschen nichts: Ein gesperrtes iPhone findet manchmal keine Messungen.
-create function public.save_health_values(p_key_hash text, p_time_zone text, p_metric text, p_day date, p_unit text, p_hours jsonb) returns uuid
+-- Den ganzen Tag rechnet die Datenbank daraus. Leere Listen löschen nichts und zählen nicht als Übertragung:
+-- Ein gesperrtes iPhone findet manchmal keine Messungen. Falsch, wenn der Schlüssel gesperrt ist.
+create function public.save_health_values(p_key_hash text, p_time_zone text, p_metric text, p_day date, p_unit text, p_hours jsonb) returns boolean
 language plpgsql set search_path = '' as $$
 declare
   v_person uuid;
-  v_run uuid;
+  v_misses integer := case when jsonb_array_length(p_hours) > 0 then 0 else 1 end;
 begin
   lock table public.ingest_keys in access share mode;
   v_person := public.ingest_person(p_key_hash);
   if v_person is null then
-    return null;
+    return false;
   end if;
 
-  insert into public.sync_runs (person_id, accepted_count, rejected_count) values (v_person, jsonb_array_length(p_hours), 0) returning id into v_run;
-
   if jsonb_array_length(p_hours) > 0 then
+    insert into public.sync_runs (person_id, accepted_count, rejected_count) values (v_person, jsonb_array_length(p_hours), 0);
     -- Zwei gleichzeitige Übertragungen einer Person laufen nacheinander, sonst könnten sich ihre Stunden mischen.
     perform pg_advisory_xact_lock(hashtextextended('health_values ' || v_person, 0));
     delete from public.health_values where person_id = v_person and metric = p_metric and day = p_day and source = 'apple';
@@ -97,9 +99,9 @@ begin
     select v_person, p_metric, 'apple', p_day, hour, samples, total, minimum, total / samples, maximum, p_unit, p_time_zone from all_rows;
   end if;
 
-  insert into public.health_requests (person_id, metric, day, answered_at) values (v_person, p_metric, p_day, now())
-  on conflict (person_id, metric, day) do update set answered_at = now();
-  return v_run;
+  insert into public.health_requests as asked (person_id, metric, day, answered_at, misses) values (v_person, p_metric, p_day, now(), v_misses)
+  on conflict (person_id, metric, day) do update set answered_at = now(), misses = case when v_misses = 0 then 0 else greatest(asked.misses, 1) end;
+  return true;
 end;
 $$;
 

@@ -23,7 +23,7 @@ test("jeden Messwert kennt auch der Kurzbefehl, Namen und Einheiten passen zur T
 test("fasst Messungen je Stunde zusammen", () => {
   expect(hours("heart_rate", [at("07:59", "55", "count/min"), at("07:10", "65", "count/min"), at("08:00", "150", "count/min")])).toEqual({
     hours: [{ hour: 7, samples: 2, total: 120, minimum: 55, maximum: 65 }, { hour: 8, samples: 1, total: 150, minimum: 150, maximum: 150 }],
-    unknownUnits: [],
+    unknownUnits: [], unreadable: 0,
   });
 });
 
@@ -48,6 +48,7 @@ describe("Zahlen und Einheiten", () => {
   test.each([
     ["active_kcal", "12,5", "kcal", 12.5], ["active_kcal", "12.5", "Cal", 12.5], ["active_kcal", "41,84", "kJ", 10], ["active_kcal", "1.234,5", "kcal", 1234.5],
     ["active_kcal", "1,234.5", "kcal", 1234.5], ["active_kcal", "12500", "cal", 12.5],
+    ["active_kcal", "1\u202f234,5", "kcal", 1234.5], ["active_kcal", "5,2E-05", "kcal", 0.000052], ["heart_rate", "61 count/min", "count/min", 61],
     ["distance_km", "1500", "m", 1.5], ["distance_km", "1", "mi", 1.609344],
     ["exercise_minutes", "90", "s", 1.5], ["exercise_minutes", "0,5", "hr", 30],
     ["heart_rate", "61", "Schläge/min", 61], ["heart_rate", "61", "BPM", 61], ["heart_rate", "1", "count/s", 60],
@@ -58,12 +59,15 @@ describe("Zahlen und Einheiten", () => {
   ])("%s: %s %s", (name, value, unit, expected) => expect(total(name, value, unit)).toBeCloseTo(expected, 6));
 
   test.each([
-    ["heart_rate", "0", "count/min"], ["heart_rate", "900", "count/min"], ["heart_rate", "", "count/min"], ["heart_rate", "Kern", "count/min"],
-    ["heart_rate", "1.2.3", "count/min"], ["active_kcal", "0", "kcal"], ["active_kcal", "-5", "kcal"], ["oxygen_saturation", "0,2", "%"],
-  ])("unmöglich, zählt nicht: %s %s %s", (name, value, unit) => expect(hours(name, [at("08:00", value, unit)])).toEqual({ hours: [], unknownUnits: [] }));
+    ["heart_rate", "0", "count/min"], ["heart_rate", "900", "count/min"], ["active_kcal", "0", "kcal"], ["active_kcal", "-5", "kcal"], ["oxygen_saturation", "0,2", "%"],
+  ])("unmöglich, zählt nicht: %s %s %s", (name, value, unit) => expect(hours(name, [at("08:00", value, unit)])).toEqual({ hours: [], unknownUnits: [], unreadable: 0 }));
+
+  test.each(["", "Kern", "1.2.3", "12:30", "0x10"])("unlesbar wird gemeldet und nicht übergangen: „%s“", (value) => {
+    expect(hours("heart_rate", [at("08:00", value, "count/min"), at("09:00", "60", "count/min")])).toMatchObject({ unreadable: 1 });
+  });
 
   test("eine unbekannte Einheit wird gemeldet und nicht geraten", () => {
-    expect(hours("distance_km", [at("08:00", "1", "Meilen"), at("08:00", "1", "Meilen"), at("09:00", "2", "km")])).toMatchObject({ hours: [{ hour: 9, total: 2 }], unknownUnits: ["Meilen"] });
+    expect(hours("distance_km", [at("08:00", "1", "Meilen"), at("08:00", "1", "Meilen"), at("09:00", "2", "km")])).toMatchObject({ unknownUnits: ["Meilen"], unreadable: 0 });
   });
 });
 

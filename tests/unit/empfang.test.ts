@@ -623,7 +623,49 @@ describe("alle Messwerte", () => {
     await weekIsComplete();
     await ask();
     expect(await (await answer("Heart Rate", [])).json()).toEqual({ acceptedCount: 0, rejected: [] });
-    expect((await ask()).read).toEqual(["Heart Rate", "Active Calories"]);
+    // Der nächste Tag darf gleich drankommen. Bekannt ist der Messwert damit noch nicht.
+    expect(await ask()).toMatchObject({ read: ["Heart Rate"], readDaysAgo: 2 });
+    expect(await count("sync_runs")).toBe(1);
+  });
+
+  test("in Spalten, so wie der Server es verlangt", async () => {
+    const cells = [row("07:10", "55"), row("07:50", "65")].map((line) => line.split("\t"));
+    const body = [0, 1, 2, 3, 4].map((column) => `\n---\n${cells.map((line) => line[column]).join("\n")}`).join("");
+    const response = await POST_SAMPLES(new Request("https://app.test/api/ingest/health", {
+      method: "POST", headers: { authorization: `Bearer ${KEY_A}` }, body: `type: Heart Rate\nday: 2026-01-15\ntimeZone: Europe/Berlin\nas: columns\n\n${body}`,
+    }));
+    expect(await response.json()).toEqual({ acceptedCount: 1, rejected: [] });
+    expect(await stored()).toEqual(["heart_rate 2026-01-15 7 2 60 count/min", "heart_rate 2026-01-15 24 2 60 count/min"]);
+  });
+
+  test.each([
+    ["unlesbare Zahl", [row("07:10", "55"), row("08:10", "geheim")], "Empfang: Heart Rate mit 1 unlesbaren Zahlen"],
+    ["zum Teil unbekannte Einheit", [row("07:10", "55"), row("08:10", "55", "Takte")], "Empfang: Heart Rate mit unbekannter Einheit „Takte“"],
+  ])("ein unvollständiger Tag ersetzt keinen vollständigen: %s", async (_, rows, message) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await answer("Heart Rate", [row("07:10", "50"), row("08:10", "50")]);
+    const before = await stored();
+    expect(await (await answer("Heart Rate", rows)).json()).toEqual({ acceptedCount: 0, rejected: [] });
+    expect(await stored()).toEqual(before);
+    expect(log.mock.calls).toEqual([[message]]);
+  });
+
+  test("ein alter Tag ganz ohne Schritte hält die Messwerte nicht auf", async () => {
+    await weekIsComplete();
+    await db.exec("delete from daily_metrics where day = '2026-01-12'");
+    const turns = [await ask()];
+    vi.setSystemTime(Date.now() + 60_000);
+    turns.push(await ask());
+    expect(turns).toEqual(expect.arrayContaining([
+      { daysAgo: 4, read: ["Sleep"], readDaysAgo: 4, readAs: "rows" },
+      { daysAgo: 4, read: ["Heart Rate"], readDaysAgo: 1, readAs: "columns" },
+    ]));
+  });
+
+  test("kurz vor der Bremse fragt der Server nichts Zusätzliches, damit Schritte und Schlaf durchkommen", async () => {
+    await weekIsComplete();
+    await db.query("insert into sync_runs (person_id, accepted_count, rejected_count, received_at) select $1, 1, 0, $2::timestamptz from generate_series(1, 40)", [PERSON_A, new Date().toISOString()]);
+    expect(await ask()).toEqual({ daysAgo: null });
   });
 
   test("eine unbekannte Einheit speichert nichts, gilt nicht als Antwort und steht ohne Werte im Protokoll", async () => {

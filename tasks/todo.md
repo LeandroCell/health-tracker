@@ -99,7 +99,7 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 Die komplette Vergangenheit importieren und Trends sichtbar machen.
 
 - [ ] **2.1 · Justin · Import des Health-Exports.** Der PC liest die ZIP-Datei und lädt nur Tages- und Stundenwerte hoch. *Braucht: 1.10*
-  - Stand: Vorgezogen, die Tageswerte (Schlaf, Ruhepuls, HRV, Schritte) und die Schlafphasen alter Nächte sind gebaut, unter Trends > Archiv. Nächte, die schon Phasen haben, bleiben unverändert. Schickte der Kurzbefehl eine Nacht zu früh und kam danach nichts mehr, fehlt ihr Ende auch nach dem Import. Ganz ersetzen kann sie nur eine Datenbankfunktion. Gelesen wird die Datei im Browser. Offen: der Vergleich mit Justins echtem Export und die Stundenwerte, für sie fehlt die Tabelle `hourly_metrics`.
+  - Stand: Vorgezogen, die Tageswerte (Schlaf, Ruhepuls, HRV, Schritte) und die Schlafphasen alter Nächte sind gebaut, unter Trends > Archiv. Nächte, die schon Phasen haben, bleiben unverändert. Schickte der Kurzbefehl eine Nacht zu früh und kam danach nichts mehr, fehlt ihr Ende auch nach dem Import. Ganz ersetzen kann sie nur eine Datenbankfunktion. Gelesen wird die Datei im Browser. Offen: der Vergleich mit Justins echtem Export und die Stundenwerte, für sie gibt es seit 1.5 die Tabelle `health_values`.
   - Beachten: Seit dem 25.12.2026 darf Justin den Export in der echten App hochladen. Alle Tage zählen nach deutscher Zeit, auf Reisen kann ein Wert am falschen Tag landen. Gewicht trägt man im Tracker ein (2.7), der Export bringt es nicht mit.
   - Prüfen: Die fünf Tage aus der Vorschau stimmen mit Apple Health überein. Zweimal hochladen ändert nichts.
 - [x] **2.2 · Leandro · Diagramm-Bausteine.** Tag, Woche, Monat und Jahr. Gut lesbar auf iPhone und PC. *Braucht: 1.10*

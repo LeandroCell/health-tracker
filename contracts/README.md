@@ -15,7 +15,7 @@ Tabellen, Messwerte, Einheiten und Regeln stammen aus dem Vorschlag. Die Quelle 
 |---|---|---|
 | `daily_metrics` | Ein Wert pro Tag, etwa Schritte oder Ruhepuls | Person, Tag, Messwert, Quelle |
 | `health_values` | Alle weiteren Messwerte aus Health je Stunde und je Tag (`hour` 24): Anzahl, Summe, Minimum, Schnitt, Maximum | Person, Messwert, Tag, Stunde, Quelle |
-| `health_requests` | Wonach der Server den Kurzbefehl gefragt hat und wann die Antwort kam | Person, Messwert, Tag |
+| `health_requests` | Wonach der Server den Kurzbefehl gefragt hat, wann die Antwort kam und wie oft nichts kam | Person, Messwert, Tag |
 | `sleep_segments` | Schlafphasen mit Beginn und Ende | Person, Beginn, Phase |
 | `workouts` | Trainings von der Uhr und eigene | Person, Beginn, Art |
 | `entries` | Tagebuch, Ernährung | Eigene Kennung |
@@ -62,7 +62,7 @@ Weitere Tabellen, etwa für Trainingssätze oder Blutwerte, kommen mit ihrer Stu
 - **Messwerte verlangen:** Schickt der Kurzbefehl `version=5` oder höher mit, kann die Antwort `read` enthalten: Namen von Messwerten, dazu `readDaysAgo` (für welchen Tag) und `readAs` (Aufbau). Der Kurzbefehl schickt jeden davon einzeln und unverändert an `POST /api/ingest/health`, gerechnet wird auf dem Server. Zuerst verlangt der Empfang `Sleep`. Fehlt sonst nichts, kommen die Messwerte aus `empfang/messwerte.ts` dran, höchstens vier je Start. Fehlen einer der letzten sieben Nächte die Phasen, holt er sie auch dann nach, wenn `daysAgo` null ist.
 - **Aufbau von `/api/ingest/health`:** Reiner Text, weil Kurzbefehle Anführungszeichen in Gerätenamen nicht maskieren. Kopfzeilen `type`, `day`, `timeZone` und `as`, eine Leerzeile, dann die Messungen mit Beginn, Ende, Wert, Einheit und Quelle. Bei `rows` steht eine Messung je Zeile, getrennt durch Tabulatoren. Bei `columns` stehen die fünf Spalten untereinander, jede nach einer Zeile `---`.
 - **Nichts zu speichern** ist dort kein Fehler (200, `acceptedCount` 0): keine Messung an dem Tag oder ein Messwert, den der Server nicht kennt.
-- **Weitere Messwerte über `/api/ingest/health`:** Eine Übertragung ersetzt den ganzen Tag dieses Messwerts, `acceptedCount` zählt die Stunden mit Werten. Ohne Messungen bleibt Gespeichertes stehen. Der Server rechnet in eine feste Einheit um, bei unbekannten Einheiten speichert er nichts. Bei Summen wie Kalorien gilt die Uhr, das iPhone füllt nur Lücken.
+- **Weitere Messwerte über `/api/ingest/health`:** Eine Übertragung ersetzt den ganzen Tag dieses Messwerts, `acceptedCount` zählt die Stunden mit Werten. Ohne Messungen bleibt Gespeichertes stehen. Der Server rechnet in eine feste Einheit um, bei einer unbekannten Einheit oder unlesbaren Zahl speichert er von diesem Tag nichts. Wer zwischen zwei Übertragungen desselben Tages die Zeitzone wechselt, kann Stunden am Rand des Tages verlieren. Bei Summen wie Kalorien gilt die Uhr, das iPhone füllt nur Lücken.
 - **Schlaf über `/api/ingest/health`:** Gespeichert wird nur die Nacht von `day`, andere Nächte im Paket fallen weg. „Im Bett“ ist keine Phase, unbekannte Phasennamen zählen als `unspecified`.
 - **Fehler** haben immer die Form `{ "error": { "code", "message" } }` und enthalten nie gesendete Werte.
 
