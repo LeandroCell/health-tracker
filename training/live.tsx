@@ -260,9 +260,11 @@ function Summary({ id, outbox, session, steps, items, body, onBody, name, back, 
 
 /** Ob das Training schon beim Server ist. Bis dahin liegt es auf dem Gerät. */
 function SaveState({ id, outbox: { waiting, problem, retry, drop } }: { id: string; outbox: Outbox }) {
+  const [dropped, setDropped] = useState(false);
   const item = waiting.find(({ workout }) => workout.id === id);
+  if (dropped) return <Notice>Training verworfen.</Notice>;
   if (!item) return <Notice tone="good">Training gespeichert.</Notice>;
-  if (item.refused) return <><Notice tone="bad">{item.refused}</Notice><Actions><Button onClick={() => drop(id)}>Verwerfen</Button></Actions></>;
+  if (item.refused) return <><Notice tone="bad">{item.refused}</Notice><Actions><Button onClick={() => { setDropped(true); drop(id); }}>Verwerfen</Button></Actions></>;
   if (problem === "offline") return <Notice>Wird gespeichert, sobald du wieder Netz hast.</Notice>;
   if (problem) return <><Notice tone="bad">Noch nicht gespeichert. Das Training liegt auf diesem Gerät und wird später von selbst gesendet.</Notice><Actions><Button onClick={retry}>Noch einmal senden</Button></Actions></>;
   return <Notice>Wird gespeichert …</Notice>;

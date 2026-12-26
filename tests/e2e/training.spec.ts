@@ -447,8 +447,30 @@ test("ohne Netz geht das Training weiter, und der Haken kommt nach", async ({ pa
   expect(await own.checks()).toEqual({ Sport: 1 });
 });
 
+test("lehnt der Server ein Training ab, lässt es sich verwerfen und gilt nicht als gespeichert", async ({ page, request, context }) => {
+  const own = await data(request, await signIn(page));
+  await firstSet(page);
+  await context.setOffline(true);
+  page.on("dialog", (dialog) => dialog.accept());
+  await button(page, "Training beenden").click();
+  await expect(page.getByText("Wird gespeichert, sobald du wieder Netz hast.")).toBeVisible();
+  // Als käme es aus einer alten Fassung der App: Den Namen lehnt der Server ab.
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((name) => name.startsWith("training-wartet:"))!;
+    localStorage.setItem(key, localStorage.getItem(key)!.replace("Oberkörper A", ""));
+    // Sonst weiß die offene Seite nichts davon und sendet noch den alten Stand.
+    window.dispatchEvent(new StorageEvent("storage"));
+  });
+  await context.setOffline(false);
+  await page.reload();
+  await button(page, "Verwerfen").click();
+  await expect(page.getByText("Training verworfen.")).toBeVisible();
+  await expect(page.getByText("Training gespeichert.")).toHaveCount(0);
+  expect(await own.workouts()).toEqual([]);
+});
+
 test("ohne Anmeldung geht es zur Anmeldung", async ({ page }) => {
-  for (const path of [PATH, `${PATH}/start`, `${PATH}/uebungen`, `${PATH}/uebungen/liegestuetze`]) {
+  for (const path of [PATH, `${PATH}/start`, `${PATH}/uebungen`, `${PATH}/uebungen/liegestuetze`, `${PATH}/verlauf/${crypto.randomUUID()}`]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/anmelden/);
   }
