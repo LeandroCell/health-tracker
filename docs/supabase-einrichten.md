@@ -185,7 +185,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlt darin die gewählte 
 
 ## 15. Gewohnheiten (3.2)
 
-**In `health-test` am 25.12.2026 ausgeführt, dort nicht noch einmal ausführen.** `health-echt` folgt nach dem Test auf dem iPhone. Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Gewohnheiten“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270102000000_gewohnheiten.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**In beiden Projekten am 25.12.2026 ausgeführt, nicht noch einmal ausführen.** Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Gewohnheiten“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270102000000_gewohnheiten.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `2`, `7`, `true`, `true`, `true`, `false`:
 
@@ -202,7 +202,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Gewohnhei
 
 ## 16. Erinnerung (3.3)
 
-**In `health-test` am 25.12.2026 ausgeführt, dort nicht noch einmal ausführen. In `health-echt` steht es noch aus.** Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Konto“ nicht anzeigen, sobald `MITTEILUNGEN_SCHLUESSEL` eingetragen ist (`mitteilungen/anleitung.md`). Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270103000000_mitteilungen.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**In `health-test` und `health-echt` am 25.12.2026 ausgeführt, nicht noch einmal ausführen.** In einem neuen Projekt vor dem Veröffentlichen der App, sonst lässt sich die Seite „Konto“ nicht anzeigen, sobald `MITTEILUNGEN_SCHLUESSEL` eingetragen ist (`mitteilungen/anleitung.md`). Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270103000000_mitteilungen.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `2`, `7`, `true`, `true`, `true`, `false`:
 
@@ -219,7 +219,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlt darin die Uhrzeit de
 
 ## 17. Eigene Lebensmittel (5.1)
 
-**In `health-test` am 25.12.2026 ausgeführt, dort nicht noch einmal ausführen. In `health-echt` steht es noch aus.** Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270104000000_lebensmittel.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**In `health-test` und `health-echt` am 25.12.2026 ausgeführt, nicht noch einmal ausführen.** In einem neuen Projekt vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270104000000_lebensmittel.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `4`, `true`, `true`, `false`:
 
@@ -233,17 +233,51 @@ select (select relrowsecurity from pg_class where oid = 'public.foods'::regclass
 
 Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die eigenen Lebensmittel.
 
-## 18. Tagesprotokoll und Ziele (5.2)
+## 18. Alle Messwerte (1.5, Teil 3)
 
-Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270105000000_tagesprotokoll.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**In `health-test` und `health-echt` am 26.12.2026 ausgeführt, nicht noch einmal ausführen.** In einem neuen Projekt vor dem Veröffentlichen der App. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270105000000_alle_werte.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
-Kontrolle, erwartet wird genau eine Zeile mit `2`, `8`, `true`, `true`, `false`:
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `4`, `true`, `true`, `true`, `false`, `false`:
+
+```sql
+select (select count(*) from pg_class where oid in ('public.health_values'::regclass, 'public.health_requests'::regclass) and relrowsecurity) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename in ('health_values', 'health_requests')) as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.health_values%public.foods%public.settings%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.health_values%public.foods%public.settings%' as loeschen,
+  has_function_privilege('service_role', 'public.save_health_values(text, text, text, date, text, jsonb)', 'execute') as server,
+  has_function_privilege('authenticated', 'public.save_health_values(text, text, text, date, text, jsonb)', 'execute') as konto,
+  has_table_privilege('anon', 'public.health_values', 'select') as offen;
+```
+
+Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die neuen Werte.
+
+## 19. Lesezugang auf alles (Ergänzung zu 1.12)
+
+**Noch nirgends ausgeführt.** Vor dem Veröffentlichen der App, sonst antwortet der Lesezugang mit einer Störung. Die jetzige App läuft vorher und nachher weiter und gibt bis dahin nichts Zusätzliches heraus. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270106000000_lesezugang_alles.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `true`, `false`, `false`:
+
+```sql
+select pg_get_functiondef(oid) like '%public.entries%public.habit_checks%public.foods%public.reminders%' as alles,
+  has_function_privilege('service_role', oid, 'execute') as server,
+  has_function_privilege('authenticated', oid, 'execute') as konto, has_function_privilege('anon', oid, 'execute') as offen
+from pg_proc where proname = 'read_values';
+```
+
+Neue Tabellen gibt es nicht, die Sicherung bleibt, wie sie ist.
+
+## 20. Tagesprotokoll und Ziele (5.2)
+
+**Noch nirgends ausgeführt.** Nach der Datei aus Abschnitt 19 und vor dem Veröffentlichen der App, sonst antwortet der Lesezugang mit einer Störung, und die Seite „Ernährung“ lässt sich nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270107000000_tagesprotokoll.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `8`, `true`, `true`, `true`, `false`:
 
 ```sql
 select (select count(*) from pg_class where oid in ('public.food_log'::regclass, 'public.nutrition_goals'::regclass) and relrowsecurity) as regeln,
   (select count(*) from pg_policies where schemaname = 'public' and tablename in ('food_log', 'nutrition_goals')) as anzahl,
-  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.food_log%public.nutrition_goals%' as herunterladen,
-  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.food_log%public.nutrition_goals%' as loeschen,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.health_values%public.food_log%public.nutrition_goals%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.health_values%public.food_log%public.nutrition_goals%' as loeschen,
+  pg_get_functiondef('public.read_values(text, date, date)'::regprocedure) like '%public.health_values%public.food_log%public.nutrition_goals%' as lesezugang,
   has_column_privilege('authenticated', 'public.food_log', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.food_log', 'person_id', 'update')
     or has_column_privilege('authenticated', 'public.nutrition_goals', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.nutrition_goals', 'person_id', 'update') as person;
 ```

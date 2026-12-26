@@ -5,14 +5,14 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const todo = readFileSync(new URL("../../tasks/todo.md", import.meta.url), "utf8");
 // Gebaut ist eine Aufgabe, wenn sie abgehakt ist oder darunter eine Zeile „Stand“ steht. So erklärt es auch todo.md.
-const tasks = [...todo.matchAll(/^- \[(.)\] \*\*((\d)\.\d+) ·.*((?:\r?\n {2}- .*)*)/gm)].map(([, mark, id, stage, notes]) => ({ id, stage: Number(stage), built: mark === "x" || /^ {2}- Stand\b/m.test(notes) }));
+const tasks = [...todo.matchAll(/^- \[(.)\] \*\*((\d)\.\d+) ·.*((?:\r?\n {2}- .*)*)/gm)].map(([, mark, id, stage, notes]) => ({ id, stage: Number(stage), accepted: mark === "x", built: mark === "x" || /^ {2}- Stand\b/m.test(notes) }));
 const stages = [...todo.matchAll(/^## Stufe (\d): (.+?)\r?$/gm)].map(([, nr, name]) => ({ nr: Number(nr), name, tasks: tasks.filter((task) => task.stage === Number(nr)) }));
 const count = (list) => list.filter((task) => task.built).length;
 const done = count(tasks);
 const total = tasks.length;
 if (stages.length !== 10 || total !== 61) throw new Error(`todo.md anders als erwartet: ${stages.length} Stufen, ${total} Aufgaben`);
-const isBuilt = (stage) => count(stage.tasks) === stage.tasks.length;
-const current = stages.find((stage) => !isBuilt(stage))?.nr;
+const isAccepted = (stage) => stage.tasks.every((task) => task.accepted);
+const accepted = tasks.filter((task) => task.accepted).length;
 const isTaskBuilt = (id) => {
   const task = tasks.find((entry) => entry.id === id);
   if (!task) throw new Error(`Aufgabe ${id} fehlt in todo.md`);
@@ -34,44 +34,58 @@ const tile = (x, y, w, h, t, r = 24) => `<rect x="${x}" y="${y}" width="${w}" he
 const svg = (h, title, t, body, style = "") =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${h}" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>${title}</title>${style}<rect width="${W}" height="${h}" rx="40" fill="${t.card}"/>${body}</svg>\n`;
 
-const gradient = (t) => `<defs><linearGradient id="g" x1="0" x2="1"><stop stop-color="${t.from}"/><stop offset="1" stop-color="${t.bar}"/></linearGradient></defs>`;
 const check = (x, y, color, scale = 1) => `<path transform="translate(${x} ${y}) scale(${scale})" d="M-8 0.500L-2.500 6L8 -5.500" fill="none" stroke="${color}" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>`;
 const contents = ["Weg von der Uhr in die App", "Konto, Heute, Sicherung", "Trends und alte Health-Daten", "Alles, was die Uhr nicht misst", "Pläne, Sätze, Bestwerte", "Barcode, Makros, Rezepte", "Teilen und Challenges", "Fragen zu eigenen Daten", "Experimente, PDF für den Arzt", "Jahresrückblick und Widgets"];
 
+/** Drei Blöcke: ganz abgenommene Stufen, angefangene Stufen und der Rest. */
 function roadmap(t) {
-  const rowH = 96;
-  const top = 262;
-  const middle = (i) => top + i * rowH + rowH / 2;
-  const rows = stages.map((stage, i) => {
-    const y = top + i * rowH;
-    const now = stage.nr === current;
-    const full = isBuilt(stage);
-    const ink = now ? "#ffffff" : t.label;
-    const gap = 5;
-    const width = (196 - gap * (stage.tasks.length - 1)) / stage.tasks.length;
-    // Gebaute zuerst, damit die Leiste wie ein Fortschritt aussieht.
-    const bars = stage.tasks.map((_, k) => `<rect x="${(456 + k * (width + gap)).toFixed(1)}" y="${y + 58}" width="${width.toFixed(1)}" height="10" rx="5" fill="${k < count(stage.tasks) ? (now ? "#ffffff" : t.bar) : now ? "#ffffff55" : t.track}"/>`).join("");
-    return `${now ? `<rect x="28" y="${y + 2}" width="664" height="${rowH - 4}" rx="26" fill="${INDIGO}"/>` : ""}
-<circle cx="80" cy="${middle(i)}" r="23" fill="${now ? "#ffffff" : full ? INDIGO : t.track}"/>
-${full ? check(80, middle(i), "#ffffff", 1.15) : text(80, middle(i) + 8, 23, now ? INDIGO : t.label, stage.nr, { weight: 700, anchor: "middle" })}
-${text(124, y + 43, 27, ink, stage.name, { weight: 700, spacing: -0.3 })}
-${text(124, y + 73, 21, now ? "#ffffff" : t.second, contents[stage.nr])}
-${text(652, y + 43, 22, now ? "#ffffff" : t.second, `${count(stage.tasks)}/${stage.tasks.length}`, { anchor: "end", weight: 600 })}
+  const rowH = 92;
+  const groups = [
+    ["Fertig", stages.filter(isAccepted)],
+    ["Wird gerade gemacht", stages.filter((stage) => !isAccepted(stage) && count(stage.tasks) > 0)],
+    ["Kommt noch", stages.filter((stage) => count(stage.tasks) === 0)],
+  ].filter(([, list]) => list.length);
+  let y = 316;
+  const blocks = groups.map(([name, list]) => {
+    const now = name === "Wird gerade gemacht";
+    const top = y;
+    const height = 74 + list.length * rowH + 14;
+    y += height + 20;
+    const [ink, soft, line] = now ? ["#ffffff", "#e4e3ff", "#ffffff55"] : [t.label, t.second, t.track];
+    const middle = (i) => top + 74 + i * rowH + 40;
+    const rows = list.map((stage, i) => {
+      const at = middle(i);
+      const full = isAccepted(stage);
+      const width = (196 - 5 * (stage.tasks.length - 1)) / stage.tasks.length;
+      // Abgenommene zuerst, dann gebaute, damit die Leiste wie ein Fortschritt aussieht.
+      const bars = [...stage.tasks].sort((a, b) => b.accepted + b.built - a.accepted - a.built).map((task, k) => {
+        const fill = task.accepted ? (now ? "#ffffff" : t.bar) : task.built ? (now ? "#7fdcec" : t.from) : now ? "#ffffff3d" : t.track;
+        return `<rect x="${(456 + k * (width + 5)).toFixed(1)}" y="${at + 12}" width="${width.toFixed(1)}" height="10" rx="5" fill="${fill}"/>`;
+      }).join("");
+      return `<circle cx="80" cy="${at}" r="23" fill="${now ? "#ffffff" : full ? t.bar : t.track}"/>
+${full ? check(80, at, t.tile, 1.15) : text(80, at + 8, 23, now ? INDIGO : t.label, stage.nr, { weight: 700, anchor: "middle" })}
+${text(124, at - 3, 27, ink, stage.name, { weight: 700, spacing: -0.3 })}
+${text(124, at + 27, 21, soft, contents[stage.nr])}
+${text(652, at - 3, 22, soft, `${count(stage.tasks)}/${stage.tasks.length}`, { anchor: "end", weight: 600 })}
 ${bars}`;
+    }).join("\n");
+    return `<rect x="28" y="${top}" width="664" height="${height}" rx="34" fill="${now ? INDIGO : t.tile}"/>
+${text(56, top + 48, 25, ink, name, { weight: 700, spacing: -0.2 })}
+<line x1="80" x2="80" y1="${middle(0)}" y2="${middle(list.length - 1)}" stroke="${line}" stroke-width="4"/>
+${rows}`;
   }).join("\n");
-  const style = `<style>
-@media (prefers-reduced-motion: no-preference) { .p { animation: p 1.2s cubic-bezier(.22,1,.36,1); transform-origin: 48px 0 } }
-@keyframes p { from { transform: scaleX(0) } }
-</style>`;
-  return svg(top + stages.length * rowH + 40, `Roadmap: ${done} von ${total} Aufgaben gebaut`, t, `${gradient(t)}
-${text(46, 128, 96, t.label, done, { weight: 700, spacing: -4 })}
+  const share = (n) => (n / total) * 624;
+  const legend = [[t.bar, accepted, "abgenommen"], [t.from, done - accepted, "im Test"], [t.track, total - done, "kommen noch"]]
+    .map(([color, n, name], i) => `<circle cx="${[58, 292, 474][i]}" cy="253" r="10" fill="${color}"/>${text([78, 312, 494][i], 261, 23, t.second, `<tspan fill="${t.label}" font-weight="700">${n}</tspan> ${name}`)}`).join("\n");
+  return svg(y + 8, `Roadmap: ${done} von ${total} Aufgaben gebaut, davon ${accepted} abgenommen`, t, `${text(46, 128, 96, t.label, done, { weight: 700, spacing: -4 })}
 ${text(172, 92, 28, t.label, `von ${total} Aufgaben gebaut`, { weight: 700, spacing: -0.3 })}
-${text(172, 126, 23, t.second, current === undefined ? "Alle Stufen sind gebaut" : `Gerade dran: Stufe ${current}, ${stages[current].name}`)}
-<rect x="48" y="172" width="624" height="18" rx="9" fill="${t.track}"/>
-<rect class="p" x="48" y="172" width="${((done / total) * 624).toFixed(1)}" height="18" rx="9" fill="url(#g)"/>
-${tile(28, top - 12, 664, stages.length * rowH + 24, t, 34)}
-<line x1="80" x2="80" y1="${middle(0)}" y2="${middle(9)}" stroke="${t.track}" stroke-width="4"/>
-${rows}`, style);
+${text(172, 126, 23, t.second, "Abgenommen ist, was auch im Alltag geprüft ist")}
+<clipPath id="r"><rect x="48" y="172" width="624" height="22" rx="11"/></clipPath>
+<g clip-path="url(#r)"><rect x="48" y="172" width="624" height="22" fill="${t.track}"/>
+<rect x="48" y="172" width="${share(done).toFixed(1)}" height="22" fill="${t.from}"/>
+<rect x="48" y="172" width="${share(accepted).toFixed(1)}" height="22" fill="${t.bar}"/></g>
+${legend}
+${blocks}`);
 }
 
 function daten(t) {

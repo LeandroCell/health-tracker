@@ -42,8 +42,8 @@ export const areas: Area[] = [
         points: ["Wie lange und wie regelmäßig du schläfst", "Tief-, Kern- und REM-Phasen", "Schlafdefizit über mehrere Tage"],
       },
       {
-        slug: "herz", name: "Herz und Körper", short: "Puls, HRV und Blutdruck", icon: "heart", color: "#d7263d", stage: 2, source: "Apple Watch und Garmin, soweit die Uhr sie misst",
-        points: ["Ruhepuls und HRV im Verlauf", "VO₂max, Blutsauerstoff und Temperatur", "Blutdruck"],
+        slug: "herz", name: "Herz und Körper", short: "Ruhepuls und HRV", icon: "heart", color: "#d7263d", stage: 2, source: "Apple Watch und Garmin, soweit die Uhr sie misst", href: "/trends/herz",
+        points: ["Ruhepuls mit deinem üblichen Bereich", "HRV im Vergleich mit deinem Schnitt", "Verlauf über Woche, Monat und Jahr"],
       },
       {
         slug: "gewicht", name: "Gewicht", short: "Verlauf, Fotos und Messungen", icon: "scale", color: "#a046b8", stage: 2, source: "Von Hand eingetragen", href: "/trends/gewicht", standalone: true,
@@ -131,7 +131,7 @@ const isInside = (path: string, href: string) => path === href || path.startsWit
 
 /** Der Bereich, zu dem eine Adresse gehört. Das Konto gehört zu keinem. */
 export const activeArea = (path: string) =>
-  areas.find((area) => (area.href === "/" ? path === "/" : isInside(path, area.href)) || area.modules.some(({ href }) => href && isInside(path, href)));
+  areas.find((area) => (area.href === "/" ? ["/", "/morgen", "/abend"].includes(path) : isInside(path, area.href)) || area.modules.some(({ href }) => href && isInside(path, href)));
 
 export function findModule(areaHref: string, slug: string) {
   const area = areas.find(({ href }) => href === areaHref);

@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 beforeEach(async () => {
-  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries");
+  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, nutrition_goals, health_values, settings, reminders, push_devices, health_requests");
   await db.query("insert into read_keys (key_hash, person_id) values ($1, $2), ($3, $4)", [hash(KEY_A), PERSON_A, hash(KEY_B), PERSON_B]);
   await db.query("insert into ingest_keys (key_hash, person_id) values ($1, $2)", [hash(SENDING_KEY), PERSON_A]);
   vi.stubEnv("SUPABASE_URL", "https://test.supabase.co");
@@ -74,19 +74,53 @@ const addProfile = (person: string, goal: number) => db.query("insert into weigh
 const addSegment = (person: string, start: string, end: string, { phase = "core", source = "garmin", zone = "Europe/Berlin" } = {}) =>
   db.query("insert into sleep_segments (person_id, start_at, end_at, phase, source, time_zone) values ($1, $2, $3, $4, $5, $6)", [person, start, end, phase, source, zone]);
 
+type Row = Record<string, unknown>;
+const add = (table: string, row: Row) => {
+  const names = Object.keys(row);
+  return db.query(`insert into ${table} (${names.join(", ")}) values (${names.map((_, at) => `$${at + 1}`).join(", ")})`, Object.values(row));
+};
+const addEntry = (id: number, occurred_at: string, more: Row = {}, person = PERSON_A) =>
+  add("entries", { person_id: person, id: uuid(id), occurred_at, time_zone: "Europe/Berlin", mood: 3, ...more });
+const uuid = (number: number) => `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
+
 test("die Beispielantwort entspricht dem Vertrag, und genau sie kommt bei diesen Werten heraus", async () => {
   const example = fixture("read-response");
   expect(matches("ReadResponse", example)).toBe(true);
   for (const { day, metric, source, value } of example.dailyMetrics) await addMetric(PERSON_A, metric, value, { day, source });
   for (const { start, end, phase, source } of example.sleepSegments) await addSegment(PERSON_A, start, end, { phase, source });
+  for (const { day, metric, source, value } of example.otherDailyMetrics) await addMetric(PERSON_A, metric, value, { day, source });
   await addWeight(PERSON_A, 80.6, { day: "2026-01-14" });
-  await addWeight(PERSON_A, 80.4, { details: { m: { waist: 90.5, arm: 34 }, src: { waist: "tape", arm: "tape" } } });
-  await addProfile(PERSON_A, 79);
+  await addWeight(PERSON_A, 80.4, {
+    note: "Nach dem Sport",
+    details: {
+      m: { waist: 90.5, arm: 34, hip: 101, chest: 102 }, src: { waist: "tape", arm: "tape", hip: "claude" },
+      marks: { hip: [0.2, 0.8, 0.5] }, look: [{ r: "Bauch", s: 2, t: "Etwas schmaler." }],
+    },
+  });
+  await add("weight_profile", { person_id: PERSON_A, height: 180, age: 30, goal: 79, goal_is_normal: false });
+  for (const { values, timeZone, ...group } of example.healthValues) for (const value of values) await add("health_values", { person_id: PERSON_A, ...group, time_zone: timeZone, ...value });
+  const field = example.diaryFields[0];
+  await add("entry_fields", { person_id: PERSON_A, id: field.id, name: field.name, type: field.type, created_at: field.createdAt });
+  const entry = example.diaryEntries[0];
+  await add("entries", { person_id: PERSON_A, id: entry.id, occurred_at: entry.occurredAt, time_zone: entry.timeZone, mood: 4, energy: 3, caffeine_mg: 80, meditation_minutes: 10, note: entry.note, custom: entry.custom });
+  const habit = example.habits[0];
+  await add("habits", { person_id: PERSON_A, id: habit.id, name: habit.name, weekly_goal: habit.weeklyGoal, created_at: habit.createdAt });
+  for (const { habitId, day } of example.habitChecks) await add("habit_checks", { person_id: PERSON_A, habit_id: habitId, day });
+  for (const { saturatedFat, ...food } of example.foods) await add("foods", { person_id: PERSON_A, saturated_fat: saturatedFat, ...food });
+  for (const { id, occurredAt, timeZone, name, amount, unit, water, saturatedFat, kcal, fat, carbohydrates, sugars, fiber, protein, salt } of example.foodLog) {
+    await add("food_log", { person_id: PERSON_A, id, occurred_at: occurredAt, time_zone: timeZone, name, amount, unit, water, saturated_fat: saturatedFat, kcal, fat, carbohydrates, sugars, fiber, protein, salt });
+  }
+  await add("nutrition_goals", { person_id: PERSON_A, ...example.nutritionGoals });
+  await add("settings", { person_id: PERSON_A, watch: example.settings.watch });
+  await add("reminders", { person_id: PERSON_A, remind_at: example.settings.reminder.time, time_zone: example.settings.reminder.timeZone });
   expect(await read("2026-01-14", "2026-01-15")).toEqual(example);
 });
 
 test("ohne Werte sind die Listen leer, und das Ziel fehlt", async () => {
-  expect(await read()).toEqual({ schemaVersion: 1, from: DAY, to: DAY, dailyMetrics: [], sleepSegments: [], weightEntries: [], weightGoal: null });
+  expect(await read()).toEqual({
+    schemaVersion: 1, from: DAY, to: DAY, dailyMetrics: [], sleepSegments: [], weightEntries: [], weightGoal: null,
+    otherDailyMetrics: [], healthValues: [], weightDetails: [], weightProfile: null, diaryEntries: [], diaryFields: [], habits: [], habitChecks: [], foods: [], foodLog: [], nutritionGoals: null, settings: { watch: null, reminder: null },
+  });
 });
 
 test("jeder Schlüssel liefert nur die Werte seiner Person, auch am selben Tag", async () => {
@@ -102,28 +136,206 @@ test("jeder Schlüssel liefert nur die Werte seiner Person, auch am selben Tag",
   for (const list of ["dailyMetrics", "weightEntries", "sleepSegments"]) expect([a[list].length, b[list].length]).toEqual([1, 1]);
 });
 
-test("nichts Privates verlässt die App", async () => {
+/**
+ * Welche Spalte jeder Tabelle der Lesezugang herausgibt, mit je einem Wert für beide Personen. Der Name in der Antwort ist
+ * derselbe in camelCase, sonst steht er dabei. Fehlt hier etwas Neues, scheitert der nächste Test.
+ */
+const GIVEN: Record<string, Record<string, [unknown, unknown, name?: string]>> = {
+  daily_metrics: { day: [DAY, "2026-01-14"], metric: ["steps", "resting_hr"], source: ["garmin", "apple"], value: [5000, 61] },
+  sleep_segments: {
+    start_at: ["2026-01-15T00:00:00.000Z", "2026-01-14T01:00:00.000Z", "start"], end_at: ["2026-01-15T02:00:00.000Z", "2026-01-14T03:00:00.000Z", "end"],
+    phase: ["core", "deep"], source: ["garmin", "apple"],
+  },
+  health_values: {
+    metric: ["heart_rate", "vo2max"], source: ["garmin", "apple"], day: [DAY, "2026-01-14"], hour: [7, 24], samples: [2, 3],
+    total: [130, 153], minimum: [60, 50], average: [65, 51], maximum: [70, 52], unit: ["count/min", "ml/kg/min"], time_zone: ["Europe/Berlin", "Europe/London"],
+  },
+  weight_profile: { height: [181, 172], age: [31, 42], goal: [79, 68], goal_is_normal: [false, true, "goalIsAutomatic"] },
+  weight_entries: { day: [DAY, "2026-01-14"], weight: [80.4, 70.3], note: ["Notiz zum Wiegen A", "Notiz zum Wiegen B"] },
+  entry_fields: {
+    id: [uuid(11), uuid(12)], name: ["Sauna", "Kopfschmerz"], type: ["boolean", "number"],
+    created_at: ["2026-01-01T08:00:00.000Z", "2026-01-02T08:00:00.000Z"], archived_at: ["2026-01-03T08:00:00.000Z", "2026-01-04T08:00:00.000Z"],
+  },
+  entries: {
+    id: [uuid(21), uuid(22)], occurred_at: ["2026-01-15T07:30:00.000Z", "2026-01-14T06:20:00.000Z"], time_zone: ["Europe/Berlin", "Europe/London"],
+    mood: [4, 2], energy: [3, 1], stress: [5, 2], caffeine_mg: [80, 95], alcohol_drinks: [1.5, 2.5], breathing_minutes: [6, 7], meditation_minutes: [10, 12],
+    note: ["Tagebuch A", "Tagebuch B"],
+  },
+  habits: {
+    id: [uuid(31), uuid(32)], name: ["Dehnen", "Lesen"], symbol: ["check", "book"], weekly_goal: [3, 7],
+    created_at: ["2026-01-05T08:00:00.000Z", "2026-01-06T08:00:00.000Z"], archived_at: ["2026-01-07T08:00:00.000Z", "2026-01-08T08:00:00.000Z"],
+  },
+  habit_checks: { habit_id: [uuid(31), uuid(32)], day: [DAY, "2026-01-14"] },
+  foods: {
+    id: [uuid(41), uuid(42)], code: ["2001234567893", "2001234567894"], name: ["Hafermüsli", "Linsensuppe"], brand: ["Marke A", "Marke B"], unit: ["g", "ml"],
+    kcal: [372.5, 61.5], fat: [7.1, 1.2], saturated_fat: [1.3, 0.2], carbohydrates: [58.7, 8.4], sugars: [1.1, 0.7], fiber: [10.2, 2.4], protein: [13.5, 4.6], salt: [0.02, 0.9],
+  },
+  food_log: {
+    id: [uuid(51), uuid(52)], occurred_at: ["2026-01-15T11:30:00.000Z", "2026-01-14T12:20:00.000Z"], time_zone: ["Europe/Berlin", "Europe/London"],
+    name: ["Reis", "Nudeln"], amount: [150.5, 90], unit: ["g", "ml"], water: [false, false],
+    kcal: [351.5, 142.5], fat: [0.6, 1.9], saturated_fat: [0.3, 0.8], carbohydrates: [78.1, 25.3], sugars: [0.4, 1.7], fiber: [1.4, 3.1], protein: [7.4, 5.3], salt: [0.03, 0.8],
+  },
+  nutrition_goals: { kcal: [2200, 2500], protein: [120, 140], fat: [70, 90], carbohydrates: [250, 300], water: [2000, 2500] },
+  settings: { watch: ["garmin", "apple"] },
+  reminders: { remind_at: ["20:00", "21:15", "time"], time_zone: ["Europe/Berlin", "Europe/London"] },
+};
+/** Was der Lesezugang nicht herausgibt, und warum. */
+const LEFT_OUT: Record<string, string | Record<string, string>> = {
+  ingest_keys: "Schlüssel und Prüfsummen",
+  read_keys: "Schlüssel und Prüfsummen",
+  push_devices: "Adressen der Geräte, damit ließen sich Mitteilungen schicken",
+  sync_runs: "nur Technik: wann der Kurzbefehl gesendet hat",
+  health_requests: "nur Technik: wonach der Server den Kurzbefehl gefragt hat",
+  weight_photos: "Fotos bleiben draußen, entschieden von Leandro am 26.12.2026",
+  daily_metrics: { time_zone: "der Tag steht schon fest", updated_at: "nur Technik" },
+  sleep_segments: { time_zone: "der Tag des Aufwachens steht schon fest", updated_at: "nur Technik" },
+  health_values: { updated_at: "nur Technik" },
+  weight_entries: { details: "Fotos fehlen, den Rest prüft „Umfänge, Messlinien und Einschätzung“" },
+  entries: { custom: "ist dabei, der eigene Test ist „Tagebuch“", created_at: "nur Technik, wann es passiert ist, steht in occurred_at" },
+  foods: { created_at: "nur Technik" },
+  food_log: { created_at: "nur Technik, wann es gegessen wurde, steht in occurred_at" },
+  reminders: { last_day: "nur Technik: wann zuletzt erinnert wurde" },
+};
+
+test("jede Tabelle und jede Spalte gehört zum Lesezugang oder fehlt mit Grund", async () => {
+  const { rows } = await db.query<{ table: string; column: string }>("select table_name as table, column_name as column from information_schema.columns where table_schema = 'public'");
+  const forgotten = rows.filter(({ table, column }) => {
+    const reason = LEFT_OUT[table];
+    return column !== "person_id" && typeof reason !== "string" && !GIVEN[table]?.[column] && !reason?.[column];
+  }).map(({ table, column }) => `${table}.${column}`);
+  expect(forgotten, "Neu dazugekommen: in read_values, im Vertrag und in GIVEN eintragen, oder in LEFT_OUT mit Grund").toEqual([]);
+});
+
+/** Jeder einzelne Wert der Antwort als „name=wert“. */
+function leaves(value: unknown, name = ""): string[] {
+  if (typeof value !== "object" || value === null) return [`${name}=${JSON.stringify(value)}`];
+  return Object.entries(value).flatMap(([key, inner]) => leaves(inner, Array.isArray(value) ? name : key));
+}
+const camel = (column: string) => column.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
+
+test("jeder Schlüssel liefert alles von seiner Person und nichts vom anderen", async () => {
+  const people = [PERSON_A, PERSON_B];
+  // Diese Spalten sind Pflicht, stehen aber nicht in der Antwort.
+  const needed: Record<string, Row> = { daily_metrics: { time_zone: "Europe/Berlin" }, sleep_segments: { time_zone: "Europe/Berlin" } };
+  for (const [at, person_id] of people.entries()) {
+    for (const [table, columns] of Object.entries(GIVEN)) {
+      await add(table, { person_id, ...needed[table], ...Object.fromEntries(Object.entries(columns).map(([column, values]) => [column, values[at]])) });
+    }
+  }
+  const answers = [new Set(leaves(await read("2026-01-14", DAY))), new Set(leaves(await read("2026-01-14", DAY, KEY_B)))];
+  for (const [table, columns] of Object.entries(GIVEN)) {
+    for (const [column, values] of Object.entries(columns)) {
+      const name = values[2] ?? (column === "goal" ? "weightGoal" : camel(column));
+      for (const at of [0, 1]) {
+        const [own, foreign] = [values[at], values[1 - at]].map((value) => `${name}=${JSON.stringify(value)}`);
+        expect(answers[at]!.has(own!), `${table}.${column} fehlt: ${own}`).toBe(true);
+        if (own !== foreign) expect(answers[at]!.has(foreign!), `${table}.${column} vom anderen: ${foreign}`).toBe(false);
+      }
+    }
+  }
+});
+
+test("Schlüssel, Geräte, Fotos und Technisches verlassen die App nie", async () => {
   const photo = "11111111-1111-4111-8111-111111111111";
-  await addProfile(PERSON_A, 79);
-  await db.query("insert into weight_photos (id, person_id, content) values ($1, $2, 'fotoinhalt')", [photo, PERSON_A]);
-  await db.query("insert into entries (person_id, id, occurred_at, time_zone, mood, note) values ($1, $1, '2026-01-15T07:00:00Z', 'Europe/Berlin', 3, 'tagebuchnotiz')", [PERSON_A]);
-  await addMetric(PERSON_A, "weight", 66.6);
+  await add("weight_photos", { id: photo, person_id: PERSON_A, content: "fotoinhalt" });
+  await add("push_devices", { person_id: PERSON_A, endpoint: "https://web.push.apple.com/geraeteadresse" });
+  await add("health_requests", { person_id: PERSON_A, metric: "nachgefragt", day: DAY });
+  await add("sync_runs", { person_id: PERSON_A, accepted_count: 7654, rejected_count: 0 });
+  await addWeight(PERSON_A, 80.4, { details: { photos: { front: photo }, unbekannt: "nichtvorgesehen" } });
+  const text = JSON.stringify(await read());
+  for (const secret of [photo, "fotoinhalt", "geraeteadresse", "nachgefragt", "7654", "nichtvorgesehen", PERSON_A, KEY_A, hash(KEY_A), hash(SENDING_KEY)]) expect(text).not.toContain(secret);
+});
+
+test("Umfänge, Messlinien und Einschätzung: Geschätztes steht getrennt vom Gemessenen", async () => {
   await addWeight(PERSON_A, 80.4, {
-    note: "gewichtsnotiz",
     details: {
-      photos: { front: photo },
       m: { waist: 90.5, hip: 101.25, chest: 102.25, arm: "33", extra: 5 },
       src: { waist: "tape", hip: "claude", arm: "tape", extra: "tape" },
-      marks: { waist: [0.123, 0.456, 0.789] },
-      look: [{ r: "einschaetzung", s: 1, t: "fototext" }],
+      marks: { hip: [0.123, 0.456, 0.789] },
+      look: [{ r: "Bauch", s: 1, t: "Text" }],
     },
   });
   const body = await read();
-  // Geschätzte Umfänge, solche ohne Herkunft und unbekannte Angaben fehlen.
   expect(body.weightEntries).toEqual([{ day: DAY, weight: 80.4, measurements: { waist: 90.5 } }]);
-  expect(body.dailyMetrics).toEqual([]);
-  const text = JSON.stringify(body);
-  for (const secret of [photo, "fotoinhalt", "notiz", "101.25", "102.25", "0.123", "einschaetzung", "fototext", "187", "43", "66.6", PERSON_A, KEY_A, hash(KEY_A)]) expect(text).not.toContain(secret);
+  expect(body.weightDetails).toEqual([{
+    day: DAY, note: null,
+    otherMeasurements: { hip: { value: 101.25, origin: "photo" }, chest: { value: 102.25, origin: "unknown" } },
+    photoLines: { hip: [0.123, 0.456, 0.789] },
+    assessments: [{ region: "Bauch", rating: 1, text: "Text" }],
+  }]);
+});
+
+test("unerwartete Angaben beim Gewicht halten den Abruf nicht auf", async () => {
+  await addWeight(PERSON_A, 80.4, { details: { m: "x", src: [], marks: 5, look: { r: "x" } } });
+  expect((await read()).weightDetails).toEqual([{ day: DAY, note: null, otherMeasurements: {}, photoLines: {}, assessments: [] }]);
+});
+
+test("verdrängte Tageswerte und das Gewicht der Uhr stehen in otherDailyMetrics", async () => {
+  await addMetric(PERSON_A, "steps", 100, { source: "apple" });
+  await addMetric(PERSON_A, "steps", 200, { source: "manual" });
+  await addMetric(PERSON_A, "weight", 66.6, { source: "apple" });
+  const body = await read();
+  expect(body.dailyMetrics).toEqual([{ day: DAY, metric: "steps", source: "manual", value: 200 }]);
+  expect(body.otherDailyMetrics).toEqual([{ day: DAY, metric: "steps", source: "apple", value: 100 }, { day: DAY, metric: "weight", source: "apple", value: 66.6 }]);
+});
+
+describe("Tagebuch", () => {
+  const ids = async (from: string, to = from) => (await read(from, to)).diaryEntries.map(({ id }: { id: string }) => id);
+
+  test("ein Eintrag zählt zum Tag an seinem Ort, an beiden Rändern der Welt", async () => {
+    await addEntry(1, "2026-01-14T23:30:00Z"); // Berlin: schon der 15.
+    await addEntry(2, "2026-01-15T23:30:00Z"); // Berlin: schon der 16.
+    await addEntry(3, "2026-01-14T10:00:00Z", { time_zone: "Pacific/Kiritimati" }); // 14 Stunden voraus: der 15.
+    await addEntry(4, "2026-01-16T10:30:00Z", { time_zone: "Pacific/Pago_Pago" }); // 11 Stunden zurück: noch der 15.
+    expect(await ids(DAY)).toEqual([uuid(3), uuid(1), uuid(4)]);
+    expect((await read()).diaryEntries.map(({ day }: { day: string }) => day)).toEqual([DAY, DAY, DAY]);
+    expect(await ids("2026-01-16")).toEqual([uuid(2)]);
+  });
+
+  test("am Tag der Zeitumstellung stimmen beide Ränder", async () => {
+    await addEntry(1, "2026-03-28T23:00:00Z"); // 0 Uhr Winterzeit am 29.
+    await addEntry(2, "2026-03-29T21:59:00Z"); // 23:59 Uhr Sommerzeit am 29.
+    await addEntry(3, "2026-03-29T22:00:00Z"); // 0 Uhr am 30.
+    expect(await ids("2026-03-29")).toEqual([uuid(1), uuid(2)]);
+  });
+
+  test("eine unbekannte Zeitzone hält den Abruf nicht auf, dann gilt UTC", async () => {
+    await addEntry(1, "2026-01-15T23:30:00Z", { time_zone: "Mond/Krater" });
+    expect(await ids(DAY)).toEqual([uuid(1)]);
+  });
+
+  test("eigene Felder stehen mit Kennung und Wert dabei", async () => {
+    await addEntry(1, "2026-01-15T07:00:00Z", { custom: { [uuid(5)]: 2.5, [uuid(6)]: false } });
+    expect((await read()).diaryEntries[0].custom).toEqual({ [uuid(5)]: 2.5, [uuid(6)]: false });
+  });
+});
+
+test("Gegessenes zählt zum Tag an seinem Ort", async () => {
+  const log = (id: number, occurred_at: string) => add("food_log", { person_id: PERSON_A, id: uuid(id), occurred_at, time_zone: "Europe/Berlin", name: "Reis", amount: 100 });
+  await log(1, "2026-01-14T22:59:00Z"); // 23:59 Uhr am 14.
+  await log(2, "2026-01-14T23:00:00Z"); // 0 Uhr am 15.
+  await log(3, "2026-01-15T23:00:00Z"); // 0 Uhr am 16.
+  expect((await read()).foodLog.map(({ id }: { id: string }) => id)).toEqual([uuid(2)]);
+});
+
+test("Gewohnheiten, Felder und Lebensmittel kommen immer alle, Haken nur aus dem Zeitraum", async () => {
+  await add("habits", { person_id: PERSON_A, id: uuid(1), name: "Dehnen", weekly_goal: 3, archived_at: "2025-01-01T00:00:00Z" });
+  await add("entry_fields", { person_id: PERSON_A, id: uuid(2), name: "Sauna", type: "boolean", archived_at: "2025-01-01T00:00:00Z" });
+  await add("foods", { person_id: PERSON_A, id: uuid(3), name: "Hafermüsli" });
+  for (const day of ["2026-01-13", "2026-01-14", "2026-01-15", "2026-01-16"]) await add("habit_checks", { person_id: PERSON_A, habit_id: uuid(1), day });
+  const body = await read("2026-01-14", DAY);
+  expect([body.habits.length, body.diaryFields.length, body.foods.length]).toEqual([1, 1, 1]);
+  expect(body.habitChecks).toEqual([{ habitId: uuid(1), day: "2026-01-14" }, { habitId: uuid(1), day: DAY }]);
+});
+
+test("Stundenwerte: beide Grenztage zählen, viele Zeilen kommen vollständig und in Reihenfolge", async () => {
+  await db.query(`insert into health_values (person_id, metric, source, day, hour, samples, total, minimum, average, maximum, unit, time_zone)
+    select $1, metric, 'apple', date '2026-01-13' + n, hour, 1, hour, hour, hour, hour, 'x', 'Europe/Berlin'
+    from generate_series(0, 31) n, generate_series(0, 24) hour, unnest(array['heart_rate', 'active_kcal']) metric`, [PERSON_A]);
+  const { healthValues } = await read("2026-01-14", "2026-02-12");
+  expect(healthValues).toHaveLength(60);
+  expect([healthValues[0].day, healthValues[0].metric, healthValues[1].metric, healthValues[59].day]).toEqual(["2026-01-14", "active_kcal", "heart_rate", "2026-02-12"]);
+  for (const { values } of healthValues) expect(values.map(({ hour }: { hour: number }) => hour)).toEqual(Array.from({ length: 25 }, (_, hour) => hour));
 });
 
 test("von Hand gilt vor der Uhr, die beiden HRV-Werte bleiben getrennt", async () => {

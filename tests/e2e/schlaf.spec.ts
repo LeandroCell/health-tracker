@@ -152,6 +152,10 @@ test("die Einschlafzeit, erst die letzte, ab 14 Nächten die übliche", async ({
   await sendNights(request, key, [], phases(14));
   await page.reload();
   await expect(times(page)).toContainText("der letzten 14 Nächte");
+  // Die Säulen füllen die Karte, neben den Uhrzeiten bleibt kein Loch.
+  const chart = (await times(page).getByRole("img").boundingBox())!;
+  const last = (await times(page).getByRole("img").locator("i").last().boundingBox())!;
+  expect(last.x + last.width).toBeGreaterThan(chart.x + chart.width * 0.8);
   await expect(times(page).getByRole("img")).toHaveAttribute("aria-label", /^(\w\w \d+:\d\d bis \d+:\d\d(, )?){14}$/);
 });
 
@@ -240,3 +244,97 @@ for (const [state, values, segments] of [["mit Phasen", month, 14], ["mit Schnit
     });
   }
 }
+
+const aurora = (page: Page) => page.getByRole("region", { name: "Nächte im Überblick" });
+const old = "?ansicht=jahr&tag=2024-12-31";
+
+test("Nordlicht: ein altes Jahr ansehen, eine Nacht wählen und öffnen", async ({ page, request, isMobile }) => {
+  await open(page, request, nights(same(10), "2024-12-31"), old, phases(10, "2024-12-31"));
+  await expect(aurora(page)).toContainText("10 Nächte");
+  await expect(aurora(page)).toContainText("Meist von 23:00 bis 6:20 Uhr");
+
+  const sky = page.getByTestId("nordlicht");
+  const place = async () => (await sky.boundingBox())!.y - (await aurora(page).boundingBox())!.y;
+  const before = await place();
+  const { width } = (await sky.boundingBox())!;
+  const position = { x: width - 1, y: 90 };
+  await (isMobile ? sky.tap({ position }) : sky.click({ position }));
+  await page.mouse.move(0, 0);
+  // Auf dem iPhone ist eine Nacht im Jahr nur einen Punkt breit.
+  await expect(aurora(page)).toContainText(/Nacht auf den 3[01]\. Dezember 2024/);
+  await expect(aurora(page)).toContainText("23:00 bis 6:20 Uhr, 7:00\u00a0Std., tief 1:30");
+  expect(await place()).toBe(before);
+
+  const slider = aurora(page).getByRole("slider", { name: "Nacht wählen" });
+  await slider.focus();
+  await page.keyboard.press("End");
+  await expect(slider).toHaveAttribute("aria-valuetext", /^Nacht auf den 31\. Dezember 2024: /);
+  await page.keyboard.press("ArrowLeft");
+  await expect(slider).toHaveAttribute("aria-valuetext", /^Nacht auf den 30\. Dezember 2024: /);
+  await aurora(page).getByRole("link", { name: "Diese Nacht ansehen" }).click();
+  const night = page.getByRole("region", { name: "Phasen dieser Nacht" });
+  await expect(night).toContainText("Von 23:00 bis 6:20 Uhr");
+  await expect(night.locator("dl")).toHaveText(/Wach\s*0:20\s*REM\s*1:30\s*Kern\s*4:00\s*Tief\s*1:30/);
+  await expect(aurora(page)).toHaveCount(0);
+  await expect(page.getByTestId("zeitraum")).toContainText("30. Dezember 2024");
+});
+
+test("Nordlicht: noch einmal tippen oder Escape hebt die Auswahl auf", async ({ page, request, isMobile }) => {
+  await open(page, request, nights(same(3), "2024-12-29"), "?ansicht=woche&tag=2024-12-29", phases(3, "2024-12-29"));
+  const sky = page.getByTestId("nordlicht");
+  const link = aurora(page).getByRole("link", { name: "Diese Nacht ansehen" });
+  for (const shown of [1, 0]) {
+    await (isMobile ? sky.tap({ position: { x: 5, y: 90 } }) : sky.click({ position: { x: 5, y: 90 } }));
+    await page.mouse.move(0, 0);
+    await expect(link).toHaveCount(shown);
+  }
+  // Die erste Taste wählt die neueste Nacht, auch „nach rechts“.
+  await aurora(page).getByRole("slider").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(link).toHaveAttribute("href", /2024-12-29$/);
+  await page.keyboard.press("Escape");
+  await expect(link).toHaveCount(0);
+});
+
+test("Nordlicht: ein volles Jahr kommt ganz an, auch über 6000 Phasen", async ({ page, request }) => {
+  const minutes = 20;
+  const long = phases(300, "2024-12-31").filter(({ phase }) => phase === "deep").flatMap(({ start }) => Array.from({ length: 24 }, (_, index) => {
+    const at = (part: number) => new Date(Date.parse(start) + part * minutes * 60_000).toISOString();
+    return { phase: index % 2 ? "rem" : "core", start: at(index), end: at(index + 1) };
+  }));
+  await signIn(page);
+  const key = await createKey(page);
+  for (const part of [long.slice(0, 3600), long.slice(3600)]) await sendNights(request, key, nights(same(1), "2024-12-31"), part);
+  await page.goto(`/trends/schlaf${old}`);
+  await expect(aurora(page)).toContainText("300 Nächte");
+});
+
+test("Nordlicht: fehlt ohne Phasen und in einem leeren Zeitraum", async ({ page, request }) => {
+  await open(page, request, nights(same(20)), "", phases(2, "2024-12-31"));
+  await expect(aurora(page)).toHaveCount(0);
+  await page.goto("/trends/schlaf?ansicht=tag&tag=2024-12-01");
+  await expect(page.getByRole("region", { name: "Schlafdauer" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Phasen dieser Nacht" })).toHaveCount(0);
+});
+
+test("Nordlicht: gut lesbar, mit größter Schrift und bei ruhigem Bild", async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, request, nights(same(30), "2024-12-31"), "?ansicht=monat&tag=2024-12-31", phases(30, "2024-12-31"));
+  await aurora(page).getByRole("slider").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(aurora(page).getByRole("link")).toBeVisible();
+  await expectReadable(page, 10);
+});
+
+test("Nordlicht: bleibt beim Zurückkehren stehen, und Nächte ohne Phase heißen „Schlaf“", async ({ page, request }) => {
+  const plain = phases(3, "2024-12-29").filter(({ phase }) => phase === "core").map((segment) => ({ ...segment, phase: "unspecified" }));
+  await open(page, request, nights(same(3), "2024-12-29"), "?ansicht=woche&tag=2024-12-29", plain);
+  await expect(aurora(page).getByRole("listitem")).toHaveText(["Schlaf"]);
+  const canvas = aurora(page).locator("canvas").first();
+  await canvas.evaluate((element) => { element.dataset.same = ""; });
+  const refreshed = page.waitForResponse((response) => response.url().includes("/trends/schlaf") && response.request().method() === "GET");
+  await page.evaluate(() => { window.dispatchEvent(new Event("focus")); document.dispatchEvent(new Event("visibilitychange")); });
+  await (await refreshed).finished();
+  await expect(canvas).toHaveAttribute("data-same", "");
+});

@@ -22,7 +22,7 @@ test("ohne Auswahl bleibt alles wie bisher", async ({ page }) => {
   await page.goto("/trends/schlaf");
   await expect(page.getByRole("main")).toContainText("Der Kurzbefehl auf dem iPhone schickt deinen Schlaf.");
   await page.goto("/trends/herz");
-  await expect(page.getByRole("main")).toContainText("Apple Watch und Garmin, soweit die Uhr sie misst");
+  await expect(page.getByRole("main")).toContainText("Der Kurzbefehl auf dem iPhone schickt deine Herzwerte.");
 });
 
 test("mit Garmin spricht die App nicht mehr vom Kurzbefehl, beim anderen Konto schon", async ({ page, browser, baseURL }) => {
@@ -43,8 +43,9 @@ test("mit Garmin spricht die App nicht mehr vom Kurzbefehl, beim anderen Konto s
   await expect(page.getByRole("main")).not.toContainText("Kurzbefehl");
 
   await page.goto("/trends/herz");
-  await expect(page.getByRole("main")).toContainText("Garmin, soweit die Uhr sie misst");
+  await expect(page.getByRole("main")).toContainText("Deine Herzwerte erscheinen hier, sobald Garmin verbunden ist.");
   await expect(page.getByRole("main")).not.toContainText("Apple Watch");
+  await expect(page.getByRole("main")).not.toContainText("Kurzbefehl");
 
   const other = await (await browser.newContext({ baseURL })).newPage();
   await signIn(other);
@@ -60,7 +61,7 @@ test("mit Apple Watch bleibt der Weg über den Kurzbefehl", async ({ page }) => 
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Schlüssel erstellen" })).toBeVisible();
   await page.goto("/trends/herz");
-  await expect(page.getByRole("main")).toContainText("Apple Watch, soweit die Uhr sie misst");
+  await expect(page.getByRole("main")).toContainText("Der Kurzbefehl auf dem iPhone schickt deine Herzwerte.");
   await expect(page.getByRole("main")).not.toContainText("Garmin");
 });
 

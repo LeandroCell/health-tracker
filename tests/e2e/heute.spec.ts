@@ -128,15 +128,15 @@ test("ohne Grafikkarte steht die Stufe auf einer einfarbigen Scheibe", async ({ 
   page.on("pageerror", (error) => errors.push(error.message));
   await open(page, request, days(20, { sleep: 490 }));
   await expect(recovery(page).getByText("Gut", { exact: true })).toBeVisible();
-  await expect(page.locator("canvas")).not.toHaveAttribute("data-drawn");
-  expect(await page.locator("canvas").evaluate((canvas) => getComputedStyle(canvas.parentElement!).boxShadow)).toContain("48px");
+  await expect(recovery(page).locator("canvas")).not.toHaveAttribute("data-drawn");
+  expect(await recovery(page).locator("canvas").evaluate((canvas) => getComputedStyle(canvas.parentElement!).boxShadow)).toContain("48px");
   expect(errors).toEqual([]);
 });
 
 test("nimmt iOS der App die Grafikkarte weg, zeichnet sie sich danach neu", async ({ page, request, browserName }) => {
   test.skip(browserName !== "chromium", "das simulierte iPhone hat hier keine Grafikkarte");
   await open(page, request, days(20));
-  const form = page.locator("canvas");
+  const form = recovery(page).locator("canvas");
   await expect(form).toHaveAttribute("data-drawn");
   await form.evaluate((canvas: HTMLCanvasElement) => {
     const extension = canvas.getContext("webgl")!.getExtension("WEBGL_lose_context")!;
@@ -151,7 +151,7 @@ test("mit „Bewegung reduzieren“ steht die Form still", async ({ page, reques
   test.skip(browserName !== "chromium", "das simulierte iPhone hat hier keine Grafikkarte");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, request, days(20, { sleep: 490 }));
-  await expect(page.locator("canvas")).toHaveAttribute("data-drawn");
+  await expect(recovery(page).locator("canvas")).toHaveAttribute("data-drawn");
   await page.waitForTimeout(700);
   const first = await recovery(page).screenshot();
   await page.waitForTimeout(500);

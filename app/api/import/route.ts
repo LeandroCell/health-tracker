@@ -1,8 +1,8 @@
-import { type DailyMetric, parseIngest, splitMetrics } from "../../../empfang/pruefen";
+import { type DailyMetric, parseIngest, splitMetrics, splitSegments } from "../../../empfang/pruefen";
 import { StorageError } from "../../../empfang/speichern";
 import { PACKET } from "../../../import/paket";
 import { TIME_ZONE } from "../../../import/rechnen";
-import { saveImport } from "../../../import/speichern";
+import { saveImport, saveNights } from "../../../import/speichern";
 import { getAuthClient } from "../../../konto/sitzung";
 import { answerInTime } from "../../../konto/supabase";
 
@@ -10,7 +10,7 @@ import { answerInTime } from "../../../konto/supabase";
 const CONTRACT_LIMIT = 500;
 
 /**
- * Nimmt Tageswerte aus dem Import an, nur mit Anmeldung. Das Cookie schicken Browser von fremden Seiten nicht mit (SameSite).
+ * Nimmt Tageswerte oder Schlafphasen aus dem Import an, nur mit Anmeldung. Das Cookie schicken Browser von fremden Seiten nicht mit (SameSite).
  * `person` ist das Konto, das beim Öffnen der Seite angemeldet war. Hat es gewechselt, wird nichts gespeichert.
  */
 export async function POST(request: Request) {
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
 
     const text = await request.text();
     if (text.length > 1_000_000) return reply(413, { error: "Das Paket ist zu groß." });
-    let body: { person?: unknown; values?: unknown } | null;
+    let body: { person?: unknown; values?: unknown; segments?: unknown } | null;
     try {
       body = JSON.parse(text);
     } catch {
@@ -29,7 +29,14 @@ export async function POST(request: Request) {
     }
     if (body?.person !== personId) return reply(409, { error: "Ein anderes Konto ist angemeldet." });
 
-    const { values } = body;
+    const { values, segments } = body;
+    if (segments !== undefined) {
+      const parsed = parseIngest({ schemaVersion: 1, source: "apple", timeZone: TIME_ZONE, dailyMetrics: [], sleepSegments: segments });
+      if ("error" in parsed || !parsed.data.sleepSegments!.length) return reply(422, { error: "Falsche Form." });
+      const { accepted, rejected } = splitSegments(parsed.data, new Date());
+      const kept = accepted.length ? await saveNights(personId, accepted) : 0;
+      return reply(200, { saved: accepted.length, refused: rejected.length, kept });
+    }
     if (!Array.isArray(values) || !values.length || values.length > PACKET) return reply(422, { error: "Falsche Form." });
     const accepted: DailyMetric[] = [];
     for (let start = 0; start < values.length; start += CONTRACT_LIMIT) {

@@ -1,81 +1,79 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1262" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>Roadmap: 26 von 61 Aufgaben gebaut</title><style>
-@media (prefers-reduced-motion: no-preference) { .p { animation: p 1.2s cubic-bezier(.22,1,.36,1); transform-origin: 48px 0 } }
-@keyframes p { from { transform: scaleX(0) } }
-</style><rect width="720" height="1262" rx="40" fill="#000000"/><defs><linearGradient id="g" x1="0" x2="1"><stop stop-color="#40c8e0"/><stop offset="1" stop-color="#8e8cff"/></linearGradient></defs>
-<text x="46" y="128" font-size="96" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-4">26</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1568" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>Roadmap: 30 von 61 Aufgaben gebaut, davon 14 abgenommen</title><rect width="720" height="1568" rx="40" fill="#000000"/><text x="46" y="128" font-size="96" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-4">30</text>
 <text x="172" y="92" font-size="28" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">von 61 Aufgaben gebaut</text>
-<text x="172" y="126" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Gerade dran: Stufe 1, Fundament</text>
-<rect x="48" y="172" width="624" height="18" rx="9" fill="#3a3a3c"/>
-<rect class="p" x="48" y="172" width="266.0" height="18" rx="9" fill="url(#g)"/>
-<rect x="28" y="250" width="664" height="984" rx="34" fill="#1c1c1e"/>
-<line x1="80" x2="80" y1="310" y2="1174" stroke="#3a3a3c" stroke-width="4"/>
-
-<circle cx="80" cy="310" r="23" fill="#5856d6"/>
-<path transform="translate(80 310) scale(1.15)" d="M-8 0.500L-2.500 6L8 -5.500" fill="none" stroke="#ffffff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="124" y="305" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Techniktest</text>
-<text x="124" y="335" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Weg von der Uhr in die App</text>
-<text x="652" y="305" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">7/7</text>
-<rect x="456.0" y="320" width="23.7" height="10" rx="5" fill="#8e8cff"/><rect x="484.7" y="320" width="23.7" height="10" rx="5" fill="#8e8cff"/><rect x="513.4" y="320" width="23.7" height="10" rx="5" fill="#8e8cff"/><rect x="542.1" y="320" width="23.7" height="10" rx="5" fill="#8e8cff"/><rect x="570.9" y="320" width="23.7" height="10" rx="5" fill="#8e8cff"/><rect x="599.6" y="320" width="23.7" height="10" rx="5" fill="#8e8cff"/><rect x="628.3" y="320" width="23.7" height="10" rx="5" fill="#8e8cff"/>
-<rect x="28" y="360" width="664" height="92" rx="26" fill="#5856d6"/>
-<circle cx="80" cy="406" r="23" fill="#ffffff"/>
-<text x="80" y="414" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">1</text>
-<text x="124" y="401" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Fundament</text>
-<text x="124" y="431" font-size="21" font-weight="400" fill="#ffffff" text-anchor="start" letter-spacing="0">Konto, Heute, Sicherung</text>
-<text x="652" y="401" font-size="22" font-weight="600" fill="#ffffff" text-anchor="end" letter-spacing="0">10/13</text>
-<rect x="456.0" y="416" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="471.5" y="416" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="486.9" y="416" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="502.4" y="416" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="517.8" y="416" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="533.3" y="416" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="548.8" y="416" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="564.2" y="416" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="579.7" y="416" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="595.2" y="416" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="610.6" y="416" width="10.5" height="10" rx="5" fill="#ffffff55"/><rect x="626.1" y="416" width="10.5" height="10" rx="5" fill="#ffffff55"/><rect x="641.5" y="416" width="10.5" height="10" rx="5" fill="#ffffff55"/>
-
-<circle cx="80" cy="502" r="23" fill="#3a3a3c"/>
-<text x="80" y="510" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">2</text>
-<text x="124" y="497" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Schlaf, Herz und Archiv</text>
-<text x="124" y="527" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Trends und alte Health-Daten</text>
-<text x="652" y="497" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">6/8</text>
-<rect x="456.0" y="512" width="20.1" height="10" rx="5" fill="#8e8cff"/><rect x="481.1" y="512" width="20.1" height="10" rx="5" fill="#8e8cff"/><rect x="506.3" y="512" width="20.1" height="10" rx="5" fill="#8e8cff"/><rect x="531.4" y="512" width="20.1" height="10" rx="5" fill="#8e8cff"/><rect x="556.5" y="512" width="20.1" height="10" rx="5" fill="#8e8cff"/><rect x="581.6" y="512" width="20.1" height="10" rx="5" fill="#8e8cff"/><rect x="606.8" y="512" width="20.1" height="10" rx="5" fill="#3a3a3c"/><rect x="631.9" y="512" width="20.1" height="10" rx="5" fill="#3a3a3c"/>
-
-<circle cx="80" cy="598" r="23" fill="#3a3a3c"/>
-<text x="80" y="606" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">3</text>
-<text x="124" y="593" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Tagebuch und Gewohnheiten</text>
-<text x="124" y="623" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Alles, was die Uhr nicht misst</text>
-<text x="652" y="593" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">3/5</text>
-<rect x="456.0" y="608" width="35.2" height="10" rx="5" fill="#8e8cff"/><rect x="496.2" y="608" width="35.2" height="10" rx="5" fill="#8e8cff"/><rect x="536.4" y="608" width="35.2" height="10" rx="5" fill="#8e8cff"/><rect x="576.6" y="608" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="616.8" y="608" width="35.2" height="10" rx="5" fill="#3a3a3c"/>
-
-<circle cx="80" cy="694" r="23" fill="#3a3a3c"/>
-<text x="80" y="702" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">4</text>
-<text x="124" y="689" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Training</text>
-<text x="124" y="719" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Pläne, Sätze, Bestwerte</text>
-<text x="652" y="689" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">0/4</text>
-<rect x="456.0" y="704" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="506.3" y="704" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="556.5" y="704" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="606.8" y="704" width="45.3" height="10" rx="5" fill="#3a3a3c"/>
-
-<circle cx="80" cy="790" r="23" fill="#3a3a3c"/>
-<text x="80" y="798" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">5</text>
-<text x="124" y="785" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Ernährung</text>
-<text x="124" y="815" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Barcode, Makros, Rezepte</text>
-<text x="652" y="785" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">0/4</text>
-<rect x="456.0" y="800" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="506.3" y="800" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="556.5" y="800" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="606.8" y="800" width="45.3" height="10" rx="5" fill="#3a3a3c"/>
-
-<circle cx="80" cy="886" r="23" fill="#3a3a3c"/>
-<text x="80" y="894" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">6</text>
-<text x="124" y="881" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Zu zweit</text>
-<text x="124" y="911" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Teilen und Challenges</text>
-<text x="652" y="881" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">0/5</text>
-<rect x="456.0" y="896" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="496.2" y="896" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="536.4" y="896" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="576.6" y="896" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="616.8" y="896" width="35.2" height="10" rx="5" fill="#3a3a3c"/>
-
-<circle cx="80" cy="982" r="23" fill="#3a3a3c"/>
-<text x="80" y="990" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">7</text>
-<text x="124" y="977" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Claude als Coach</text>
-<text x="124" y="1007" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Fragen zu eigenen Daten</text>
-<text x="652" y="977" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">0/4</text>
-<rect x="456.0" y="992" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="506.3" y="992" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="556.5" y="992" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="606.8" y="992" width="45.3" height="10" rx="5" fill="#3a3a3c"/>
-
-<circle cx="80" cy="1078" r="23" fill="#3a3a3c"/>
-<text x="80" y="1086" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">8</text>
-<text x="124" y="1073" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Labor und Gesundheitsakte</text>
-<text x="124" y="1103" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Experimente, PDF für den Arzt</text>
-<text x="652" y="1073" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">0/6</text>
-<rect x="456.0" y="1088" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="489.5" y="1088" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="523.0" y="1088" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="556.5" y="1088" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="590.0" y="1088" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="623.5" y="1088" width="28.5" height="10" rx="5" fill="#3a3a3c"/>
-
-<circle cx="80" cy="1174" r="23" fill="#3a3a3c"/>
-<text x="80" y="1182" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">9</text>
-<text x="124" y="1169" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Ausbau</text>
-<text x="124" y="1199" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Jahresrückblick und Widgets</text>
-<text x="652" y="1169" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">0/5</text>
-<rect x="456.0" y="1184" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="496.2" y="1184" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="536.4" y="1184" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="576.6" y="1184" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="616.8" y="1184" width="35.2" height="10" rx="5" fill="#3a3a3c"/></svg>
+<text x="172" y="126" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Abgenommen ist, was auch im Alltag geprüft ist</text>
+<clipPath id="r"><rect x="48" y="172" width="624" height="22" rx="11"/></clipPath>
+<g clip-path="url(#r)"><rect x="48" y="172" width="624" height="22" fill="#3a3a3c"/>
+<rect x="48" y="172" width="306.9" height="22" fill="#40c8e0"/>
+<rect x="48" y="172" width="143.2" height="22" fill="#8e8cff"/></g>
+<circle cx="58" cy="253" r="10" fill="#8e8cff"/><text x="78" y="261" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0"><tspan fill="#ffffff" font-weight="700">14</tspan> abgenommen</text>
+<circle cx="292" cy="253" r="10" fill="#40c8e0"/><text x="312" y="261" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0"><tspan fill="#ffffff" font-weight="700">16</tspan> im Test</text>
+<circle cx="474" cy="253" r="10" fill="#3a3a3c"/><text x="494" y="261" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0"><tspan fill="#ffffff" font-weight="700">31</tspan> kommen noch</text>
+<rect x="28" y="316" width="664" height="180" rx="34" fill="#1c1c1e"/>
+<text x="56" y="364" font-size="25" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.2">Fertig</text>
+<line x1="80" x2="80" y1="430" y2="430" stroke="#3a3a3c" stroke-width="4"/>
+<circle cx="80" cy="430" r="23" fill="#8e8cff"/>
+<path transform="translate(80 430) scale(1.15)" d="M-8 0.500L-2.500 6L8 -5.500" fill="none" stroke="#1c1c1e" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="124" y="427" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Techniktest</text>
+<text x="124" y="457" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Weg von der Uhr in die App</text>
+<text x="652" y="427" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">7/7</text>
+<rect x="456.0" y="442" width="23.7" height="10" rx="5" fill="#8e8cff"/><rect x="484.7" y="442" width="23.7" height="10" rx="5" fill="#8e8cff"/><rect x="513.4" y="442" width="23.7" height="10" rx="5" fill="#8e8cff"/><rect x="542.1" y="442" width="23.7" height="10" rx="5" fill="#8e8cff"/><rect x="570.9" y="442" width="23.7" height="10" rx="5" fill="#8e8cff"/><rect x="599.6" y="442" width="23.7" height="10" rx="5" fill="#8e8cff"/><rect x="628.3" y="442" width="23.7" height="10" rx="5" fill="#8e8cff"/>
+<rect x="28" y="516" width="664" height="456" rx="34" fill="#5856d6"/>
+<text x="56" y="564" font-size="25" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.2">Wird gerade gemacht</text>
+<line x1="80" x2="80" y1="630" y2="906" stroke="#ffffff55" stroke-width="4"/>
+<circle cx="80" cy="630" r="23" fill="#ffffff"/>
+<text x="80" y="638" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">1</text>
+<text x="124" y="627" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Fundament</text>
+<text x="124" y="657" font-size="21" font-weight="400" fill="#e4e3ff" text-anchor="start" letter-spacing="0">Konto, Heute, Sicherung</text>
+<text x="652" y="627" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">10/13</text>
+<rect x="456.0" y="642" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="471.5" y="642" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="486.9" y="642" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="502.4" y="642" width="10.5" height="10" rx="5" fill="#7fdcec"/><rect x="517.8" y="642" width="10.5" height="10" rx="5" fill="#7fdcec"/><rect x="533.3" y="642" width="10.5" height="10" rx="5" fill="#7fdcec"/><rect x="548.8" y="642" width="10.5" height="10" rx="5" fill="#7fdcec"/><rect x="564.2" y="642" width="10.5" height="10" rx="5" fill="#7fdcec"/><rect x="579.7" y="642" width="10.5" height="10" rx="5" fill="#7fdcec"/><rect x="595.2" y="642" width="10.5" height="10" rx="5" fill="#7fdcec"/><rect x="610.6" y="642" width="10.5" height="10" rx="5" fill="#ffffff3d"/><rect x="626.1" y="642" width="10.5" height="10" rx="5" fill="#ffffff3d"/><rect x="641.5" y="642" width="10.5" height="10" rx="5" fill="#ffffff3d"/>
+<circle cx="80" cy="722" r="23" fill="#ffffff"/>
+<text x="80" y="730" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">2</text>
+<text x="124" y="719" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Schlaf, Herz und Archiv</text>
+<text x="124" y="749" font-size="21" font-weight="400" fill="#e4e3ff" text-anchor="start" letter-spacing="0">Trends und alte Health-Daten</text>
+<text x="652" y="719" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">7/8</text>
+<rect x="456.0" y="734" width="20.1" height="10" rx="5" fill="#ffffff"/><rect x="481.1" y="734" width="20.1" height="10" rx="5" fill="#ffffff"/><rect x="506.3" y="734" width="20.1" height="10" rx="5" fill="#7fdcec"/><rect x="531.4" y="734" width="20.1" height="10" rx="5" fill="#7fdcec"/><rect x="556.5" y="734" width="20.1" height="10" rx="5" fill="#7fdcec"/><rect x="581.6" y="734" width="20.1" height="10" rx="5" fill="#7fdcec"/><rect x="606.8" y="734" width="20.1" height="10" rx="5" fill="#7fdcec"/><rect x="631.9" y="734" width="20.1" height="10" rx="5" fill="#ffffff3d"/>
+<circle cx="80" cy="814" r="23" fill="#ffffff"/>
+<text x="80" y="822" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">3</text>
+<text x="124" y="811" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Tagebuch und Gewohnheiten</text>
+<text x="124" y="841" font-size="21" font-weight="400" fill="#e4e3ff" text-anchor="start" letter-spacing="0">Alles, was die Uhr nicht misst</text>
+<text x="652" y="811" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">5/5</text>
+<rect x="456.0" y="826" width="35.2" height="10" rx="5" fill="#ffffff"/><rect x="496.2" y="826" width="35.2" height="10" rx="5" fill="#ffffff"/><rect x="536.4" y="826" width="35.2" height="10" rx="5" fill="#7fdcec"/><rect x="576.6" y="826" width="35.2" height="10" rx="5" fill="#7fdcec"/><rect x="616.8" y="826" width="35.2" height="10" rx="5" fill="#7fdcec"/>
+<circle cx="80" cy="906" r="23" fill="#ffffff"/>
+<text x="80" y="914" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">5</text>
+<text x="124" y="903" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Ernährung</text>
+<text x="124" y="933" font-size="21" font-weight="400" fill="#e4e3ff" text-anchor="start" letter-spacing="0">Barcode, Makros, Rezepte</text>
+<text x="652" y="903" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">1/4</text>
+<rect x="456.0" y="918" width="45.3" height="10" rx="5" fill="#7fdcec"/><rect x="506.3" y="918" width="45.3" height="10" rx="5" fill="#ffffff3d"/><rect x="556.5" y="918" width="45.3" height="10" rx="5" fill="#ffffff3d"/><rect x="606.8" y="918" width="45.3" height="10" rx="5" fill="#ffffff3d"/>
+<rect x="28" y="992" width="664" height="548" rx="34" fill="#1c1c1e"/>
+<text x="56" y="1040" font-size="25" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.2">Kommt noch</text>
+<line x1="80" x2="80" y1="1106" y2="1474" stroke="#3a3a3c" stroke-width="4"/>
+<circle cx="80" cy="1106" r="23" fill="#3a3a3c"/>
+<text x="80" y="1114" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">4</text>
+<text x="124" y="1103" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Training</text>
+<text x="124" y="1133" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Pläne, Sätze, Bestwerte</text>
+<text x="652" y="1103" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">0/4</text>
+<rect x="456.0" y="1118" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="506.3" y="1118" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="556.5" y="1118" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="606.8" y="1118" width="45.3" height="10" rx="5" fill="#3a3a3c"/>
+<circle cx="80" cy="1198" r="23" fill="#3a3a3c"/>
+<text x="80" y="1206" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">6</text>
+<text x="124" y="1195" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Zu zweit</text>
+<text x="124" y="1225" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Teilen und Challenges</text>
+<text x="652" y="1195" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">0/5</text>
+<rect x="456.0" y="1210" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="496.2" y="1210" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="536.4" y="1210" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="576.6" y="1210" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="616.8" y="1210" width="35.2" height="10" rx="5" fill="#3a3a3c"/>
+<circle cx="80" cy="1290" r="23" fill="#3a3a3c"/>
+<text x="80" y="1298" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">7</text>
+<text x="124" y="1287" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Claude als Coach</text>
+<text x="124" y="1317" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Fragen zu eigenen Daten</text>
+<text x="652" y="1287" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">0/4</text>
+<rect x="456.0" y="1302" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="506.3" y="1302" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="556.5" y="1302" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="606.8" y="1302" width="45.3" height="10" rx="5" fill="#3a3a3c"/>
+<circle cx="80" cy="1382" r="23" fill="#3a3a3c"/>
+<text x="80" y="1390" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">8</text>
+<text x="124" y="1379" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Labor und Gesundheitsakte</text>
+<text x="124" y="1409" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Experimente, PDF für den Arzt</text>
+<text x="652" y="1379" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">0/6</text>
+<rect x="456.0" y="1394" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="489.5" y="1394" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="523.0" y="1394" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="556.5" y="1394" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="590.0" y="1394" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="623.5" y="1394" width="28.5" height="10" rx="5" fill="#3a3a3c"/>
+<circle cx="80" cy="1474" r="23" fill="#3a3a3c"/>
+<text x="80" y="1482" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">9</text>
+<text x="124" y="1471" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Ausbau</text>
+<text x="124" y="1501" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Jahresrückblick und Widgets</text>
+<text x="652" y="1471" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">0/5</text>
+<rect x="456.0" y="1486" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="496.2" y="1486" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="536.4" y="1486" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="576.6" y="1486" width="35.2" height="10" rx="5" fill="#3a3a3c"/><rect x="616.8" y="1486" width="35.2" height="10" rx="5" fill="#3a3a3c"/></svg>

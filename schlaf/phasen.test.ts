@@ -19,7 +19,7 @@ const only = (rows: StoredSegment[]) => {
 describe("eine Nacht aus Phasen", () => {
   test("Zeiten, Schritte und Dauer je Phase", () => {
     expect(only(night)).toEqual({
-      day: "2026-01-16", asleep: "23:20", awake: "2:00", bed: 320, rise: 480, length: 160, besides: 0,
+      day: "2026-01-16", asleep: "23:20", awake: "2:00", woke: Date.parse("2026-01-16T01:00:00Z"), bed: 320, rise: 480, length: 160, besides: 0,
       minutes: { deep: 50, rem: 40, core: 60, unspecified: 0, awake: 10 },
       steps: [
         { phase: "core", from: 0, to: 60, start: "23:20", end: "0:20" },

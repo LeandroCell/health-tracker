@@ -1,12 +1,18 @@
 /** Macht aus den einzelnen Messungen Tageswerte, nach denselben Regeln wie der Kurzbefehl. */
 import { localDay } from "../diagramme/zeitraum";
+import { withoutOverlap } from "../empfang/luecken";
+import type { SleepSegment } from "../empfang/pruefen";
 
 export const TIME_ZONE = "Europe/Berlin";
 export const metrics = ["steps", "resting_hr", "hrv_sdnn", "sleep_minutes"] as const;
 export type ImportMetric = (typeof metrics)[number];
 export type ImportValue = { day: string; metric: ImportMetric; value: number };
+/** Alle Phasen einer Nacht, auch wach. `day` ist der Tag des Aufwachens. */
+export type ImportNight = { day: string; segments: SleepSegment[] };
 export type Found = {
   values: ImportValue[];
+  /** Die älteste zuerst. */
+  nights: ImportNight[];
   /** So viele Tage gibt es je Messwert. */
   days: Record<ImportMetric, number>;
   from: string;
@@ -27,6 +33,12 @@ const types: Record<string, ImportMetric> = {
   HKCategoryTypeIdentifierSleepAnalysis: "sleep_minutes",
 };
 
+type Phase = SleepSegment["phase"];
+/** So heißen die Phasen im Export. Ältere Uhren kennen nur „Asleep“. „InBed“ fehlt, denn im Bett heißt nicht schlafen. */
+const phaseOf: Record<string, Phase> = {
+  Awake: "awake", AsleepCore: "core", AsleepDeep: "deep", AsleepREM: "rem", Asleep: "unspecified", AsleepUnspecified: "unspecified",
+};
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
@@ -43,6 +55,7 @@ const toTime = (text: string) => Date.parse(text.replace(/^(\S+) (\S+) ([+-]\d\d
 
 export function collect() {
   const samples: Record<ImportMetric, Sample[]> = { steps: [], resting_hr: [], hrv_sdnn: [], sleep_minutes: [] };
+  const phases: (Sample & { phase: Phase })[] = [];
   const origins = new Map<string, Origin>();
 
   return {
@@ -52,8 +65,8 @@ export function collect() {
       if (!metric) return;
       const [start, end] = [toTime(attribute(attributes, "startDate")), toTime(attribute(attributes, "endDate"))];
       const text = attribute(attributes, "value");
-      // „Im Bett“ und „wach“ sind kein Schlaf.
-      if (metric === "sleep_minutes" && !text.startsWith("HKCategoryValueSleepAnalysisAsleep")) return;
+      const phase = metric === "sleep_minutes" ? phaseOf[text.replace("HKCategoryValueSleepAnalysis", "")] : undefined;
+      if (metric === "sleep_minutes" && !phase) return;
       const value = metric === "sleep_minutes" ? 1 : Number(text || NaN);
       if (!(end >= start) || !Number.isFinite(value)) return;
 
@@ -64,7 +77,10 @@ export function collect() {
       const device = /name:Apple.Watch|model:Watch/.test(hardware) ? "watch" : hardware.includes("iPhone") ? "phone" : undefined;
       // Das Gerät steht nicht bei jeder Messung. Dann gilt, was unter demselben Namen schon einmal stand.
       origin.device ??= device;
-      samples[metric].push({ start, end, value, origin, device });
+      const sample: Sample = { start, end, value, origin, device };
+      if (phase) phases.push({ ...sample, phase });
+      // Wach liegen ist kein Schlaf.
+      if (phase !== "awake") samples[metric].push(sample);
     },
 
     /** `exported` sind die Angaben von „<ExportDate>“. Der Tag des Exports ist noch nicht vorbei und fehlt deshalb. */
@@ -75,7 +91,7 @@ export function collect() {
       const known = (metric: ImportMetric) => unique(samples[metric].filter(({ device, origin }) => device ?? origin.device));
 
       const sums = new Map<string, number>();
-      for (const { start, value } of withoutOverlap(known("steps"))) sums.set(dayOf(start), (sums.get(dayOf(start)) ?? 0) + value);
+      for (const { start, value } of withoutOverlap(known("steps"), isWatch)) sums.set(dayOf(start), (sums.get(dayOf(start)) ?? 0) + value);
       const results: Record<ImportMetric, Map<string, number>> = {
         steps: rounded(sums, 1),
         resting_hr: averages(known("resting_hr"), dayOf),
@@ -88,9 +104,13 @@ export function collect() {
         // Unter 1 ist kein Messwert, sondern ein fehlender.
         [...results[metric]].filter(([day, value]) => day < today && value >= 1).map(([day, value]) => ({ day, metric, value })),
       ).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : metrics.indexOf(a.metric) - metrics.indexOf(b.metric)));
+      const minutes = results.sleep_minutes;
+      const nights = nightsFrom(phases.filter(({ device, origin }) => device ?? origin.device), (time) => dayOf(time + 6 * HOUR))
+        .filter(({ day }) => day < today && minutes.get(day)! >= 1 && minutes.get(day)! <= 24 * 60);
       const names = (counts: boolean) => [...origins.values()].filter(({ device }) => !!device === counts).map(({ name }) => name);
       return {
         values,
+        nights,
         days: Object.fromEntries(metrics.map((metric) => [metric, values.filter((value) => value.metric === metric).length])) as Found["days"],
         from: values[0]?.day ?? "",
         to: values.at(-1)?.day ?? "",
@@ -121,18 +141,7 @@ function unique(list: Sample[]) {
   });
 }
 
-/** Schritte der Uhr, dazu die des iPhones, wenn die Uhr mindestens 60 Sekunden davor und danach nichts gemessen hat. */
-function withoutOverlap(list: Sample[]) {
-  const isWatch = ({ device, origin }: Sample) => (device ?? origin.device) === "watch";
-  const watch = list.filter(isWatch);
-  const phone = list.filter((sample) => !isWatch(sample)).sort((a, b) => a.end - b.end);
-  let [next, watchedUntil] = [0, -Infinity];
-  const alone = phone.filter(({ start, end }) => {
-    while (next < watch.length && watch[next]!.start < end + MINUTE) watchedUntil = Math.max(watchedUntil, watch[next++]!.end);
-    return start - watchedUntil >= MINUTE;
-  });
-  return [...watch, ...alone];
-}
+const isWatch = ({ device, origin }: Sample) => (device ?? origin.device) === "watch";
 
 /** Minuten je Tag. Überschneiden sich Phasen, zählt die Zeit einmal. */
 function sleep(list: Sample[], dayOf: (time: number) => string) {
@@ -146,6 +155,22 @@ function sleep(list: Sample[], dayOf: (time: number) => string) {
     until = end;
   }
   return minutes;
+}
+
+/** Ordnet die Phasen nach Nächten. Beginnt dieselbe Phase zweimal zur selben Zeit, gilt die längere. */
+function nightsFrom(list: (Sample & { phase: Phase })[], dayOf: (time: number) => string): ImportNight[] {
+  const nights = new Map<string, ImportNight>();
+  const seen = new Set<string>();
+  for (const { start, end, phase } of list.toSorted((a, b) => a.start - b.start || b.end - a.end)) {
+    const key = `${start} ${phase}`;
+    if (end === start || seen.has(key)) continue;
+    seen.add(key);
+    const day = dayOf(start);
+    const night = nights.get(day) ?? { day, segments: [] };
+    nights.set(day, night);
+    night.segments.push({ start: new Date(start).toISOString(), end: new Date(end).toISOString(), phase });
+  }
+  return [...nights.values()];
 }
 
 function averages(list: Sample[], dayOf: (time: number) => string) {
