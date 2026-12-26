@@ -235,7 +235,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die eigenen L
 
 ## 18. Alle Messwerte (1.5, Teil 3)
 
-Vor dem Veröffentlichen der App. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270105000000_alle_werte.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**In `health-test` und `health-echt` am 26.12.2026 ausgeführt, nicht noch einmal ausführen.** In einem neuen Projekt vor dem Veröffentlichen der App. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270105000000_alle_werte.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `2`, `4`, `true`, `true`, `true`, `false`, `false`:
 
