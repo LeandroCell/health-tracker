@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { compare } from "../../freigaben/vergleich";
+import { compare, period } from "../../freigaben/vergleich";
 
 // Erfundene Werte.
 const row = (metric: string, day: string, value: number, source = "apple") => ({ metric, day, value, source });
@@ -26,4 +26,9 @@ test("beide freigegeben, aber kein gemeinsamer Tag: Das ist zu sehen, ohne Zahl"
 test("je Tag zählt eine Quelle, wie auf den anderen Seiten", () => {
   const mine = [row("steps", DAY1, 9000, "garmin"), row("steps", DAY1, 5000, "manual")];
   expect(compare(["steps"], mine, [row("steps", DAY1, 1)])).toMatchObject([{ mine: 5000 }]);
+});
+
+test("der Zeitraum umfasst genau 30 Tage und endet heute, auch über den Monatswechsel", () => {
+  expect(period("2026-01-30")).toEqual({ from: "2026-01-01", to: "2026-01-30" });
+  expect(period("2026-03-01")).toEqual({ from: "2026-01-31", to: "2026-03-01" });
 });

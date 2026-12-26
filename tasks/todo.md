@@ -189,7 +189,7 @@ Teilen, vergleichen und gegeneinander antreten.
   - Stand 26.12.2026: vorgezogen und gebaut für Schritte, Schlafdauer, Ruhepuls und HRV, Branch `l/6.1-freigaben`. Trainingswerte aus 4.4 kommen später als weitere Messwerte dazu. `20270109000000_freigaben.sql` ist noch nirgends ausgeführt (`docs/supabase-einrichten.md`, Abschnitt 22). Unabhängig geprüft am 26.12.2026, kein Datenleck gefunden, alle Funde behoben. Offen: Aufbau bestätigen (`docs/decisions.md`), ob und wie das Gewicht freigegeben wird, SQL in `health-test`, Angriffstest 6.2, Test auf dem iPhone.
 - [ ] **6.2 · Justin · Angriffstest.** Justin versucht, an nicht freigegebene Testdaten zu kommen. *Braucht: 6.1*
 - [ ] **6.3 · Leandro · Vergleich.** Freigegebene Werte nebeneinander. *Braucht: 6.2*
-  - Stand 26.12.2026: vorbereitet auf Branch `l/6.3-vergleich`, zeigt den Schnitt gemeinsamer Tage der letzten 30 Tage. Bleibt offline, bis 6.2 bestanden ist. Noch nicht unabhängig geprüft.
+  - Stand 26.12.2026: vorbereitet auf Branch `l/6.3-vergleich`, zeigt den Schnitt gemeinsamer Tage der letzten 30 Tage. Unabhängig geprüft, kein Datenleck gefunden, Funde behoben. Bleibt offline, bis 6.2 bestanden und `20270109000000_freigaben.sql` ausgeführt ist, sonst zeigt die Seite einen Fehler. Die Kachel in `ui/bereiche.ts` (Justin) führt auf diesem Branch schon zur Seite.
 - [ ] **6.4 · Justin · Challenges.** Bestenliste und gemeinsame Ziele. *Braucht: 6.2*
 - [ ] **6.5 · Justin · Pläne und Rezepte teilen.** Kopie für den anderen, das Original bleibt unverändert. *Braucht: 6.2*
 

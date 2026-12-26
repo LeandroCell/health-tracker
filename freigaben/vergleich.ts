@@ -1,5 +1,11 @@
 import { type StoredValue, pick } from "../heute/werte";
+import { shiftDay } from "../heute/rechnen";
 import { type Shareable, shareable } from "./messwerte";
+
+export const DAYS = 30;
+
+/** Heute zählt mit. */
+export const period = (today: string) => ({ from: shiftDay(today, 1 - DAYS), to: today });
 
 export type Comparison = { metric: Shareable; days: number; mine: number | null; theirs: number | null };
 

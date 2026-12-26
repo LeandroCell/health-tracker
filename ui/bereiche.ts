@@ -110,7 +110,7 @@ export const areas: Area[] = [
         points: ["Jeder Messwert einzeln", "Am Anfang ist alles aus", "Jederzeit zurücknehmbar"],
       },
       {
-        slug: "vergleich", name: "Vergleich", short: "Freigegebene Werte nebeneinander", icon: "swap", color: "#5856d6", stage: 6, source: "Werte, die ihr beide freigegeben habt",
+        slug: "vergleich", name: "Vergleich", short: "Freigegebene Werte nebeneinander", icon: "swap", color: "#5856d6", stage: 6, source: "Werte, die ihr beide freigegeben habt", href: "/wir/vergleich",
         points: ["Dieselben Tage, zwei Personen", "Nur was beide freigegeben haben"],
       },
       {

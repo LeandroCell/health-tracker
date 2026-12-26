@@ -1,23 +1,22 @@
 import type { Metadata } from "next";
+import { TIME_ZONE } from "../../../herz/uebersicht";
+import { localDay } from "../../../diagramme/zeitraum";
 import { type Format, formatValue } from "../../../diagramme/werte";
 import { getBothSides, getShares } from "../../../freigaben/daten";
 import { type Shareable, shareable } from "../../../freigaben/messwerte";
-import { compare } from "../../../freigaben/vergleich";
+import { DAYS, compare, period } from "../../../freigaben/vergleich";
 import styles from "../../../freigaben/vergleich.module.css";
-import { shiftDay } from "../../../heute/rechnen";
 import { requirePerson } from "../../../konto/sitzung";
 import { Actions, ButtonLink, Card, Empty, Page, Section } from "../../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Vergleich – Health Tracker" };
 
-const DAYS = 30;
 const formats: Record<Shareable, Format> = { steps: { unit: "Schritte" }, sleep_minutes: "duration", resting_hr: { unit: "Schläge/min" }, hrv_sdnn: { unit: "ms" }, hrv_garmin: { unit: "ms" } };
 
 export default async function ComparePage() {
   await requirePerson();
-  // Der Server rechnet in UTC. Ein Tag mehr nach vorn, damit auch östlich davon der heutige Tag dabei ist.
-  const today = new Date().toISOString().slice(0, 10);
-  const [shares, { mine, theirs }] = await Promise.all([getShares(), getBothSides(shiftDay(today, -DAYS), shiftDay(today, 1))]);
+  const { from, to } = period(localDay(new Date(), TIME_ZONE));
+  const [shares, { mine, theirs }] = await Promise.all([getShares(), getBothSides(from, to)]);
   const rows = compare(shares, mine, theirs);
   const text = (metric: Shareable, value: number | null) => (value === null ? "keine Angabe" : formatValue(value, formats[metric]));
   return (
