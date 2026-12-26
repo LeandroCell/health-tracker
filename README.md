@@ -63,7 +63,7 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 | 8&nbsp;·&nbsp;Labor und Akte | Zusammenhänge, eigene Experimente, Blutwerte, PDF für den Arzt |
 | 9&nbsp;·&nbsp;Ausbau | Jahresrückblick, Abzeichen, Widgets für das iPhone |
 
-Als Nächstes sind 4.1 „Übungen und Pläne“ und 5.3 „Rezepte“ dran. Die Stufen 4 und 5 laufen gleichzeitig. Alle [61 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
+Als Nächstes sind 4.2 „Training live“ und 5.3 „Rezepte“ dran. Die Stufen 4 und 5 laufen gleichzeitig. Alle [61 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
 
 ## Module
 

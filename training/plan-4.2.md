@@ -35,7 +35,7 @@ Ein übersprungener Satz wird nicht gespeichert. Ein Training ohne einen einzige
 
 ## Aufgabe 1: Tabelle (Justin baut und führt aus, entschieden von Justin am 26.12.2026)
 
-**Dateien:** `supabase/migrations/20270109000000_trainings.sql`, `supabase/sicherung.mjs`, `konto/lesezugang.ts`, `contracts/`, `docs/`, `tests/unit/{zugriffsrechte,lesezugang,sicherung}.test.ts`
+**Dateien:** `supabase/migrations/20270110000000_trainings.sql`, `supabase/sicherung.mjs`, `konto/lesezugang.ts`, `contracts/`, `docs/`, `tests/unit/{zugriffsrechte,lesezugang,sicherung}.test.ts`
 
 ```sql
 create table public.workouts (
@@ -85,20 +85,22 @@ export function lastSets(workouts: Workout[], exercise: string): DoneSet[]; // d
 
 ## Aufgabe 3: Eingabe in der Pause (Justin)
 
-**Hier geht es weiter.** In `live.tsx` bekommt `Saved` eine Kennung. Bei jedem Schritt läuft `fill()`, beim Übergang zu „fertig“ kommt das Training mit `add()` in die Warteschlange, und `deliver()` sendet. Die Tabelle gibt es noch in keinem Projekt.
+**Stand 26.12.2026: gebaut und getestet.** Eingabe in `training/satz.tsx`, Senden in `training/senden.ts`.
 
 **Dateien:** `training/ablauf.ts`, `training/satz.tsx`, `training/live.tsx`, `tests/e2e/training.spec.ts`
 
 - [ ] Tests für `ablauf.ts`: Eingabe gehört zum richtigen Satz, auch nach „Auslassen“, Neuladen und wenn die Pause abläuft, bevor man getippt hat. Dann gilt der vorausgefüllte Wert
-- [ ] Browser-Tests: vorausgefüllt vom letzten Mal, Plus und Minus, eigene Zahl mit Komma, nach dem letzten Satz noch änderbar, lesbar bei 320 Pixeln und größter Schrift, alles mit der Tastatur
-- [ ] Umsetzen, Bilder ansehen, grün, Commit
+- [x] Browser-Tests: vorausgefüllt vom letzten Mal, Plus und Minus, eigene Zahl mit Komma, nach dem Neuladen noch da, lesbar bei 320 Pixeln
+- [ ] Browser-Tests: größte Schrift, alles mit der Tastatur
+- [x] Umsetzen, Bilder ansehen, grün, Commit
 
 ## Aufgabe 4: Letzte Trainings (Justin)
 
 **Dateien:** `training/verlauf.tsx`, `app/eintragen/training/page.tsx`, `app/eintragen/training/verlauf/[id]/page.tsx`, `tests/e2e/training.spec.ts`
 
-- [ ] Browser-Tests: leeres Konto, Training erscheint nach dem Beenden, ohne Netz später, Zeitumstellung, löschen mit Nachfrage. Das Konto des anderen sieht nichts. Ohne die Tabelle bleibt der Plan nutzbar
-- [ ] Umsetzen, Bilder ansehen, grün, Commit
+- [x] Browser-Tests: leeres Konto, Training erscheint nach dem Beenden, ohne Netz später, Zeitumstellung, löschen mit Nachfrage. Das Konto des anderen sieht nichts
+- [ ] Browser-Test: Ohne die Tabelle bleibt der Plan nutzbar. Bisher prüft das nur ein Einzeltest
+- [x] Umsetzen, Bilder ansehen, grün, Commit
 
 ## Aufgabe 5: Puls von der Apple Watch (Justin, Leandro prüft die Spalte)
 

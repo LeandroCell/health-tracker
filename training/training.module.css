@@ -768,7 +768,8 @@
 
 .stepper > div {
   display: grid;
-  flex: 0 1 11.5rem;
+  flex: 0 1 9.25rem;
+  margin-inline-start: auto;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
 }

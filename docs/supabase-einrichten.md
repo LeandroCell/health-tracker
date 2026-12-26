@@ -286,7 +286,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin das Tagesprot
 
 ## 21. Trainings (4.2)
 
-**Noch nicht ausgeführt.** Erst nach der Datei aus Abschnitt 20 und vor dem Veröffentlichen der App. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270109000000_trainings.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
+**Noch nicht ausgeführt.** Erst nach der Datei aus Abschnitt 20 und vor dem Veröffentlichen der App. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270110000000_trainings.sql` im SQL Editor ausführen. Gespeicherte Werte ändert die Datei nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `3`, `true`, `true`, `false`:
 
@@ -297,6 +297,8 @@ select (select relrowsecurity from pg_class where oid = 'public.workouts'::regcl
   pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.food_log%public.workouts%public.nutrition_goals%' as loeschen,
   has_column_privilege('authenticated', 'public.workouts', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.workouts', 'name', 'update') as zu_viel;
 ```
+
+**Reihenfolge:** Die Datei ergänzt „Herunterladen“ und „Löschen“ und lässt alles andere stehen, auch die Rezepte aus 5.3. Die Dateien zu Rezepten und Freigaben legen beide Funktionen dagegen ganz neu an. Läuft eine davon erst nach dieser Datei, fehlen dort die Trainings. Dann den letzten Block ab `do $do$` noch einmal ausführen und die Kontrolle wiederholen.
 
 Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Trainings.
 
