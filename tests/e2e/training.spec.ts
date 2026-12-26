@@ -19,6 +19,7 @@ async function data(request: APIRequestContext, email: string) {
   return {
     body: async () => { await post("weight_profile", { height: 180, age: 30, goal: 78, goal_is_normal: false }); await post("weight_entries", { day: "2026-01-10", weight: 80 }); },
     habit: (name: string, symbol: string) => post("habits", { id: crypto.randomUUID(), name, symbol, weekly_goal: 4 }),
+    train: (row: object) => post("workouts", { time_zone: "Europe/Berlin", seconds: 3600, program: "gym", goal: "build", kcal: 310, ...row }),
     workouts: async () => (await (await request.get(`${API}/rest/v1/workouts?select=name,program,seconds,kcal,sets&order=started_at`, { headers })).json()) as { name: string; program: string; seconds: number; kcal: number | null; sets: { exercise: string; set: number; reps?: number; weight?: number; seconds?: number }[] }[],
     checks: async () => Object.fromEntries((await (await post("rpc/my_habits", {})).json() as { name: string; days: string[] }[]).map(({ name, days }) => [name, days.length])),
   };
@@ -334,6 +335,39 @@ test("zu kurz trainiert hakt nichts ab, und ohne Gewicht gibt es keine erfundene
   expect(await own.checks()).toEqual({ Sport: 0 });
 });
 
+test("letzte Trainings: leer, ansehen, löschen, und der andere sieht nichts", async ({ page, request, browser, baseURL }) => {
+  const own = await data(request, await signIn(page));
+  await page.goto(MONDAY);
+  await expect(page.getByText("Nach deinem ersten Training stehen hier")).toBeVisible();
+  // Nach Mitternacht begonnen, in der Nacht der Zeitumstellung: Es zählt der Tag am Ort.
+  const [night, evening] = [crypto.randomUUID(), crypto.randomUUID()];
+  await own.train({ id: night, started_at: "2026-10-24T22:30:00Z", name: "Oberkörper A", sets: [{ exercise: "armkreisen", set: 1, seconds: 45 }, { exercise: "bankdruecken", set: 1, reps: 8, weight: 62.5 }, { exercise: "bankdruecken", set: 2, reps: 7, weight: 62.5 }] });
+  await own.train({ id: evening, started_at: "2026-10-26T18:00:00Z", name: "Beine und Gesäß", sets: [{ exercise: "luftkniebeuge", set: 1, reps: 20 }] });
+  await page.reload();
+  const rows = page.getByRole("list", { name: "Letzte Trainings" }).getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("Mo., 26. Oktober");
+  await expect(rows.last()).toContainText("So., 25. Oktober");
+  await expect(rows.last()).toContainText("60 Min. · 310 kcal · 2 Sätze");
+  await rows.last().getByRole("link").click();
+  await expect(heading(page, "Oberkörper A")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Sätze" }).getByRole("listitem").last()).toContainText("8 × 62,5 kg\n7 × 62,5 kg", { useInnerText: true });
+  await expectReadable(page, 5);
+
+  const other = await (await browser.newContext({ baseURL })).newPage();
+  await signIn(other);
+  expect((await other.goto(`${PATH}/verlauf/${night}`))!.status()).toBe(404);
+  await other.context().close();
+
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await button(page, "Training löschen").click();
+  expect(await own.workouts()).toHaveLength(2);
+  page.once("dialog", (dialog) => dialog.accept());
+  await button(page, "Training löschen").click();
+  await expect(rows).toHaveCount(1);
+  expect(await own.workouts()).toHaveLength(1);
+});
+
 /** Beginnt den Gym-Montag und geht bis zur Pause nach dem ersten Satz Bankdrücken. */
 async function firstSet(page: Page) {
   await page.goto(`${PATH}/start?plan=gym&tag=1`);
@@ -371,6 +405,7 @@ test("Gewicht und Wiederholungen je Satz, und beim nächsten Mal steht alles sch
   expect((await own.workouts()).map(({ sets }) => sets.filter(({ exercise }) => exercise === "bankdruecken"))).toEqual([[{ ...bench, set: 1, reps: 7 }, { ...bench, set: 2, reps: 6 }]]);
 
   await page.getByRole("link", { name: "Fertig" }).click();
+  await expect(page.getByRole("list", { name: "Letzte Trainings" }).getByRole("listitem")).toHaveCount(1);
   await firstSet(page);
   await expect(page.getByRole("main")).toContainText("Zuletzt 6 × 63,75 kg");
   await expect(weight).toHaveValue("63,75");

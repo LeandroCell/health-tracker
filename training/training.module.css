@@ -742,18 +742,25 @@
 }
 
 .entry > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px 10px;
-  margin-top: 12px;
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
 }
 
 .stepper {
-  flex: 1 1 9.5rem;
-  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: center;
+  justify-content: space-between;
 }
 
-.stepper > span,
+.stepper p {
+  display: grid;
+  line-height: 1.25;
+  text-align: start;
+}
+
 .stepper small {
   color: #cfc8dd;
   font-size: 0.8125rem;
@@ -761,9 +768,9 @@
 
 .stepper > div {
   display: grid;
+  flex: 0 1 11.5rem;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
-  margin: 4px 0 2px;
 }
 
 .stepper button {
@@ -788,14 +795,14 @@
 
 .stepper input {
   width: 100%;
-  min-height: 48px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   border-radius: 12px;
   background-color: #211b30;
   color: #ffffff;
   font: inherit;
-  font-size: min(1.875rem, 44px);
+  font-size: min(1.625rem, 30px);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   letter-spacing: -0.02em;

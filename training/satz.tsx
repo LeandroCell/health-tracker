@@ -20,7 +20,7 @@ function Stepper({ label, unit, kind, value, step, onChange }: { label: string; 
   };
   return (
     <div className={styles.stepper}>
-      <span id={`${kind}-name`}>{label}</span>
+      <p><span id={`${kind}-name`}>{label}</span><small id={`${kind}-hint`}>{wrong ? `0 bis ${most}` : unit}</small></p>
       <div>
         <button type="button" aria-label={`${label}: weniger`} disabled={!value} onClick={() => move(-step)}><Icon name="minus" /></button>
         <input
@@ -37,9 +37,8 @@ function Stepper({ label, unit, kind, value, step, onChange }: { label: string; 
           onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
           onBlur={() => setText(undefined)}
         />
-        <button type="button" aria-label={`${label}: mehr`} onClick={() => move(step)}><Icon name="plus" /></button>
+        <button type="button" aria-label={`${label}: mehr`} onClick={() => move(step)}><Icon name="more" /></button>
       </div>
-      <small id={`${kind}-hint`}>{wrong ? `0 bis ${most}` : unit}</small>
     </div>
   );
 }
@@ -51,8 +50,8 @@ export function SetEntry({ title, entry, weighted, before, onChange }: { title: 
     <div className={styles.entry} role="group" aria-label={`Geschafft: ${title}`}>
       <p>{title}</p>
       <div>
-        {weighted && <Stepper label="Gewicht" unit="kg" kind="weight" value={weight} step={2.5} onChange={(next) => onChange({ reps, weight: next })} />}
-        <Stepper label="Wiederholungen" unit="geschafft" kind="reps" value={reps} step={1} onChange={(next) => onChange({ reps: next ?? 0, weight })} />
+        {weighted && <Stepper label="Gewicht" unit="in kg" kind="weight" value={weight} step={2.5} onChange={(next) => onChange({ reps, weight: next })} />}
+        <Stepper label="Wiederholungen" unit="im letzten Satz" kind="reps" value={reps} step={1} onChange={(next) => onChange({ reps: next ?? 0, weight })} />
       </div>
       {before && weight && weight > before * 2 ? <p role="status">Mehr als doppelt so viel wie zuletzt. Stimmt das?</p> : null}
     </div>
