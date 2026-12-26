@@ -55,7 +55,7 @@ export async function getPhaseNights(): Promise<Map<string, PhaseNight>> {
 
 /** Alle Nächte mit Phasen in einem Zeitraum. */
 export async function getPhasesIn(period: Period): Promise<Map<string, PhaseNight>> {
-  const count = period.view === "jahr" ? YEAR_PAGES : PAGES;
+  const count = { jahr: YEAR_PAGES, monat: PAGES, woche: PAGES, tag: 1 }[period.view];
   const rows = await readPhases(0, count, period);
   while (rows.length && rows.length % (PAGE * count) === 0) {
     const more = await readPhases(rows.length, count, period);
