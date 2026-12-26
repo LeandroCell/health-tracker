@@ -63,13 +63,14 @@ HRV (Herzfrequenzvariabilität) ist die Schwankung der Abstände zwischen Herzsc
 - Wer den Coach nutzt, schickt seine Tageswerte an Anthropic.
 - *(Ergänzung)* Wer die Erinnerung einschaltet, meldet sein Gerät beim Dienst des Browsers an (Apple, Google, Microsoft oder Mozilla). Gespeichert werden die Adresse des Geräts, Uhrzeit und Zeitzone. Der Dienst sieht, wann eine Erinnerung kommt, aber nie einen Inhalt.
 - *(Ergänzung)* Wer einen Barcode sucht, der zu keinem eigenen Produkt gehört, schickt die Nummer über unseren Server an Open Food Facts. Dort kommt nicht an, wer gesucht hat. Kamerabilder verlassen das Gerät nie.
+- *(Ergänzung, 26.12.2026)* Wer Essen nach Namen sucht: Grundlebensmittel sucht das Gerät selbst. Ab drei Buchstaben geht der Suchtext zusätzlich über unseren Server an Open Food Facts, damit auch Marken kommen. Wer sucht, kommt dort nicht an. Der Suchtext steht in keiner Adresse unserer App und in keinem Protokoll.
 - *(Ergänzung)* Wer einen Lesezugang erstellt, gibt damit eigene Werte an ein Programm außerhalb der App. Es bekommt alle eigenen Daten, auch Tagebuch, Notizen und Gewohnheiten, aber keine Fotos und nichts vom anderen. Was es gespeichert hat, löscht die App nicht mit.
 - Beim Ausstieg werden auch alte Sicherungen gelöscht.
 - *(Ergänzung)* Gesundheitsdaten sind nach Art. 9 DSGVO besonders geschützt. Für rein private Nutzung nimmt Art. 2 Abs. 2 lit. c DSGVO persönliche und familiäre Tätigkeiten aus. Ob das hier vollständig greift, ist nicht rechtlich geprüft. Sobald jemand Drittes die App nutzt, muss das neu bewertet werden.
 
 ## Technik
 
-Festgelegt durch den Vorschlag: Web-App auf dem Home-Bildschirm, Vercel (Server und Auslieferung), Supabase (Datenbank, Anmeldung, Dateien), iPhone-Kurzbefehl, Garmin Connect Personal API, Open Food Facts, Scriptable für Widgets.
+Festgelegt durch den Vorschlag: Web-App auf dem Home-Bildschirm, Vercel (Server und Auslieferung), Supabase (Datenbank, Anmeldung, Dateien), iPhone-Kurzbefehl, Garmin Connect Personal API, Open Food Facts, Scriptable für Widgets. Dazu seit dem 26.12.2026 der Bundeslebensmittelschlüssel für Grundlebensmittel.
 
 *(Ergänzung, bestätigt am 22.12.2026)* Next.js mit TypeScript, Vitest für Logik, Playwright für Abläufe im Browser. Begründung in `tasks/plan.md`.
 

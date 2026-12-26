@@ -123,6 +123,7 @@ function NewHabit({ round, known, onCreated }: { round?: boolean; known: string[
 }
 
 const suggestions = [
+  { name: "Training", symbol: "dumbbell", goal: 4 },
   { name: "Dehnen", symbol: "leaf", goal: 3 }, { name: "Kein Handy im Bett", symbol: "phone", goal: 7 }, { name: "Lesen", symbol: "book", goal: 5 },
 ] as const satisfies Omit<HabitDraft, "id">[];
 const untouched = (today: string): Ring[] => ringsOf({ goal: 1, days: [] }, today).map((ring) => ({ ...ring, closed: true }));

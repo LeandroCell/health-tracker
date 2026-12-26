@@ -6,7 +6,7 @@ import { getAuthClient, requirePerson } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
 import { isId } from "../tagebuch/eintrag";
 import { getHabits } from "./daten";
-import { type Check, type HabitDraft, MAX_HABITS, parseCheck, parseHabit } from "./eingabe";
+import { type Check, type HabitDraft, MAX_HABITS, TRAINING, parseCheck, parseHabit } from "./eingabe";
 
 const GONE = "Diese Gewohnheit gibt es nicht mehr.";
 const FULL = `Mehr als ${MAX_HABITS} laufende Gewohnheiten gehen nicht. Beende zuerst eine.`;
@@ -61,6 +61,22 @@ export async function setCheck(input: Check & { timeZone: string }): Promise<Res
     if (error?.code === MISSING) return GONE;
     if (error && error.code !== DUPLICATE) throw error;
   });
+}
+
+/** Hakt nach einem Training alle laufenden Gewohnheiten mit der Hantel ab und gibt ihre Namen zurück. Zweimal geschickt, bleibt es ein Haken. */
+export async function checkTraining(day: string, timeZone: string): Promise<{ error: string } | { names: string[] }> {
+  let names: string[] = [];
+  const result = await attempt(async (supabase) => {
+    const habits = (await getHabits()).filter(({ symbol, archived }) => symbol === TRAINING && !archived);
+    for (const { id } of habits) {
+      const parsed = parseCheck({ habitId: id, day, done: true, timeZone }, new Date());
+      if ("error" in parsed) return parsed.error;
+      const { error } = await answerInTime(Promise.resolve(supabase.from("habit_checks").insert({ habit_id: id, day })));
+      if (error && error.code !== DUPLICATE && error.code !== MISSING) throw error;
+    }
+    names = habits.map(({ name }) => name);
+  });
+  return "error" in result ? result : { names };
 }
 
 /** Beendet eine Gewohnheit oder holt sie zurück. Die Haken bleiben. */

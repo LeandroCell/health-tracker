@@ -5,7 +5,7 @@ import { Field, Notice } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
 import { deleteHabit, saveHabit, setArchived } from "./aktionen";
-import { type Symbol, iconOf, symbols } from "./eingabe";
+import { type Symbol, TRAINING, iconOf, symbols } from "./eingabe";
 import styles from "./gewohnheiten.module.css";
 import { send } from "./haken";
 import type { Habit } from "./rechnen";
@@ -65,6 +65,7 @@ export function HabitForm({ id: first, habit, onSaved, onLeft }: { id: string; h
             <label key={key}><input type="radio" name="symbol" checked={symbol === key} onChange={() => setSymbol(key)} aria-label={symbols[key]} /><Icon name={key} /></label>
           ))}
         </div>
+        {symbol === TRAINING && <p className={styles.auto}>Mit der Hantel hakt sich die Gewohnheit selbst ab, sobald du in der App trainierst.</p>}
       </fieldset>
       {problem && !pending && <Notice tone="bad">{problem}</Notice>}
       <Button type="submit" look="primary" pending={pending}>{habit ? "Speichern" : "Anlegen"}</Button>

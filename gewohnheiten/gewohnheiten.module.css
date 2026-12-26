@@ -635,3 +635,9 @@ button.center:active {
     forced-color-adjust: none;
   }
 }
+
+.auto {
+  padding-top: 10px;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
