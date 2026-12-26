@@ -10,6 +10,10 @@
 
 **Grundlage:** `SPEC.md`, `tasks/todo.md` 4.1, `contracts/README.md`, `docs/decisions.md`
 
+## Stand am 26.12.2026
+
+Gebaut ist der Teil ohne Tabellen: Aufgaben 1, 2 und 5. Auf Justins Wunsch gibt es statt drei Vorlagen zwei fertige Programme mit je vier Tagen, „Gym“ und „Zuhause“ (nur der eigene Körper), dazu Aufwärmen, Dehnen und gut 100 statt 60 Übungen. Die Seite „Training“ zeigt diese Programme, bis eigene Pläne dazukommen. Aufwärmen und Dehnen zählen nicht zur Glut. Offen sind die Aufgaben 3, 4, 6 und 7.
+
 ## Stand der Voraussetzungen
 
 - 4.1 braucht 3.4. Die ist gebaut, ihre Abnahme fehlt noch. 4.1 wird also vorgezogen.
@@ -39,7 +43,7 @@ Training                          [+]
 - **Übungen** (`…/uebungen`): Tippen auf einen Muskel filtert die Liste, die Knöpfe darunter tun dasselbe. Dazu eine Suche nach Namen.
 - **Eine Übung** (`…/uebungen/[key]`): Hauptmuskeln glühen hell, helfende dunkelrot. Darunter Gerät, eine kurze Erklärung in eigenen Worten und „In einen Plan“.
 - **Plan bearbeiten** (`…/plan/[id]`): Name, Übungen hinzufügen, entfernen und mit „nach oben“ und „nach unten“ ordnen. Die Figur glüht beim Zusammenstellen mit.
-- Ein leeres Konto sieht den dunklen Körper und drei Vorlagen zum Antippen: „Ganzkörper“, „Oberkörper“, „Beine“. Eine Vorlage öffnet den fertig ausgefüllten Editor, gespeichert wird erst mit „Speichern“.
+- Ein leeres Konto sieht die beiden fertigen Programme. „Als eigenen Plan übernehmen“ öffnet den fertig ausgefüllten Editor, gespeichert wird erst mit „Speichern“.
 - Alles, was die Figur zeigt, steht auch als Text da. Bei „Bewegung reduzieren“ wechselt die Glut ohne Übergang. Steht das Bild still, wird nicht gezeichnet. Ohne Grafikkarte erscheint eine flache Figur aus denselben Formen.
 
 „Training starten“ kommt mit 4.2. Bis dahin gibt es dafür keinen Knopf.
@@ -99,9 +103,9 @@ export function planLoad(items: PlanItem[], exercises: Exercise[]): Partial<Reco
 export function exerciseLoad(exercise: Exercise): Partial<Record<Muscle, number>>;
 ```
 
-Mitgeliefert werden rund 60 Übungen: Bankdrücken, Schrägbankdrücken, Brustpresse, Fliegende, Liegestütze, Dips, Schulterdrücken, Seitheben, Frontheben, Reverse Fly, Face Pull, Shrugs, Klimmzüge, Latzug, Rudern (Langhantel, Kurzhantel, Kabel, Maschine), Überzüge, Kreuzheben, Rückenstrecker, Good Morning, Curls (Langhantel, Kurzhantel, Hammer, Kabel, Scott), Trizepsdrücken, Stirndrücken, Trizeps über Kopf, enges Bankdrücken, Handgelenkcurls, Farmers Walk, Crunch, Beinheben, Unterarmstütz, Seitstütz, Russian Twist, Kabelcrunch, Kniebeuge, Frontkniebeuge, Goblet Squat, Sumo-Kniebeuge, Beinpresse, Ausfallschritte, Bulgarische Kniebeuge, Beinstrecker, Beinbeuger, rumänisches Kreuzheben, Hüftstoßen, Glute Bridge, Abduktion, Adduktion, Wadenheben stehend und sitzend, Kettlebell Swing, Step-up, Wandsitzen.
+Mitgeliefert werden gut 100 Übungen, darunter: Bankdrücken, Schrägbankdrücken, Brustpresse, Fliegende, Liegestütze, Dips, Schulterdrücken, Seitheben, Frontheben, Reverse Fly, Face Pull, Shrugs, Klimmzüge, Latzug, Rudern (Langhantel, Kurzhantel, Kabel, Maschine), Überzüge, Kreuzheben, Rückenstrecker, Good Morning, Curls (Langhantel, Kurzhantel, Hammer, Kabel, Scott), Trizepsdrücken, Stirndrücken, Trizeps über Kopf, enges Bankdrücken, Handgelenkcurls, Farmers Walk, Crunch, Beinheben, Unterarmstütz, Seitstütz, Russian Twist, Kabelcrunch, Kniebeuge, Frontkniebeuge, Goblet Squat, Sumo-Kniebeuge, Beinpresse, Ausfallschritte, Bulgarische Kniebeuge, Beinstrecker, Beinbeuger, rumänisches Kreuzheben, Hüftstoßen, Glute Bridge, Abduktion, Adduktion, Wadenheben stehend und sitzend, Kettlebell Swing, Step-up, Wandsitzen.
 
-- [ ] Tests schreiben und scheitern sehen:
+- [x] Tests schreiben und scheitern sehen:
 
 | Test | Erwartet |
 |---|---|
@@ -114,7 +118,7 @@ Mitgeliefert werden rund 60 Übungen: Bankdrücken, Schrägbankdrücken, Brustpr
 | Bankdrücken 4 Sätze, Trizepsdrücken 2 Sätze | Brust 1, Trizeps 1 (4 × 0,5 + 2 = 4) |
 | leerer Plan, unbekannte Kennung | keine Last, kein Fehler |
 
-- [ ] Umsetzen, `npx vitest run training` ist grün, Commit
+- [x] Umsetzen, `npx vitest run training` ist grün, Commit
 
 ### Aufgabe 2: Die Figur (Justin)
 
@@ -137,8 +141,8 @@ export function SmallBody(props: { load: Partial<Record<Muscle, number>> }): Rea
 
 Startwerte für Formen und Licht stehen im Entwurf `private/entwurf-4.1.html` (nur auf Justins PC). Der Shader entsteht aus `shapes`, damit Bild und Tippfläche nie auseinanderlaufen. Ablauf und Aufräumen wie bei der Scheibe in `ernaehrung/scheibe.tsx`: verlorene Grafikkarte, Größe, Sichtbarkeit.
 
-- [ ] Tests: Jeder der 16 Muskeln hat mindestens eine Form. Die Mitte jeder Form ergibt ihren Muskel, links und rechts. Neben dem Körper kommt `null`, knapp neben den Unterarmen der Unterarm
-- [ ] Umsetzen, Bilder in 320, 390 und 1280 Pixeln ansehen, Commit
+- [x] Tests: Jeder der 16 Muskeln hat mindestens eine Form. Die Mitte jeder Form ergibt ihren Muskel, links und rechts. Neben dem Körper kommt `null`, knapp neben den Unterarmen der Unterarm
+- [x] Umsetzen, Bilder in 320, 390 und 1280 Pixeln ansehen, Commit
 
 ### Aufgabe 3: Tabellen (Justin schlägt vor, Leandro prüft und führt aus)
 
@@ -185,17 +189,17 @@ export async function setExerciseArchived(id: string, archived: boolean): Promis
 
 ### Aufgabe 5: Training und Übungen ansehen (Justin)
 
-**Dateien:** `app/eintragen/training/page.tsx`, `app/eintragen/training/uebungen/page.tsx`, `app/eintragen/training/uebungen/[key]/page.tsx`, `training/ansicht.tsx`, `training/uebungsliste.tsx`, `training/training.module.css`, `ui/bereiche.ts` (`href` ergänzen), `tests/e2e/training.spec.ts`
+**Dateien:** `app/eintragen/training/page.tsx`, `app/eintragen/training/uebungen/page.tsx`, `app/eintragen/training/uebungen/[key]/page.tsx`, `training/programm.tsx`, `training/uebungsliste.tsx`, `training/training.module.css`, `ui/bereiche.ts` (`href` ergänzen), `tests/e2e/training.spec.ts`
 
-- [ ] Browser-Tests auf `iphone` und `pc`: leeres Konto zeigt drei Vorlagen, Plan wechseln per Punkt, Wischen und Tastatur, Muskel antippen filtert die Liste und setzt den Knopf, Suche ohne Treffer bietet „Eigene Übung anlegen“, ohne Anmeldung zur Anmeldung, Störung zeigt einen Hinweis, lesbar in Hell und Dunkel bei 320 Pixeln und größter Schrift, „Bewegung reduzieren“ hält das Bild an, ohne Grafikkarte erscheint die flache Figur
-- [ ] Umsetzen, Bilder ansehen, grün, Commit
+- [x] Browser-Tests auf `iphone` und `pc`: leeres Konto zeigt beide Programme, Plan wechseln per Punkt, Wischen und Tastatur, Muskel antippen filtert die Liste und setzt den Knopf, Suche ohne Treffer bietet „Eigene Übung anlegen“, ohne Anmeldung zur Anmeldung, Störung zeigt einen Hinweis, lesbar in Hell und Dunkel bei 320 Pixeln und größter Schrift, „Bewegung reduzieren“ hält das Bild an, ohne Grafikkarte erscheint die flache Figur
+- [x] Umsetzen, Bilder ansehen, grün, Commit
 
 ### Aufgabe 6: Pläne und eigene Übungen bearbeiten (Justin)
 
-**Dateien:** `app/eintragen/training/plan/[id]/page.tsx`, `app/eintragen/training/uebungen/neu/page.tsx`, `training/plan-formular.tsx`, `training/uebung-formular.tsx`, `training/vorlagen.ts` mit Test, `tests/e2e/training.spec.ts`
+**Dateien:** `app/eintragen/training/plan/[id]/page.tsx`, `app/eintragen/training/uebungen/neu/page.tsx`, `training/plan-formular.tsx`, `training/uebung-formular.tsx`, `tests/e2e/training.spec.ts`
 
-- [ ] Test: Jede Vorlage besteht `parsePlan`
-- [ ] Browser-Tests: Plan aus Vorlage und von Grund auf anlegen, ordnen nur mit Tastatur, neu laden, alles noch da. Zweimal schnell „Speichern“ ergibt einen Plan. Ohne Internet bleibt die Eingabe stehen und ein Hinweis erscheint. Geht die Antwort verloren, legt der zweite Versuch nichts doppelt an. Verlassen mit Änderungen fragt nach. Eigene Übung anlegen, einbauen, entfernen, der Plan zeigt sie weiter. Das Konto des anderen sieht nichts davon
+- [ ] Test: Jeder Tag aus `training/programme.ts` besteht `parsePlan`
+- [ ] Browser-Tests: Plan aus einem Programm und von Grund auf anlegen, ordnen nur mit Tastatur, neu laden, alles noch da. Zweimal schnell „Speichern“ ergibt einen Plan. Ohne Internet bleibt die Eingabe stehen und ein Hinweis erscheint. Geht die Antwort verloren, legt der zweite Versuch nichts doppelt an. Verlassen mit Änderungen fragt nach. Eigene Übung anlegen, einbauen, entfernen, der Plan zeigt sie weiter. Das Konto des anderen sieht nichts davon
 - [ ] Umsetzen, Bilder ansehen, grün, Commit
 
 ### Aufgabe 7: Abschluss (Justin)
